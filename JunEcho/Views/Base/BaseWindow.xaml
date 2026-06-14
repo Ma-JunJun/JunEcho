@@ -17,14 +17,14 @@
             <tb:TaskbarIcon x:Name="taskbarIcon"
                             ToolTipText="小客服"
                             IconSource="/Assets/icon/appicon.ico"
-                            LeftClickCommand="{x:Bind _.TaskLeftClickCommand}"
+                            LeftClickCommand="{x:Bind ViewModel.TaskLeftClickCommand}"
                             LeftClickCommandParameter="{x:Bind taskbarIcon}"
                             RequestedTheme="Default">
                 <tb:TaskbarIcon.ContextFlyout>
                     <MenuFlyout ShowMode="Transient">
-                        <MenuFlyoutItem Width="300" Text="设置" Command="{x:Bind _.TaskSettingClickCommand}"/>
+                        <MenuFlyoutItem Width="300" Text="设置" Command="{x:Bind ViewModel.TaskSettingClickCommand}"/>
                         <MenuFlyoutSeparator/>
-                        <MenuFlyoutItem Width="300" Text="退出" Command="{x:Bind _.TaskExitClickCommand}"/>
+                        <MenuFlyoutItem Width="300" Text="退出" Command="{x:Bind ViewModel.TaskExitClickCommand}"/>
                     </MenuFlyout>
                 </tb:TaskbarIcon.ContextFlyout>
             </tb:TaskbarIcon>

@@ -1,0 +1,254 @@
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+
+using System;
+using System.Diagnostics;
+
+using Win32Library.Common.Core;
+using Win32Library.Window;
+using Win32Library.WindowTools;
+
+using Windows.Foundation;
+
+using WinUIEx;
+
+namespace JunEcho.Services
+{
+    /// <summary>
+    /// 管理窗口吸附逻辑：监听输入焦点窗口变化，自动调整窗口位置跟随目标。
+    /// 所有吸附相关的 InputWatcher / RectWatcher 生命周期、定位计算集中于此。
+    /// </summary>
+    public sealed class WindowAdsorptionService : IDisposable
+    {
+        private readonly Window _window;
+        private readonly AppWindow _appWindow;
+        private readonly DispatcherQueue _dispatcher;
+
+        private InputWindowWatcher? _inputWatcher;
+        private WindowRectWatcher? _rectWatcher;
+        private WindowRECT _desktopRect;
+        private WindowRECT _windowRect;
+        private bool _disposed;
+
+        public bool IsActive { get; private set; }
+
+        /// <summary>吸附的窗口矩形（由外部 SizeChanged 更新）</summary>
+        public WindowRECT WindowRect => _windowRect;
+
+        public WindowAdsorptionService(Window window, AppWindow appWindow)
+        {
+            _window = window;
+            _appWindow = appWindow;
+            _dispatcher = window.DispatcherQueue;
+            _desktopRect = WindowHelper.GetWindowRECT(WindowHelper.GetDesktopWindowHandle());
+            _windowRect = WindowHelper.GetWindowRECT(window.GetWindowHandle());
+        }
+
+        /// <summary>启动吸附：开始监听输入焦点窗口</summary>
+        public void Start()
+        {
+            StopInternal();
+
+            _inputWatcher = new InputWindowWatcher();
+            _inputWatcher.OnTextInputEnter += OnTextInputEnter;
+            _inputWatcher.OnWindowLeave += OnTextInputLeave;
+            _inputWatcher.Blacklist.Add("Explorer.EXE");
+            _inputWatcher.Blacklist.Add("系统");
+            _inputWatcher.Blacklist.Add("Visual");
+            _inputWatcher.Blacklist.Add("Debug");
+            _inputWatcher.Start();
+
+            IsActive = true;
+        }
+
+        /// <summary>停止吸附：注销所有监听</summary>
+        public void Stop()
+        {
+            StopInternal();
+            IsActive = false;
+        }
+
+        /// <summary>由外部通知窗口矩形已变更（通常在 SizeChanged 中调用）</summary>
+        public void UpdateWindowRect()
+        {
+            _windowRect = WindowHelper.GetWindowRECT(_window.GetWindowHandle());
+        }
+
+        private void StopInternal()
+        {
+            if (_inputWatcher != null)
+            {
+                _inputWatcher.OnTextInputEnter -= OnTextInputEnter;
+                _inputWatcher.OnWindowLeave -= OnTextInputLeave;
+                _inputWatcher.Dispose();
+                _inputWatcher = null;
+            }
+
+            if (_rectWatcher != null)
+            {
+                UnsubscribeRectWatcher();
+                _rectWatcher.Dispose();
+                _rectWatcher = null;
+            }
+        }
+
+        #region InputWatcher 事件
+
+        private void OnTextInputLeave(nint caretHwnd, nint rootHwnd)
+        {
+            if (_rectWatcher != null)
+            {
+                _rectWatcher.Stop();
+            }
+        }
+
+        private void OnTextInputEnter(nint caretHwnd, nint rootHwnd, WindowPoint point, WindowRECT targetRect)
+        {
+            if (_rectWatcher != null)
+            {
+                _rectWatcher.Stop();
+            }
+
+            _dispatcher.TryEnqueue(() =>
+            {
+                if (!_appWindow.IsVisible)
+                {
+                    _window.Show();
+                }
+                Debug.WriteLine("识别到输入焦点！");
+                RepositionRelativeToTarget(targetRect);
+            });
+
+            _rectWatcher = new WindowRectWatcher(rootHwnd);
+            SubscribeRectWatcher();
+            _rectWatcher.Start();
+        }
+
+        #endregion
+
+        #region RectWatcher 事件
+
+        private void OnTargetNormalized(nint hwnd, WindowRECT target)
+        {
+            _dispatcher.TryEnqueue(() =>
+            {
+                _window.Show();
+                RepositionRelativeToTarget(target);
+            });
+        }
+
+        private void OnTargetRestored(nint hwnd, WindowRECT target)
+        {
+            _dispatcher.TryEnqueue(() =>
+            {
+                _window.Show();
+                RepositionRelativeToTarget(target);
+            });
+        }
+
+        private void OnTargetMaximized(nint hwnd, WindowRECT target)
+        {
+            Debug.WriteLine("窗口被最大化");
+            _dispatcher.TryEnqueue(() => _window.Hide());
+        }
+
+        private void OnTargetMinimized(nint hwnd, WindowRECT target)
+        {
+            _dispatcher.TryEnqueue(() => _window.Hide());
+        }
+
+        private void OnTargetClosed(nint hwnd)
+        {
+            _dispatcher.TryEnqueue(() => _window.Hide());
+        }
+
+        private void OnTargetMoved(nint hwnd, WindowRECT target)
+        {
+            _dispatcher.TryEnqueue(() =>
+            {
+                if ((target.Right + _windowRect.Width) > _desktopRect.Right)
+                {
+                    _appWindow.Move(new(target.Left - _windowRect.Width, target.Top));
+                }
+                else
+                {
+                    _appWindow.Move(new(target.Right, target.Top));
+                }
+            });
+        }
+
+        private void OnTargetResized(nint hwnd, WindowRECT target)
+        {
+            _dispatcher.TryEnqueue(() =>
+            {
+                _appWindow.Resize(new(_windowRect.Width, target.Height));
+                if ((target.Right + _windowRect.Width) > _desktopRect.Right)
+                {
+                    _appWindow.Move(new(target.Left + _windowRect.Width, target.Top));
+                }
+                else
+                {
+                    _appWindow.Move(new(target.Right, target.Top));
+                }
+            });
+        }
+
+        #endregion
+
+        #region 定位计算
+
+        /// <summary>
+        /// 根据桌面空间，将窗口放到目标右侧或左侧，并匹配目标高度。
+        /// </summary>
+        private void RepositionRelativeToTarget(WindowRECT target)
+        {
+            if ((target.Right + _windowRect.Width) > _desktopRect.Right)
+            {
+                _window.Move(target.Left - _windowRect.Width, target.Top);
+            }
+            else
+            {
+                _window.Move(target.Right, target.Top);
+            }
+            _appWindow.Resize(new(_windowRect.Width, target.Height));
+        }
+
+        #endregion
+
+        #region Subscription helpers
+
+        private void SubscribeRectWatcher()
+        {
+            if (_rectWatcher is null) return;
+            _rectWatcher.OnWindowResized += OnTargetResized;
+            _rectWatcher.OnWindowMoved += OnTargetMoved;
+            _rectWatcher.OnWindowClosed += OnTargetClosed;
+            _rectWatcher.OnWindowMinimized += OnTargetMinimized;
+            _rectWatcher.OnWindowMaximized += OnTargetMaximized;
+            _rectWatcher.OnWindowRestored += OnTargetRestored;
+            _rectWatcher.OnWindowNormalized += OnTargetNormalized;
+        }
+
+        private void UnsubscribeRectWatcher()
+        {
+            if (_rectWatcher is null) return;
+            _rectWatcher.OnWindowResized -= OnTargetResized;
+            _rectWatcher.OnWindowMoved -= OnTargetMoved;
+            _rectWatcher.OnWindowClosed -= OnTargetClosed;
+            _rectWatcher.OnWindowMinimized -= OnTargetMinimized;
+            _rectWatcher.OnWindowMaximized -= OnTargetMaximized;
+            _rectWatcher.OnWindowRestored -= OnTargetRestored;
+            _rectWatcher.OnWindowNormalized -= OnTargetNormalized;
+        }
+
+        #endregion
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            StopInternal();
+        }
+    }
+}
