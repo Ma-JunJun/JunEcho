@@ -1,0 +1,36 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
+    xmlns:selector="using:JunEcho.Common.Selector"
+    xmlns:entiry="using:JunEcho.Model.Entities.Navigation">
+    <DataTemplate x:Key="NavigationItemContentDT">
+
+        <NavigationViewItem Content="{Binding displayName}" Tag="{Binding tagName}">
+            <NavigationViewItem.Icon>
+                <SymbolIcon Symbol="{Binding iconPath}"/>
+            </NavigationViewItem.Icon>
+        </NavigationViewItem>
+    </DataTemplate>
+    <DataTemplate x:Key="NavigationItemCustomDT">
+        <NavigationViewItem Visibility="{Binding visibility,Mode=OneWay}" IsEnabled="False">
+            <NavigationViewItem.ContentTemplate>
+                <DataTemplate>
+                    <StackPanel  VerticalAlignment="Center" HorizontalAlignment="Left" Orientation="Horizontal" Height="70" Padding="0,5,0,5" >
+                        <Border CornerRadius="50">
+                            <ImageIcon Source="{Binding customObject.userAvatar}"/>
+                        </Border>
+                        <StackPanel Margin="10,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Vertical">
+                            <TextBlock Text="{Binding customObject.userName}"   FontSize="20"/>
+                            <TextBlock Text="{Binding customObject.email}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </DataTemplate>
+            </NavigationViewItem.ContentTemplate>
+        </NavigationViewItem>
+    </DataTemplate>
+    <selector:NavigationDataTemplateSelector 
+        x:Key="NavigationItemSelector" 
+        Content="{StaticResource NavigationItemContentDT}" 
+        Footer="{StaticResource NavigationItemContentDT}"
+        Custom="{StaticResource NavigationItemCustomDT}"/>
+</ResourceDictionary>
