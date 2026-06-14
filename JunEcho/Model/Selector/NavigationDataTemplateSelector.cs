@@ -11,7 +11,7 @@ using System.Text;
 using System.Threading.Tasks;
 using CommonModel.Common.Enums;
 
-namespace JunEcho.Common.Selector
+namespace JunEcho.Model.Selector
 {
     partial class NavigationDataTemplateSelector : DataTemplateSelector
     {

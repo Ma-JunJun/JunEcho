@@ -1,7 +1,7 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
-    xmlns:selector="using:JunEcho.Common.Selector"
+    xmlns:selector="using:JunEcho.Model.Selector"
     xmlns:entiry="using:JunEcho.Model.Entities.Navigation">
     <DataTemplate x:Key="NavigationItemContentDT">
 

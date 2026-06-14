@@ -25,14 +25,11 @@ namespace JunEcho.Views.Pages
             InitializeComponent();
 
             // 导航状态变更消息
-            WeakReferenceMessenger.Default.Register<NavigationMessage<object>, string>(
-                this, Token.WINDOWN, (r, m) =>
+            WeakReferenceMessenger.Default.Register<NavigationMessage<object>,string>(
+                this, Token.NAVIGATION, (r, m) =>
                 {
                     // 预留：根据 PageTag 切换到对应页面
                 });
-
-            // 源生成器显式注册
-            WeakReferenceMessenger.Default.RegisterAll(this);
 
             // 导航面板 Footer 区域自动展开/收起
             mainNavigation.DisplayModeChanged += OnNavigationDisplayModeChanged;

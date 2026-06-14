@@ -12,7 +12,7 @@
     <Page.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="ms-appx:///CommonStyles/Navigation/MainPageStyle.xaml"/>
+                <ResourceDictionary Source="ms-appx:///Styles/Pages/MainPageStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Page.Resources>
