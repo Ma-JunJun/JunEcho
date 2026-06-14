@@ -13,7 +13,7 @@ namespace JunEcho.ViewModel.Base
     internal partial class BaseWindowVM : ObservableObject
     {
         [ObservableProperty]
-        private int autoAdsorptionWidth = 160;
+        private int autoAdsorptionWidth = 400;
 
         [ObservableProperty]
         private bool autoAdsorptionMode = true;

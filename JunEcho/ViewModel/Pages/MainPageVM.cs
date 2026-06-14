@@ -1,45 +1,68 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 using CommonModel.Common.Enums;
-using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.Model.Entities.Navigation;
 using JunEcho.Services;
 
-using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml;
 
-using System;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 
 namespace JunEcho.ViewModel.Pages
 {
     internal partial class MainPageVM : ObservableObject
     {
-        private readonly MenuService menuService = new();
+        private readonly MenuService _menuService = new();
 
         [ObservableProperty]
-        private ObservableCollection<BaseNavigationItem> navigationContentList = [];
+        private ObservableCollection<BaseNavigationItem> _navigationContentList = [];
 
-      
         [ObservableProperty]
-        ObservableCollection<BaseNavigationItem>  navigationFooterList = [];
+        private ObservableCollection<BaseNavigationItem> _navigationFooterList = [];
 
         public MainPageVM()
         {
-            List<BaseNavigationItem> data = menuService.GetUserNavigation();
+            List<BaseNavigationItem> data = _menuService.GetUserNavigation();
             foreach (var item in data)
             {
-                switch(item.navType)
+                switch (item.navType)
                 {
-                    case NavigationItemTypes.Content:navigationContentList.Add(item); break;
-                    case NavigationItemTypes.Footer | NavigationItemTypes.Custom:NavigationFooterList.Add(item); break;
-                    case NavigationItemTypes.Footer:navigationFooterList.Add(item); break;
+                    case NavigationItemTypes.Content:
+                        _navigationContentList.Add(item);
+                        break;
+                    case NavigationItemTypes.Footer:
+                        _navigationFooterList.Add(item);
+                        break;
+                    case NavigationItemTypes.Custom:
+                        NavigationFooterList.Add(item);
+                        break;
                 }
             }
         }
-        
+
+        /// <summary>
+        /// 根据导航面板展开/收起状态，切换 Footer 中 Custom 类型项的可见性。
+        /// </summary>
+        public void UpdateFooterPanelVisibility(bool isExpanded)
+        {
+            var targetType = isExpanded
+                ? NavigationItemTypes.Custom
+                : NavigationItemTypes.Custom | NavigationItemTypes.Footer;
+
+            var targetVisibility = isExpanded ? Visibility.Visible : Visibility.Collapsed;
+
+            var items = NavigationFooterList
+                .Where(item => item.navType == targetType)
+                .ToList();
+
+            foreach (var item in items)
+            {
+                NavigationFooterList.Remove(item);
+                item.visibility = targetVisibility;
+                NavigationFooterList.Add(item);
+            }
+        }
     }
 }

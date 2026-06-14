@@ -5,28 +5,33 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:JunEcho.Views.Pages"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:selector="using:JunEcho.Common.Selector"
-    xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:vm="using:JunEcho.ViewModel.Pages" xmlns:tb="using:H.NotifyIcon"
+    xmlns:selector="using:JunEcho.Model.Selector"
     mc:Ignorable="d">
+
     <Page.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Styles/Pages/MainPageStyle.xaml"/>
+                <ResourceDictionary Source="ms-appx:///CommonStyles/Navigation/MainPageStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Page.Resources>
-    <NavigationView 
-        x:Name="mainNavigation" 
-        PaneDisplayMode="Auto" 
-        IsBackButtonVisible="Collapsed" 
-        IsBackEnabled="False"
-        MenuItemsSource="{x:Bind  vm.NavigationContentList}"
-        FooterMenuItemsSource="{x:Bind vm.NavigationFooterList}"
-        MenuItemTemplateSelector="{StaticResource NavigationItemSelector}">
-        <Frame x:Name="mainFrame"/>
-    </NavigationView>
 
+    <Grid>
+        <NavigationView x:Name="mainNavigation"
+                        PaneDisplayMode="LeftCompact"
+                        IsBackButtonVisible="Collapsed"
+                        IsPaneToggleButtonVisible="True"
+                        IsSettingsVisible="False"
+                        MenuItemTemplateSelector="{StaticResource NavigationItemSelector}"
+                        MenuItemsSource="{x:Bind ViewModel.NavigationContentList}"
+                        FooterMenuItemsSource="{x:Bind ViewModel.NavigationFooterList}"
+                        PaneOpening="OnNavigationPaneOpening"
+                        PaneClosing="OnNavigationPaneClosing">
 
+            <NavigationView.Content>
+                <Frame x:Name="NavigationFrame"/>
+            </NavigationView.Content>
+        </NavigationView>
+    </Grid>
 </Page>
