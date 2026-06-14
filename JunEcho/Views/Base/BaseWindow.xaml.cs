@@ -37,6 +37,7 @@ namespace JunEcho.Views.Base
             InitializeComponent();
 
             _adsorptionService = new WindowAdsorptionService(this, AppWindow);
+            _adsorptionService.VisibilityChanged += OnAdsorptionVisibilityChanged;
 
             ExtendsContentIntoTitleBar = true;
 
@@ -112,6 +113,20 @@ namespace JunEcho.Views.Base
                 }
             }
             ViewModel.AdsorptionState = false;
+        }
+
+        /// <summary>吸附服务请求改变窗口可见性，同步更新 VM</summary>
+        private void OnAdsorptionVisibilityChanged(bool visible)
+        {
+            if (visible)
+            {
+                AppWindow.Show(true);
+            }
+            else
+            {
+                AppWindow.Hide();
+            }
+            ViewModel.IsVisiblity = visible;
         }
     }
 }

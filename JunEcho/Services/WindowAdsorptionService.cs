@@ -36,6 +36,9 @@ namespace JunEcho.Services
         /// <summary>吸附的窗口矩形（由外部 SizeChanged 更新）</summary>
         public WindowRECT WindowRect => _windowRect;
 
+        /// <summary>当吸附过程中需要改变窗口可见性时触发。true 表示显示，false 表示隐藏。</summary>
+        public event Action<bool>? VisibilityChanged;
+
         public WindowAdsorptionService(Window window, AppWindow appWindow)
         {
             _window = window;
@@ -114,7 +117,7 @@ namespace JunEcho.Services
             {
                 if (!_appWindow.IsVisible)
                 {
-                    _window.Show();
+                    VisibilityChanged?.Invoke(true);
                 }
                 Debug.WriteLine("识别到输入焦点！");
                 RepositionRelativeToTarget(targetRect);
@@ -133,7 +136,7 @@ namespace JunEcho.Services
         {
             _dispatcher.TryEnqueue(() =>
             {
-                _window.Show();
+                VisibilityChanged?.Invoke(true);
                 RepositionRelativeToTarget(target);
             });
         }
@@ -142,7 +145,7 @@ namespace JunEcho.Services
         {
             _dispatcher.TryEnqueue(() =>
             {
-                _window.Show();
+                VisibilityChanged?.Invoke(true);
                 RepositionRelativeToTarget(target);
             });
         }
@@ -150,17 +153,17 @@ namespace JunEcho.Services
         private void OnTargetMaximized(nint hwnd, WindowRECT target)
         {
             Debug.WriteLine("窗口被最大化");
-            _dispatcher.TryEnqueue(() => _window.Hide());
+            _dispatcher.TryEnqueue(() => VisibilityChanged?.Invoke(false));
         }
 
         private void OnTargetMinimized(nint hwnd, WindowRECT target)
         {
-            _dispatcher.TryEnqueue(() => _window.Hide());
+            _dispatcher.TryEnqueue(() => VisibilityChanged?.Invoke(false));
         }
 
         private void OnTargetClosed(nint hwnd)
         {
-            _dispatcher.TryEnqueue(() => _window.Hide());
+            _dispatcher.TryEnqueue(() => VisibilityChanged?.Invoke(false));
         }
 
         private void OnTargetMoved(nint hwnd, WindowRECT target)
