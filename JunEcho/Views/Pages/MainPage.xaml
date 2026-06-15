@@ -19,7 +19,7 @@
 
     <Grid>
         <NavigationView x:Name="mainNavigation"
-                        PaneDisplayMode="LeftCompact"
+                        PaneDisplayMode="Auto"
                         IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="True"
                         IsSettingsVisible="False"
@@ -27,10 +27,11 @@
                         MenuItemsSource="{x:Bind ViewModel.NavigationContentList}"
                         FooterMenuItemsSource="{x:Bind ViewModel.NavigationFooterList}"
                         PaneOpening="OnNavigationPaneOpening"
-                        PaneClosing="OnNavigationPaneClosing">
+                        PaneClosing="OnNavigationPaneClosing"
+                        SelectedItem="0">
 
             <NavigationView.Content>
-                <Frame x:Name="NavigationFrame"/>
+                <Frame x:Name="mainNavigationFrame"/>
             </NavigationView.Content>
         </NavigationView>
     </Grid>

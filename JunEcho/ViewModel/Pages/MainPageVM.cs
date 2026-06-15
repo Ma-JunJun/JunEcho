@@ -9,13 +9,14 @@ using Microsoft.UI.Xaml;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Microsoft.UI.Xaml.Controls;
 
 namespace JunEcho.ViewModel.Pages
 {
     internal partial class MainPageVM : ObservableObject
     {
         private readonly MenuService _menuService = new();
-
+        
         [ObservableProperty]
         private ObservableCollection<BaseNavigationItem> _navigationContentList = [];
 

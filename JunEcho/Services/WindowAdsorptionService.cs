@@ -3,7 +3,9 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading.Tasks;
 
 using Win32Library.Common.Core;
 using Win32Library.Window;
@@ -39,6 +41,15 @@ namespace JunEcho.Services
         /// <summary>当吸附过程中需要改变窗口可见性时触发。true 表示显示，false 表示隐藏。</summary>
         public event Action<bool>? VisibilityChanged;
 
+        /// <summary>白名单：标题/进程名包含任一模式即允许吸附。为空时不过滤。</summary>
+        public HashSet<string> Whitelist { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>黑名单：标题/进程名包含任一模式即排除。默认排除 Explorer/系统/Visual/Debug。</summary>
+        public HashSet<string> Blacklist { get; } = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Explorer.EXE", "系统", "Visual", "Debug"
+        };
+
         public WindowAdsorptionService(Window window, AppWindow appWindow)
         {
             _window = window;
@@ -56,10 +67,13 @@ namespace JunEcho.Services
             _inputWatcher = new InputWindowWatcher();
             _inputWatcher.OnTextInputEnter += OnTextInputEnter;
             _inputWatcher.OnWindowLeave += OnTextInputLeave;
-            _inputWatcher.Blacklist.Add("Explorer.EXE");
-            _inputWatcher.Blacklist.Add("系统");
-            _inputWatcher.Blacklist.Add("Visual");
-            _inputWatcher.Blacklist.Add("Debug");
+
+            // 将配置好的白/黑名单同步到 InputWatcher
+            foreach (var item in Whitelist)
+                _inputWatcher.Whitelist.Add(item);
+            foreach (var item in Blacklist)
+                _inputWatcher.Blacklist.Add(item);
+
             _inputWatcher.Start();
 
             IsActive = true;
@@ -84,14 +98,20 @@ namespace JunEcho.Services
             {
                 _inputWatcher.OnTextInputEnter -= OnTextInputEnter;
                 _inputWatcher.OnWindowLeave -= OnTextInputLeave;
-                _inputWatcher.Dispose();
+                Task.Run(() =>
+                {
+                    _inputWatcher.Dispose();
+                });
                 _inputWatcher = null;
             }
 
             if (_rectWatcher != null)
             {
                 UnsubscribeRectWatcher();
-                _rectWatcher.Dispose();
+                Task.Run(() =>
+                {
+                    _rectWatcher.Dispose();
+                });
                 _rectWatcher = null;
             }
         }
