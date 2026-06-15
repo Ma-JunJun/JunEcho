@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Win32Library.Common.Core;
@@ -94,25 +95,27 @@ namespace JunEcho.Services
 
         private void StopInternal()
         {
-            if (_inputWatcher != null)
-            {
-                _inputWatcher.OnTextInputEnter -= OnTextInputEnter;
-                _inputWatcher.OnWindowLeave -= OnTextInputLeave;
-                Task.Run(() =>
-                {
-                    _inputWatcher.Dispose();
-                });
-                _inputWatcher = null;
-            }
+            // 先摘掉引用，不阻塞调用线程
+            var oldInput = Interlocked.Exchange(ref _inputWatcher, null);
+            var oldRect = Interlocked.Exchange(ref _rectWatcher, null);
 
-            if (_rectWatcher != null)
+            if (oldInput != null || oldRect != null)
             {
-                UnsubscribeRectWatcher();
-                Task.Run(() =>
+                _ = Task.Run(() =>
                 {
-                    _rectWatcher.Dispose();
+                    if (oldInput != null)
+                    {
+                        oldInput.OnTextInputEnter -= OnTextInputEnter;
+                        oldInput.OnWindowLeave -= OnTextInputLeave;
+                        oldInput.Dispose();
+                    }
+
+                    if (oldRect != null)
+                    {
+                        UnsubscribeRectWatcherInstance(oldRect);
+                        oldRect.Dispose();
+                    }
                 });
-                _rectWatcher = null;
             }
         }
 
@@ -120,18 +123,26 @@ namespace JunEcho.Services
 
         private void OnTextInputLeave(nint caretHwnd, nint rootHwnd)
         {
-            if (_rectWatcher != null)
+            var oldRect = Interlocked.Exchange(ref _rectWatcher, null);
+            if (oldRect != null)
             {
-                _rectWatcher.Stop();
+                _ = Task.Run(() =>
+                {
+                    UnsubscribeRectWatcherInstance(oldRect);
+                    oldRect.Stop();
+                    oldRect.Dispose();
+                });
             }
         }
 
         private void OnTextInputEnter(nint caretHwnd, nint rootHwnd, WindowPoint point, WindowRECT targetRect)
         {
-            if (_rectWatcher != null)
-            {
-                _rectWatcher.Stop();
-            }
+            // 先创建新的 RectWatcher，不阻塞等旧的清理完
+            var oldRect = Interlocked.Exchange(ref _rectWatcher, null);
+
+            _rectWatcher = new WindowRectWatcher(rootHwnd);
+            SubscribeRectWatcher();
+            _rectWatcher.Start();
 
             _dispatcher.TryEnqueue(() =>
             {
@@ -143,9 +154,16 @@ namespace JunEcho.Services
                 RepositionRelativeToTarget(targetRect);
             });
 
-            _rectWatcher = new WindowRectWatcher(rootHwnd);
-            SubscribeRectWatcher();
-            _rectWatcher.Start();
+            // 异步清理旧的 RectWatcher
+            if (oldRect != null)
+            {
+                _ = Task.Run(() =>
+                {
+                    UnsubscribeRectWatcherInstance(oldRect);
+                    oldRect.Stop();
+                    oldRect.Dispose();
+                });
+            }
         }
 
         #endregion
@@ -253,16 +271,15 @@ namespace JunEcho.Services
             _rectWatcher.OnWindowNormalized += OnTargetNormalized;
         }
 
-        private void UnsubscribeRectWatcher()
+        private void UnsubscribeRectWatcherInstance(WindowRectWatcher watcher)
         {
-            if (_rectWatcher is null) return;
-            _rectWatcher.OnWindowResized -= OnTargetResized;
-            _rectWatcher.OnWindowMoved -= OnTargetMoved;
-            _rectWatcher.OnWindowClosed -= OnTargetClosed;
-            _rectWatcher.OnWindowMinimized -= OnTargetMinimized;
-            _rectWatcher.OnWindowMaximized -= OnTargetMaximized;
-            _rectWatcher.OnWindowRestored -= OnTargetRestored;
-            _rectWatcher.OnWindowNormalized -= OnTargetNormalized;
+            watcher.OnWindowResized -= OnTargetResized;
+            watcher.OnWindowMoved -= OnTargetMoved;
+            watcher.OnWindowClosed -= OnTargetClosed;
+            watcher.OnWindowMinimized -= OnTargetMinimized;
+            watcher.OnWindowMaximized -= OnTargetMaximized;
+            watcher.OnWindowRestored -= OnTargetRestored;
+            watcher.OnWindowNormalized -= OnTargetNormalized;
         }
 
         #endregion
