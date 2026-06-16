@@ -22,16 +22,14 @@
                         PaneDisplayMode="Auto"
                         IsBackButtonVisible="Collapsed"
                         IsPaneToggleButtonVisible="True"
-                        IsSettingsVisible="False"
                         MenuItemTemplateSelector="{StaticResource NavigationItemSelector}"
                         MenuItemsSource="{x:Bind ViewModel.NavigationContentList}"
                         FooterMenuItemsSource="{x:Bind ViewModel.NavigationFooterList}"
                         PaneOpening="OnNavigationPaneOpening"
-                        PaneClosing="OnNavigationPaneClosing"
-                        SelectedItem="0">
+                        PaneClosing="OnNavigationPaneClosing">
 
             <NavigationView.Content>
-                <Frame x:Name="mainNavigationFrame"/>
+                <Frame x:Name="mainNavigationFrame" IsNavigationStackEnabled="False"/>
             </NavigationView.Content>
         </NavigationView>
     </Grid>

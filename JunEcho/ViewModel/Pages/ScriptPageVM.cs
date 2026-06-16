@@ -16,10 +16,13 @@ namespace JunEcho.ViewModel.Pages
     {
         private readonly ScriptService _scriptService = new();
         [ObservableProperty]
-        private Collection<object> titles  = [];
+        private Collection<NavigationItem> titles  = [];
         public ScriptPageVM()
         {
-          
+            foreach (var item in _scriptService.GetTitles())
+            {
+                titles.Add(item);
+            }
         }
     }
 }

@@ -17,7 +17,7 @@ namespace JunEcho.Model.Entities.Navigation.Impl
         public NavigationItemTypes? navType { get  ; set  ; }
         public string? displayName { get  ; set  ; }
         public string? tagName { get  ; set  ; }
-        public Symbol? iconPath { get  ; set  ; }
+        public Symbol? iconPath { get; set; } = Symbol.Add;
         public Visibility? visibility { get; set; }
     }
 }

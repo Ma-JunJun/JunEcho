@@ -17,6 +17,12 @@ namespace Test
          static void Main(string[] args)
         {
 
+            
+        }
+
+        private static void test()
+        {
+
             Console.WriteLine($"{WindowHelper.GetWindowRECT(WindowHelper.GetDesktopWindowHandle())}");
 
 
@@ -39,15 +45,14 @@ namespace Test
             inputWindowWatcher.Blacklist.Add("系统");
             inputWindowWatcher.Blacklist.Add("Explorer.EXE");
             inputWindowWatcher.OnTextInputEnter += InputWindowWatcher_OnTextInputEnter;
-            inputWindowWatcher.OnWindowLeave+= InputWindowWatcher_OnWindowLeave;
+            inputWindowWatcher.OnWindowLeave += InputWindowWatcher_OnWindowLeave;
             inputWindowWatcher.Start();
 
 
 
 
-            
+
             while (true) ;
-            
         }
 
         private static  void InputWindowWatcher_OnTextInputEnter(nint hwnd, nint phwnd, WindowPoint point, WindowRECT rect)
@@ -74,11 +79,6 @@ namespace Test
             if(windowRectWatcher != null)
                 windowRectWatcher.Stop();
             Console.WriteLine($"{b++}-------------------------切换了窗口--------------------------");
-        }
-        ~Program()
-        {
-            inputWindowWatcher.Stop();
-
         }
 
     }
