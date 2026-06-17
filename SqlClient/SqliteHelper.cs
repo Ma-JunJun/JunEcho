@@ -101,6 +101,12 @@ namespace SqlClient
                 );
             ";
             cmd.ExecuteNonQuery();
+
+            cmd.CommandText = "CREATE INDEX IF NOT EXISTS ""idx_chat_parent"" ON ""Chat"" (""c_parent"");";
+            cmd.ExecuteNonQuery();
+
+            cmd.CommandText = "CREATE INDEX IF NOT EXISTS ""idx_chat_id"" ON ""Chat"" (""c_id"");";
+            cmd.ExecuteNonQuery();
         }
 
         #region 连接管理
@@ -724,6 +730,14 @@ namespace SqlClient
                 "SELECT * FROM Chat WHERE c_parent = @parent;",
                 MapChat,
                 new SqliteParameter("@parent", parentId));
+        }
+
+        /// <summary>获取全部 Chat（用于一次性内存建树，避免 N+1 查询）。</summary>
+        public List<Chat> GetAllChats()
+        {
+            return QueryList(
+                "SELECT * FROM Chat;",
+                MapChat);
         }
 
         /// <summary>根据 c_id 获取单条对话。</summary>

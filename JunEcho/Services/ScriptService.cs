@@ -1,4 +1,4 @@
-﻿using CommonModel.Common.Enums;
+using CommonModel.Common.Enums;
 
 using JunEcho.Model.Entities.Navigation.Impl;
 
@@ -28,6 +28,11 @@ namespace JunEcho.Services
         public List<Chat> GetScripts(string parent)
         {
             return sql.GetChatsByParent(parent);
+        }
+
+        public List<Chat> GetAllChats()
+        {
+            return sql.GetAllChats();
         }
     }
 }

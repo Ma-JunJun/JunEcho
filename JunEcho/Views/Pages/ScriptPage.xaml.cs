@@ -42,7 +42,7 @@ namespace JunEcho.Views.Pages
             // 第一棵树同步填充 Children，其余留空
             foreach (var chat in rootChats)
                 _.RootChats.Add(chat);
-            _.FillChildren(rootChats[0]);
+            _.FillChildrenSync(rootChats[0]);
 
             // 其余树后台加载
             if (rootChats.Count > 1)
