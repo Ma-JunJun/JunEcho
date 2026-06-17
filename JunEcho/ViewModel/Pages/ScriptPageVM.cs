@@ -27,6 +27,9 @@ partial class ScriptPageVM : ObservableObject
     [ObservableProperty]
     TreeViewNode trSelectdItem;
 
+    /// <summary>根级 Chat 列表（直接绑 TreeView.ItemsSource）</summary>
+    public ObservableCollection<Chat> RootChats { get; } = [];
+
     public ScriptPageVM()
     {
         foreach (var item in _scriptService.GetTitles())
@@ -44,19 +47,20 @@ partial class ScriptPageVM : ObservableObject
     }
 
     /// <summary>
-    /// 后台异步加载完整 Chat 树（仅查询数据库，不创建 UI 对象）。
+    /// 后台异步构建完整 Chat 树（含递归 Children）。
     /// </summary>
-    public async Task<List<ChatTreeNode>> BuildFullTreeAsync()
+    public async Task<List<Chat>> BuildFullTreeAsync()
     {
         return await Task.Run(() =>
         {
-            var roots = new List<ChatTreeNode>();
+            var roots = new List<Chat>();
             var scripts = _scriptService.GetScripts(selectdItem.tagName);
             if (scripts != null)
             {
                 foreach (var chat in scripts)
                 {
-                    roots.Add(BuildChatTree(chat));
+                    FillChildren(chat);
+                    roots.Add(chat);
                 }
             }
             return roots;
@@ -64,24 +68,7 @@ partial class ScriptPageVM : ObservableObject
     }
 
     /// <summary>
-    /// 同步递归填充子树 —— 仅用于首棵树的即时展开（UI 线程）。
-    /// </summary>
-    public void FillSubtreeSync(TreeViewNode node, Chat chat)
-    {
-        var children = _scriptService.GetScripts(chat.CId);
-        if (children != null)
-        {
-            foreach (var child in children)
-            {
-                var childNode = new TreeViewNode { Content = child.CContent, IsExpanded = true };
-                node.Children.Add(childNode);
-                FillSubtreeSync(childNode, child);
-            }
-        }
-    }
-
-    /// <summary>
-    /// 同步获取根级 Chat 列表（立即显示用）。
+    /// 同步获取根级 Chat 列表（立即显示用，不含 Children）。
     /// </summary>
     public List<Chat> GetRootChats()
     {
@@ -89,31 +76,18 @@ partial class ScriptPageVM : ObservableObject
     }
 
     /// <summary>
-    /// 在 UI 线程上，将 Chat 树转换为 TreeViewNode 树。
+    /// 同步递归填充 Chat.Children（首棵树即时展开用）。
     /// </summary>
-    public static TreeViewNode ToTreeViewNode(ChatTreeNode chatNode)
+    public void FillChildren(Chat chat)
     {
-        var node = new TreeViewNode { Content = chatNode.chat.CContent};
-        foreach (var child in chatNode.Children)
-            node.Children.Add(ToTreeViewNode(child));
-        return node;
-    }
-
-    private ChatTreeNode BuildChatTree(Chat chat)
-    {
-        var node = new ChatTreeNode { chat = chat };
         var children = _scriptService.GetScripts(chat.CId);
         if (children != null)
         {
             foreach (var child in children)
-                node.Children.Add(BuildChatTree(child));
+            {
+                FillChildren(child);
+                chat.Children.Add(child);
+            }
         }
-        return node;
-    }
-
-    public class ChatTreeNode
-    {
-        public Chat chat { get; set; }
-        public List<ChatTreeNode> Children { get; set; } = [];
     }
 }

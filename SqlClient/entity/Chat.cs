@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace SqlClient.Entity
 {
     /// <summary>
@@ -14,6 +16,8 @@ namespace SqlClient.Entity
         /// <summary>c_content — 对话内容</summary>
         public string CContent { get; set; } = string.Empty;
 
+        /// <summary>子节点（非持久化，由树构建时填充）</summary>
+        public List<Chat> Children { get; set; } = [];
 
         public override string ToString()
         {

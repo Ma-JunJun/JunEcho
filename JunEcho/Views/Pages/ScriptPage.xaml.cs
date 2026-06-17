@@ -9,6 +9,8 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 
+using SqlClient.Entity;
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,29 +39,28 @@ namespace JunEcho.Views.Pages
             var rootChats = _.GetRootChats();
             if (rootChats.Count == 0) return;
 
-            // 1. 所有根节点显示（第一棵展开，其余折叠）
+            // 第一棵树同步填充 Children，其余留空
             foreach (var chat in rootChats)
-                treeView.RootNodes.Add(new TreeViewNode { Content = chat.CContent });
+                _.RootChats.Add(chat);
+            _.FillChildren(rootChats[0]);
 
-            // 2. 第一棵树同步展开完整子树
-            _.FillSubtreeSync(treeView.RootNodes[0], rootChats[0]);
-
-            // 3. 其余树后台逐步加载
+            // 其余树后台加载
             if (rootChats.Count > 1)
 #pragma warning disable CS4014
-                LoadRemainingAsync();
+                LoadRemainingAsync(rootChats);
 #pragma warning restore CS4014
         }
 
-        private async System.Threading.Tasks.Task LoadRemainingAsync()
+        private async System.Threading.Tasks.Task LoadRemainingAsync(List<Chat> rootChats)
         {
-            var chatTree = await _.BuildFullTreeAsync();
+            var fullTree = await _.BuildFullTreeAsync();
             DispatcherQueue.TryEnqueue(() =>
             {
-                for (int i = 1; i < chatTree.Count && i < treeView.RootNodes.Count; i++)
+                for (int i = 1; i < fullTree.Count && i < rootChats.Count; i++)
                 {
-                    foreach (var child in chatTree[i].Children)
-                        treeView.RootNodes[i].Children.Add(ScriptPageVM.ToTreeViewNode(child));
+                    rootChats[i].Children.Clear();
+                    foreach (var child in fullTree[i].Children)
+                        rootChats[i].Children.Add(child);
                 }
             });
         }
@@ -71,10 +72,10 @@ namespace JunEcho.Views.Pages
 
         private void treeView_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
         {
-            if(treeView.SelectedNode.Children.Count == 0)
+            if (args.AddedItems.FirstOrDefault() is Chat chat)
             {
-                //用户点击了最后一个子文本，可以发送键了
-                _.TrSelectdItem = (TreeViewNode)treeView.SelectedNode;
+                _.TrSelectdItem = (TreeViewNode)sender.SelectedNode;
+                // chat.CId / chat.CContent / chat.CParent 可直接使用
             }
         }
     }
