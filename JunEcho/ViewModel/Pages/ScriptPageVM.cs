@@ -20,8 +20,6 @@ partial class ScriptPageVM : ObservableObject
     private readonly ScriptService _scriptService = new();
     [ObservableProperty]
     private ObservableCollection<NavigationItem> titles = [];
-    [ObservableProperty]
-    private ObservableCollection<TreeViewNode> nodes = [];
 
     [ObservableProperty]
     NavigationItem selectdItem;

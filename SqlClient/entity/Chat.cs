@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 
 namespace SqlClient.Entity
 {
@@ -17,7 +18,7 @@ namespace SqlClient.Entity
         public string CContent { get; set; } = string.Empty;
 
         /// <summary>子节点（非持久化，由树构建时填充）</summary>
-        public List<Chat> Children { get; set; } = [];
+        public ObservableCollection<Chat> Children { get; set; } = [];
 
         public override string ToString()
         {

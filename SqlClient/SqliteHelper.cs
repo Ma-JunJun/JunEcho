@@ -102,10 +102,14 @@ namespace SqlClient
             ";
             cmd.ExecuteNonQuery();
 
-            cmd.CommandText = "CREATE INDEX IF NOT EXISTS ""idx_chat_parent"" ON ""Chat"" (""c_parent"");";
+            cmd.CommandText = @"
+                CREATE INDEX IF NOT EXISTS ""idx_chat_parent"" ON ""Chat"" (""c_parent"");
+            ";
             cmd.ExecuteNonQuery();
 
-            cmd.CommandText = "CREATE INDEX IF NOT EXISTS ""idx_chat_id"" ON ""Chat"" (""c_id"");";
+            cmd.CommandText = @"
+                CREATE INDEX IF NOT EXISTS ""idx_chat_id"" ON ""Chat"" (""c_id"");
+            ";
             cmd.ExecuteNonQuery();
         }
 
