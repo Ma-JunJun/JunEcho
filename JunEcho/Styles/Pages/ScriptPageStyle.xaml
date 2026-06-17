@@ -1,14 +1,9 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:converters="using:JunEcho.Converters">
-
-    <converters:StringMinLengthConverter x:Key="MinLengthConverter" MinLength="6"/>
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <DataTemplate x:Key="ChatTreeItemTemplate">
-        <TreeViewItem
-            ItemsSource="{Binding Children}"
-            IsHitTestVisible="{Binding CContent, Converter={StaticResource MinLengthConverter}}">
+        <TreeViewItem ItemsSource="{Binding Children}">
             <TreeViewItem.Content>
                 <TextBlock
                     Text="{Binding CContent}"

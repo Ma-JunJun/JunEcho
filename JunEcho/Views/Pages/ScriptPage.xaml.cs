@@ -16,8 +16,19 @@ namespace JunEcho.Views.Pages
 
         private void treeView_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
         {
-            if (args.AddedItems.FirstOrDefault() is Chat chat)
-                _.SelectedChat = chat;
+            if (args.AddedItems.FirstOrDefault() is not Chat chat)
+                return;
+
+            // 内容少于 6 个字符，禁止选中/聚焦，但允许展开子节点
+            if ((chat.CContent?.Length ?? 0) < 6)
+            {
+                var node = sender.ContainerFromItem(chat);
+                if (node != null)
+                    sender.SelectedNodes.Remove(node);
+                return;
+            }
+
+            _.SelectedChat = chat;
         }
     }
 }
