@@ -64,6 +64,31 @@ partial class ScriptPageVM : ObservableObject
     }
 
     /// <summary>
+    /// 同步递归填充子树 —— 仅用于首棵树的即时展开（UI 线程）。
+    /// </summary>
+    public void FillSubtreeSync(TreeViewNode node, Chat chat)
+    {
+        var children = _scriptService.GetScripts(chat.CId);
+        if (children != null)
+        {
+            foreach (var child in children)
+            {
+                var childNode = new TreeViewNode { Content = child.CContent, IsExpanded = true };
+                node.Children.Add(childNode);
+                FillSubtreeSync(childNode, child);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 同步获取根级 Chat 列表（立即显示用）。
+    /// </summary>
+    public List<Chat> GetRootChats()
+    {
+        return _scriptService.GetScripts(selectdItem.tagName) ?? [];
+    }
+
+    /// <summary>
     /// 在 UI 线程上，将 Chat 树转换为 TreeViewNode 树。
     /// </summary>
     public static TreeViewNode ToTreeViewNode(ChatTreeNode chatNode)

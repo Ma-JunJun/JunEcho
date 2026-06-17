@@ -33,16 +33,35 @@ namespace JunEcho.Views.Pages
         public ScriptPage()
         {
             InitializeComponent();
+
+            var rootChats = _.GetRootChats();
+            if (rootChats.Count == 0) return;
+
+            // 1. 所有根节点显示（第一棵展开，其余折叠）
+            foreach (var chat in rootChats)
+                treeView.RootNodes.Add(new TreeViewNode { Content = chat.CContent });
+
+            // 2. 第一棵树同步展开完整子树
+            _.FillSubtreeSync(treeView.RootNodes[0], rootChats[0]);
+
+            // 3. 其余树后台逐步加载
+            if (rootChats.Count > 1)
 #pragma warning disable CS4014
-            LoadTreeAsync();
+                LoadRemainingAsync();
 #pragma warning restore CS4014
         }
 
-        private async System.Threading.Tasks.Task LoadTreeAsync()
+        private async System.Threading.Tasks.Task LoadRemainingAsync()
         {
             var chatTree = await _.BuildFullTreeAsync();
-            foreach (var chatNode in chatTree)
-                treeView.RootNodes.Add(ScriptPageVM.ToTreeViewNode(chatNode));
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                for (int i = 1; i < chatTree.Count && i < treeView.RootNodes.Count; i++)
+                {
+                    foreach (var child in chatTree[i].Children)
+                        treeView.RootNodes[i].Children.Add(ScriptPageVM.ToTreeViewNode(child));
+                }
+            });
         }
 
         private void ScriptNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
