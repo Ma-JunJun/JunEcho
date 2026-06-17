@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.Services;
 using JunEcho.Model.Entities.Navigation;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
@@ -11,20 +12,21 @@ using System.Threading.Tasks;
 using SqlClient.Entity;
 
 using CommonModel.Common.Enums;
-using System.Diagnostics;
 
 namespace JunEcho.ViewModel.Pages;
+
 partial class ScriptPageVM : ObservableObject
 {
-
     private readonly ScriptService _scriptService = new();
+
     [ObservableProperty]
     private ObservableCollection<NavigationItem> titles = [];
 
     [ObservableProperty]
     NavigationItem selectdItem;
+
     [ObservableProperty]
-    TreeViewNode trSelectdItem;
+    Chat selectedChat;
 
     /// <summary>根级 Chat 列表（直接绑 TreeView.ItemsSource）</summary>
     public ObservableCollection<Chat> RootChats { get; } = [];
@@ -43,6 +45,37 @@ partial class ScriptPageVM : ObservableObject
         }
 
         selectdItem = titles[0];
+    }
+
+    /// <summary>ViewModel 统一入口：加载树数据并启动后台加载。</summary>
+    public async Task InitializeAsync(DispatcherQueue dispatcher)
+    {
+        var rootChats = GetRootChats();
+        if (rootChats.Count == 0) return;
+
+        // 第一棵树同步填充，其余留空
+        foreach (var chat in rootChats)
+            RootChats.Add(chat);
+        FillChildrenSync(rootChats[0]);
+
+        // 其余树后台加载
+        if (rootChats.Count > 1)
+            _ = LoadRemainingAsync(rootChats, dispatcher);
+    }
+
+    /// <summary>后台异步补充其余树的 Children。</summary>
+    private async Task LoadRemainingAsync(List<Chat> rootChats, DispatcherQueue dispatcher)
+    {
+        var fullTree = await BuildFullTreeAsync();
+        dispatcher.TryEnqueue(() =>
+        {
+            for (int i = 1; i < fullTree.Count && i < rootChats.Count; i++)
+            {
+                rootChats[i].Children.Clear();
+                foreach (var child in fullTree[i].Children)
+                    rootChats[i].Children.Add(child);
+            }
+        });
     }
 
     /// <summary>
@@ -101,5 +134,22 @@ partial class ScriptPageVM : ObservableObject
                 chat.Children.Add(child);
             }
         }
+    }
+
+    /// <summary>切换脚本时刷新树。</summary>
+    partial void OnSelectdItemChanged(NavigationItem value)
+    {
+        if (value == null) return;
+        RootChats.Clear();
+
+        var rootChats = GetRootChats();
+        if (rootChats.Count == 0) return;
+
+        foreach (var chat in rootChats)
+            RootChats.Add(chat);
+        FillChildrenSync(rootChats[0]);
+
+        if (rootChats.Count > 1)
+            _ = LoadRemainingAsync(rootChats, DispatcherQueue.GetForCurrentThread());
     }
 }
