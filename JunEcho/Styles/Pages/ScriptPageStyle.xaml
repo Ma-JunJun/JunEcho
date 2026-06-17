@@ -1,15 +1,14 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:entity="using:SqlClient.Entity">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <DataTemplate x:Key="ChatTreeItemTemplate" x:DataType="entity:Chat">
-        <TreeViewItem ItemsSource="{x:Bind Children}">
+    <DataTemplate x:Key="ChatTreeItemTemplate">
+        <TreeViewItem ItemsSource="{Binding Children}">
             <TreeViewItem.Content>
                 <TextBlock
-                    Text="{x:Bind CContent}"
+                    Text="{Binding CContent}"
                     TextTrimming="CharacterEllipsis"
-                    ToolTipService.ToolTip="{x:Bind CContent}"/>
+                    ToolTipService.ToolTip="{Binding CContent}"/>
             </TreeViewItem.Content>
         </TreeViewItem>
     </DataTemplate>
