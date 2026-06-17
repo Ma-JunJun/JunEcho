@@ -11,7 +11,7 @@
     <Page.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!--<ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>-->
+                <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>
                 <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
             <!-- Other app resources here -->
@@ -37,7 +37,14 @@
                         SelectionChanged="treeView_SelectionChanged">
                         <TreeView.ItemTemplate>
                             <DataTemplate x:DataType="entity:Chat">
-                                <TreeViewItem ItemsSource="{x:Bind Children}" Content="{x:Bind CContent}"/>
+                                <TreeViewItem ItemsSource="{x:Bind Children}">
+                                    <TreeViewItem.Content>
+                                        <TextBlock
+                                            Text="{x:Bind CContent}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTipService.ToolTip="{x:Bind CContent}"/>
+                                    </TreeViewItem.Content>
+                                </TreeViewItem>
                             </DataTemplate>
                         </TreeView.ItemTemplate>
                         <TreeView.ItemContainerStyle>
