@@ -45,7 +45,7 @@ partial class ScriptPageVM : ObservableObject
         }
 
         // 触发 OnSelectdItemChanged → 加载第一棵树
-        selectdItem = titles[0];
+        SelectdItem = titles[0];
     }
 
     /// <summary>
