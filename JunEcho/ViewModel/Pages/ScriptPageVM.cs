@@ -137,4 +137,31 @@ partial class ScriptPageVM : ObservableObject
             }
         });
     }
+
+    /// <summary>拖放结束后，从内存树中找到新父级，异步更新数据库 CParent。</summary>
+    public async Task OnNodeDroppedAsync(Chat dragged)
+    {
+        var newParent = FindParentInTree(dragged, RootChats);
+        if (newParent == null) return;
+
+        string newParentId = newParent.CId ?? "";
+        if (dragged.CParent == newParentId) return; // 没变化
+
+        await _scriptService.UpdateChatParentAsync(dragged.CId, newParentId);
+        dragged.CParent = newParentId;
+    }
+
+    /// <summary>递归在 RootChats 树中查找 chat 的直接父节点。</summary>
+    private static Chat FindParentInTree(Chat target, IEnumerable<Chat> nodes)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.Children.Contains(target))
+                return node;
+            var found = FindParentInTree(target, node.Children);
+            if (found != null)
+                return found;
+        }
+        return null;
+    }
 }

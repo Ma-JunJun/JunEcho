@@ -783,6 +783,18 @@ namespace SqlClient
                 new SqliteParameter("@id", entity.CId));
         }
 
+        /// <summary>更新 Chat 的父级关系（拖放节点时用）。</summary>
+        public int UpdateChatParent(string childId, string newParentId)
+        {
+            return Update("Chat",
+                new Dictionary<string, object>
+                {
+                    ["c_parent"] = newParentId,
+                },
+                "c_id = @id",
+                new SqliteParameter("@id", childId));
+        }
+
         #endregion
 
         #region IDisposable

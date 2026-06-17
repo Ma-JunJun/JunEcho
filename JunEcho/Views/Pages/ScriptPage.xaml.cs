@@ -30,5 +30,17 @@ namespace JunEcho.Views.Pages
 
             _.SelectedChat = chat;
         }
+
+        private async void treeView_DragItemsCompleted(TreeView sender, TreeViewDragItemsCompletedEventArgs args)
+        {
+            if (args.DropResult != Microsoft.UI.Xaml.DataPackageOperation.Move)
+                return;
+
+            foreach (var item in args.Items)
+            {
+                if (item is Chat dragged)
+                    await _.OnNodeDroppedAsync(dragged);
+            }
+        }
     }
 }

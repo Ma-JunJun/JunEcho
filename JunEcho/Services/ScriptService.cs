@@ -34,5 +34,11 @@ namespace JunEcho.Services
         {
             return sql.GetAllChats();
         }
+
+        /// <summary>异步更新 Chat 父级关系（拖放节点用）。</summary>
+        public async Task UpdateChatParentAsync(string childId, string newParentId)
+        {
+            await Task.Run(() => sql.UpdateChatParent(childId, newParentId));
+        }
     }
 }

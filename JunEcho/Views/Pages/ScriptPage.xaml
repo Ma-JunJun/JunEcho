@@ -34,6 +34,7 @@
                         AllowDrop="True"
                         ItemsSource="{x:Bind _.RootChats,Mode=OneWay}"
                         SelectionChanged="treeView_SelectionChanged"
+                        DragItemsCompleted="treeView_DragItemsCompleted"
                         ItemTemplate="{StaticResource ChatTreeItemTemplate}"
                         ItemContainerStyle="{StaticResource ScriptTreeViewItemStyle}"/>
                 </Grid>
