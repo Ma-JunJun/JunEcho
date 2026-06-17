@@ -32,8 +32,7 @@
                         x:Name="treeView"
                         CanDragItems="True"
                         AllowDrop="True"
-                        Expanding="TreeView_Expanding"
-                        SelectionChanged="TreeView_SelectionChanged">
+                        SelectionChanged="treeView_SelectionChanged">
                         <TreeView.ItemContainerStyle>
                             <Style TargetType="TreeViewItem">
                                 <Setter Property="Padding" Value="0"/>

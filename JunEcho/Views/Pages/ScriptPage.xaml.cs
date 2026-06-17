@@ -33,8 +33,16 @@ namespace JunEcho.Views.Pages
         public ScriptPage()
         {
             InitializeComponent();
-            foreach (var node in _.Nodes)
-                treeView.RootNodes.Add(node);
+#pragma warning disable CS4014
+            LoadTreeAsync();
+#pragma warning restore CS4014
+        }
+
+        private async System.Threading.Tasks.Task LoadTreeAsync()
+        {
+            var chatTree = await _.BuildFullTreeAsync();
+            foreach (var chatNode in chatTree)
+                treeView.RootNodes.Add(ScriptPageVM.ToTreeViewNode(chatNode));
         }
 
         private void ScriptNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -42,18 +50,13 @@ namespace JunEcho.Views.Pages
             _.SelectdItem = (NavigationItem)args.SelectedItem;
         }
 
-        private void TreeView_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
+        private void treeView_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
         {
             if(treeView.SelectedNode.Children.Count == 0)
             {
                 //用户点击了最后一个子文本，可以发送键了
                 _.TrSelectdItem = (TreeViewNode)treeView.SelectedNode;
             }
-        }
-
-        private async void TreeView_Expanding(TreeView sender, TreeViewExpandingEventArgs args)
-        {
-            await _.ExpandNodeAsync(args.Node);
         }
     }
 }

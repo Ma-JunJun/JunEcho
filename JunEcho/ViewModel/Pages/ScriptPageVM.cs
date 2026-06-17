@@ -27,8 +27,6 @@ partial class ScriptPageVM : ObservableObject
     [ObservableProperty]
     TreeViewNode trSelectdItem;
 
-    private readonly Dictionary<TreeViewNode, Chat> _nodeMap = [];
-
     public ScriptPageVM()
     {
         foreach (var item in _scriptService.GetTitles())
@@ -43,58 +41,54 @@ partial class ScriptPageVM : ObservableObject
         }
 
         selectdItem = titles[0];
-
-        if (selectdItem !=null)
-        {
-            foreach (var chat in _scriptService.GetScripts(selectdItem.tagName))
-            {
-                var node = new TreeViewNode { Content = chat.CContent };
-                _nodeMap[node] = chat;
-
-                // 快速检查是否有子节点 → 有则加占位符显示展开箭头
-                var children = _scriptService.GetScripts(chat.CId);
-                if (children != null && children.Count > 0)
-                {
-                    node.IsExpanded = false;
-                    node.Children.Add(new TreeViewNode { Content = "…" });
-                }
-
-                nodes.Add(node);
-            }
-        }
     }
 
-    public async Task ExpandNodeAsync(TreeViewNode node)
+    /// <summary>
+    /// 后台异步加载完整 Chat 树（仅查询数据库，不创建 UI 对象）。
+    /// </summary>
+    public async Task<List<ChatTreeNode>> BuildFullTreeAsync()
     {
-        if (node.Children.Count == 0)
-            return;
-
-        // 第一个子节点是占位符 → 触发加载
-        if (node.Children[0].Content is string s && s == "…")
+        return await Task.Run(() =>
         {
-            node.Children.Clear();
-
-            if (_nodeMap.TryGetValue(node, out var chat))
+            var roots = new List<ChatTreeNode>();
+            var scripts = _scriptService.GetScripts(selectdItem.tagName);
+            if (scripts != null)
             {
-                var childChats = await Task.Run(() => _scriptService.GetScripts(chat.CId));
-                if (childChats != null)
+                foreach (var chat in scripts)
                 {
-                    foreach (var childChat in childChats)
-                    {
-                        var childNode = new TreeViewNode { Content = childChat.CContent };
-                        _nodeMap[childNode] = childChat;
-
-                        var grandChildren = _scriptService.GetScripts(childChat.CId);
-                        if (grandChildren != null && grandChildren.Count > 0)
-                        {
-                            childNode.IsExpanded = false;
-                            childNode.Children.Add(new TreeViewNode { Content = "…" });
-                        }
-
-                        node.Children.Add(childNode);
-                    }
+                    roots.Add(BuildChatTree(chat));
                 }
             }
+            return roots;
+        });
+    }
+
+    /// <summary>
+    /// 在 UI 线程上，将 Chat 树转换为 TreeViewNode 树。
+    /// </summary>
+    public static TreeViewNode ToTreeViewNode(ChatTreeNode chatNode)
+    {
+        var node = new TreeViewNode { Content = chatNode.chat.CContent};
+        foreach (var child in chatNode.Children)
+            node.Children.Add(ToTreeViewNode(child));
+        return node;
+    }
+
+    private ChatTreeNode BuildChatTree(Chat chat)
+    {
+        var node = new ChatTreeNode { chat = chat };
+        var children = _scriptService.GetScripts(chat.CId);
+        if (children != null)
+        {
+            foreach (var child in children)
+                node.Children.Add(BuildChatTree(child));
         }
+        return node;
+    }
+
+    public class ChatTreeNode
+    {
+        public Chat chat { get; set; }
+        public List<ChatTreeNode> Children { get; set; } = [];
     }
 }
