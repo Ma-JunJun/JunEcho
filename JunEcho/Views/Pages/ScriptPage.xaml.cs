@@ -16,7 +16,9 @@ namespace JunEcho.Views.Pages
         public ScriptPage()
         {
             InitializeComponent();
-            _ = _.InitializeAsync(DispatcherQueue);
+#pragma warning disable CS4014
+            _.InitializeAsync(DispatcherQueue);
+#pragma warning restore CS4014
         }
 
         private void ScriptNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
