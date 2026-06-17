@@ -29,7 +29,6 @@ namespace JunEcho
     public partial class App : Application
     {
         private Window? _window;
-        public IServiceProvider Services { get; }
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
         /// executed, and as such is the logical equivalent of main() or WinMain().
@@ -37,7 +36,6 @@ namespace JunEcho
         public App()
         {
             InitializeComponent();
-            Services = ConfigureServices();
         }
 
         /// <summary>
@@ -48,14 +46,6 @@ namespace JunEcho
         {
             _window = new BaseWindow();
             _window.Activate();
-        }
-
-
-        private static IServiceProvider ConfigureServices()
-        {
-            var services = new ServiceCollection();
-            services.AddSingleton(new SqliteHelper(System.IO.Directory.GetCurrentDirectory()+"/Data"));
-            return services.BuildServiceProvider();
         }
 
     }

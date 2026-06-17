@@ -26,13 +26,14 @@ namespace SqlClient
         public bool IsOpen { get; private set; }
 
         /// <summary>
-        /// 使用指定目录路径初始化 SqliteHelper。
-        /// 会自动在该目录下查找或创建 JunEcho.db。
+        /// 初始化 SqliteHelper。数据库路径固定为 %LocalAppData%/JunEcho/JunEcho.db。
+        /// 目录和文件不存在时会自动创建。
         /// </summary>
-        /// <param name="directoryPath">数据库文件所在目录的路径。若目录不存在会自动创建。</param>
-        public SqliteHelper(string directoryPath)
+        public SqliteHelper()
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
+            string directoryPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "JunEcho");
 
             if (!Directory.Exists(directoryPath))
             {
@@ -67,14 +68,7 @@ namespace SqlClient
                 cmd.ExecuteNonQuery();
             }
 
-            // 启用外键约束
-            using (var cmd = connection.CreateCommand())
-            {
-                cmd.CommandText = "PRAGMA foreign_keys=ON;";
-                cmd.ExecuteNonQuery();
-            }
-
-            // 初始化业务表结构（ScriptTitle 必须先于 Chat 创建，因 Chat 有外键依赖）
+            // 初始化业务表结构
             InitializeSchema(connection);
 
             IsOpen = true;
@@ -103,8 +97,7 @@ namespace SqlClient
                 CREATE TABLE IF NOT EXISTS ""Chat"" (
                     ""c_parent""   TEXT NOT NULL,
                     ""c_id""       TEXT NOT NULL,
-                    ""c_content""  TEXT NOT NULL,
-                    CONSTRAINT ""p_c_key"" FOREIGN KEY (""c_parent"") REFERENCES ""ScriptTitle"" (""p_id"")
+                    ""c_content""  TEXT NOT NULL
                 );
             ";
             cmd.ExecuteNonQuery();
@@ -119,12 +112,6 @@ namespace SqlClient
         {
             var connection = new SqliteConnection(_connectionString);
             connection.Open();
-
-            // 每个连接都要启用外键
-            using var cmd = connection.CreateCommand();
-            cmd.CommandText = "PRAGMA foreign_keys=ON;";
-            cmd.ExecuteNonQuery();
-
             return connection;
         }
 

@@ -3,6 +3,7 @@ using JunEcho.Model.Entities.Navigation;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 
 using System;
 using System.Collections.Generic;
@@ -19,5 +20,10 @@ namespace JunEcho.Model.Entities.Navigation.Impl
         public string? tagName { get  ; set  ; }
         public Symbol? iconPath { get; set; } = Symbol.Add;
         public Visibility? visibility { get; set; }
+
+        public static implicit operator NavigationItem?(SelectorItem? v)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

@@ -7,6 +7,15 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>
+                <!-- Other merged dictionaries here -->
+            </ResourceDictionary.MergedDictionaries>
+            <!-- Other app resources here -->
+        </ResourceDictionary>
+    </Page.Resources>
     <Grid>
         <NavigationView x:Name="scriptNavigation"
                  PaneDisplayMode="Top"
@@ -15,11 +24,11 @@
                  IsSettingsVisible="False"
                  MenuItemTemplate="{StaticResource NavigationItemContentDT}"
                  MenuItemsSource="{x:Bind _.Titles}"
-                 SelectedItem="0">
+                 SelectionChanged="ScriptNavigation_SelectionChanged">
 
             <NavigationView.Content>
                 <Grid>
-                    <TreeView x:Name="treeView" CanDragItems="True" AllowDrop="True"/>
+                    <TreeView x:Name="treeView" CanDragItems="True" AllowDrop="True" ItemsSource="{x:Bind _.Nodes}" SelectionChanged="treeView_SelectionChanged"/>
                 </Grid>
             </NavigationView.Content>
         </NavigationView>

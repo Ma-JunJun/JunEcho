@@ -15,6 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Remove="Styles\Base\BaseWindowStyle.xaml" />
+    <None Remove="Styles\Pages\ScriptPageStyle.xaml" />
     <None Remove="Styles\Theme.xaml" />
     <None Remove="Views\Pages\ScriptPage.xaml" />
   </ItemGroup>
@@ -40,6 +41,12 @@
     <ProjectReference Include="..\CommonModel\CommonModel.csproj" />
     <ProjectReference Include="..\SqlClient\SqlClient.csproj" />
     <ProjectReference Include="..\Win32Library\Win32Library.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Update="Styles\Pages\ScriptPageStyle.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
   </ItemGroup>
 
   <ItemGroup>

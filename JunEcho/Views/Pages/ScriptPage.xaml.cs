@@ -1,3 +1,4 @@
+using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.ViewModel.Pages;
 
 using Microsoft.UI.Xaml;
@@ -32,6 +33,20 @@ namespace JunEcho.Views.Pages
         public ScriptPage()
         {
             InitializeComponent();
+        }
+
+        private void ScriptNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+        {
+            _.SelectdItem = (NavigationItem)args.SelectedItem;
+        }
+
+        private void treeView_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
+        {
+            if(treeView.SelectedNode.Children.Count == 0)
+            {
+                //用户点击了最后一个子文本，可以发送键了
+                _.TrSelectdItem = (TreeViewNode)treeView.SelectedNode;
+            }
         }
     }
 }

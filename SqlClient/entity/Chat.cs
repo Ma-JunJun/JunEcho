@@ -13,5 +13,11 @@ namespace SqlClient.Entity
 
         /// <summary>c_content — 对话内容</summary>
         public string CContent { get; set; } = string.Empty;
+
+
+        public override string ToString()
+        {
+            return $"{CParent}   {CId}       {CContent}";
+        }
     }
 }
