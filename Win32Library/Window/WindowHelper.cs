@@ -116,6 +116,28 @@ namespace Win32Library.Window
                 SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
         }
 
+        /// <summary>
+        /// 取消 NoActivateWindow 的效果，恢复窗口为可聚焦、普通窗口。
+        /// </summary>
+        public static void ActivateWindow(IntPtr hwnd)
+        {
+            // 读取扩展样式
+            int ex = (int)PInvoke.GetWindowLong((HWND)hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+
+            // 移除 NoActivate 添加的样式
+            ex &= ~(int)WINDOW_EX_STYLE.WS_EX_NOACTIVATE;
+            ex &= ~(int)WINDOW_EX_STYLE.WS_EX_TOOLWINDOW;
+            ex &= ~(int)WINDOW_EX_STYLE.WS_EX_TOPMOST;
+
+            // 写回样式
+            PInvoke.SetWindowLong((HWND)hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, ex);
+
+            // 刷新窗口框架
+            PInvoke.SetWindowPos((HWND)hwnd, default, 0, 0, 0, 0,
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE |
+                SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
+        }
+
         /// <summary>获取窗口所属进程的 PID</summary>
         public static uint GetProcessPid(IntPtr hwnd)
         {

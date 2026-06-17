@@ -4,7 +4,9 @@ using JunEcho.Services;
 using JunEcho.Model.Entities.Navigation;
 using Microsoft.UI.Xaml.Controls;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Threading.Tasks;
 using SqlClient.Entity;
 
 using CommonModel.Common.Enums;
@@ -13,20 +15,25 @@ using System.Diagnostics;
 namespace JunEcho.ViewModel.Pages;
 partial class ScriptPageVM : ObservableObject
 {
+
     private readonly ScriptService _scriptService = new();
-    public ObservableCollection<NavigationItem> Titles { get; } = [];
-    public ObservableCollection<TreeViewNode> Nodes { get; } = [];
+    [ObservableProperty]
+    private ObservableCollection<NavigationItem> titles = [];
+    [ObservableProperty]
+    private ObservableCollection<TreeViewNode> nodes = [];
 
     [ObservableProperty]
     NavigationItem selectdItem;
     [ObservableProperty]
     TreeViewNode trSelectdItem;
 
+    private readonly Dictionary<TreeViewNode, Chat> _nodeMap = [];
+
     public ScriptPageVM()
     {
         foreach (var item in _scriptService.GetTitles())
         {
-            Titles.Add(new NavigationItem
+            titles.Add(new NavigationItem
             {
                 navType = NavigationItemTypes.Content,
                 displayName = item.PDisplayName,
@@ -35,34 +42,59 @@ partial class ScriptPageVM : ObservableObject
             });
         }
 
-        selectdItem = Titles[0];
+        selectdItem = titles[0];
 
-        foreach (var node in _scriptService.GetScripts(selectdItem.tagName))
+        if (selectdItem !=null)
         {
-            Nodes.Add(RecurseChildren(node));
+            foreach (var chat in _scriptService.GetScripts(selectdItem.tagName))
+            {
+                var node = new TreeViewNode { Content = chat.CContent };
+                _nodeMap[node] = chat;
+
+                // 快速检查是否有子节点 → 有则加占位符显示展开箭头
+                var children = _scriptService.GetScripts(chat.CId);
+                if (children != null && children.Count > 0)
+                {
+                    node.IsExpanded = false;
+                    node.Children.Add(new TreeViewNode { Content = "…" });
+                }
+
+                nodes.Add(node);
+            }
         }
     }
 
-    // 递归函数：传入一个 Chat，返回构建好的 TreeViewNode
-    private TreeViewNode RecurseChildren(Chat chat)
+    public async Task ExpandNodeAsync(TreeViewNode node)
     {
-        // 1. 创建当前节点
-        var node = new TreeViewNode { Content = chat.CContent };
+        if (node.Children.Count == 0)
+            return;
 
-        // 2. 获取当前节点的所有直接子级（可能有 0 个、1 个或多个）
-        var childChats = _scriptService.GetScripts(chat.CId);
-        if (childChats != null)
+        // 第一个子节点是占位符 → 触发加载
+        if (node.Children[0].Content is string s && s == "…")
         {
-            // 3. 【核心】遍历每一个子级，无论多少个，都递归构建并添加到当前节点的下级
-            foreach (var childChat in childChats)
+            node.Children.Clear();
+
+            if (_nodeMap.TryGetValue(node, out var chat))
             {
-                Debug.WriteLine(childChat.ToString());
-                var childNode = RecurseChildren(childChat);
-                node.Children.Add(childNode);
+                var childChats = await Task.Run(() => _scriptService.GetScripts(chat.CId));
+                if (childChats != null)
+                {
+                    foreach (var childChat in childChats)
+                    {
+                        var childNode = new TreeViewNode { Content = childChat.CContent };
+                        _nodeMap[childNode] = childChat;
+
+                        var grandChildren = _scriptService.GetScripts(childChat.CId);
+                        if (grandChildren != null && grandChildren.Count > 0)
+                        {
+                            childNode.IsExpanded = false;
+                            childNode.Children.Add(new TreeViewNode { Content = "…" });
+                        }
+
+                        node.Children.Add(childNode);
+                    }
+                }
             }
         }
-
-        // 4. 返回组装好的当前节点（包含它的所有子孙后代）
-        return node;
     }
 }

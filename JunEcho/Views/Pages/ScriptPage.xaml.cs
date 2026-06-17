@@ -33,6 +33,8 @@ namespace JunEcho.Views.Pages
         public ScriptPage()
         {
             InitializeComponent();
+            foreach (var node in _.Nodes)
+                treeView.RootNodes.Add(node);
         }
 
         private void ScriptNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -40,13 +42,18 @@ namespace JunEcho.Views.Pages
             _.SelectdItem = (NavigationItem)args.SelectedItem;
         }
 
-        private void treeView_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
+        private void TreeView_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
         {
             if(treeView.SelectedNode.Children.Count == 0)
             {
                 //用户点击了最后一个子文本，可以发送键了
                 _.TrSelectdItem = (TreeViewNode)treeView.SelectedNode;
             }
+        }
+
+        private async void TreeView_Expanding(TreeView sender, TreeViewExpandingEventArgs args)
+        {
+            await _.ExpandNodeAsync(args.Node);
         }
     }
 }

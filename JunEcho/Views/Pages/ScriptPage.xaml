@@ -10,7 +10,7 @@
     <Page.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>
+                <!--<ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>-->
                 <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
             <!-- Other app resources here -->
@@ -23,12 +23,24 @@
                  IsPaneToggleButtonVisible="True"
                  IsSettingsVisible="False"
                  MenuItemTemplate="{StaticResource NavigationItemContentDT}"
-                 MenuItemsSource="{x:Bind _.Titles}"
+                 MenuItemsSource="{x:Bind _.Titles,Mode=OneWay}"
                  SelectionChanged="ScriptNavigation_SelectionChanged">
 
             <NavigationView.Content>
                 <Grid>
-                    <TreeView x:Name="treeView" CanDragItems="True" AllowDrop="True" ItemsSource="{x:Bind _.Nodes}" SelectionChanged="treeView_SelectionChanged"/>
+                    <TreeView
+                        x:Name="treeView"
+                        CanDragItems="True"
+                        AllowDrop="True"
+                        Expanding="TreeView_Expanding"
+                        SelectionChanged="TreeView_SelectionChanged">
+                        <TreeView.ItemContainerStyle>
+                            <Style TargetType="TreeViewItem">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0"/>
+                            </Style>
+                        </TreeView.ItemContainerStyle>
+                    </TreeView>
                 </Grid>
             </NavigationView.Content>
         </NavigationView>

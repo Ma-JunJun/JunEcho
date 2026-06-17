@@ -11,6 +11,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 
 using System;
+using System.Threading.Tasks;
 
 using Win32Library.Window;
 
@@ -53,7 +54,7 @@ namespace JunEcho.Views.Base
             WindowManager.Get(this).IsMaximizable = false;
 
             // 窗口样式：不可被聚焦
-            WindowHelper.NoActivateWindow(this.GetWindowHandle());
+
         }
 
         private void MessageListenerProc(object recipient, WindowMessage<object> message)
@@ -79,10 +80,18 @@ namespace JunEcho.Views.Base
 
                     case WindowEventType.ADSORPTION:
                         _adsorptionService.Start();
+                        Task.Run(() =>
+                        {
+                            WindowHelper.NoActivateWindow(this.GetWindowHandle());
+                        });
                         break;
 
                     case WindowEventType.UNADSORPTION:
                         _adsorptionService.Stop();
+                        Task.Run(() =>
+                        {
+                            WindowHelper.ActivateWindow(this.GetWindowHandle());
+                        });
                         break;
                 }
             });
