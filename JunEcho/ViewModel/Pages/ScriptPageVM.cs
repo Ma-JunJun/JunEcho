@@ -44,38 +44,8 @@ partial class ScriptPageVM : ObservableObject
             });
         }
 
+        // 触发 OnSelectdItemChanged → 加载第一棵树
         selectdItem = titles[0];
-    }
-
-    /// <summary>ViewModel 统一入口：加载树数据并启动后台加载。</summary>
-    public async Task InitializeAsync(DispatcherQueue dispatcher)
-    {
-        var rootChats = GetRootChats();
-        if (rootChats.Count == 0) return;
-
-        // 第一棵树同步填充，其余留空
-        foreach (var chat in rootChats)
-            RootChats.Add(chat);
-        FillChildrenSync(rootChats[0]);
-
-        // 其余树后台加载
-        if (rootChats.Count > 1)
-            _ = LoadRemainingAsync(rootChats, dispatcher);
-    }
-
-    /// <summary>后台异步补充其余树的 Children。</summary>
-    private async Task LoadRemainingAsync(List<Chat> rootChats, DispatcherQueue dispatcher)
-    {
-        var fullTree = await BuildFullTreeAsync();
-        dispatcher.TryEnqueue(() =>
-        {
-            for (int i = 1; i < fullTree.Count && i < rootChats.Count; i++)
-            {
-                rootChats[i].Children.Clear();
-                foreach (var child in fullTree[i].Children)
-                    rootChats[i].Children.Add(child);
-            }
-        });
     }
 
     /// <summary>
@@ -136,7 +106,7 @@ partial class ScriptPageVM : ObservableObject
         }
     }
 
-    /// <summary>切换脚本时刷新树。</summary>
+    /// <summary>切换脚本（含首次加载），全量刷新树。</summary>
     partial void OnSelectdItemChanged(NavigationItem value)
     {
         if (value == null) return;
@@ -151,5 +121,20 @@ partial class ScriptPageVM : ObservableObject
 
         if (rootChats.Count > 1)
             _ = LoadRemainingAsync(rootChats, DispatcherQueue.GetForCurrentThread());
+    }
+
+    /// <summary>后台异步补充其余树的 Children。</summary>
+    private async Task LoadRemainingAsync(List<Chat> rootChats, DispatcherQueue dispatcher)
+    {
+        var fullTree = await BuildFullTreeAsync();
+        dispatcher.TryEnqueue(() =>
+        {
+            for (int i = 1; i < fullTree.Count && i < rootChats.Count; i++)
+            {
+                rootChats[i].Children.Clear();
+                foreach (var child in fullTree[i].Children)
+                    rootChats[i].Children.Add(child);
+            }
+        });
     }
 }

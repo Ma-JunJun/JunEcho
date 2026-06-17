@@ -24,7 +24,7 @@
                  IsSettingsVisible="False"
                  MenuItemTemplate="{StaticResource NavigationItemContentDT}"
                  MenuItemsSource="{x:Bind _.Titles,Mode=OneWay}"
-                 SelectionChanged="ScriptNavigation_SelectionChanged">
+                 SelectedItem="{x:Bind _.SelectdItem,Mode=TwoWay}">
 
             <NavigationView.Content>
                 <Grid>
