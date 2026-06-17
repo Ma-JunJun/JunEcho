@@ -2,6 +2,7 @@ using JunEcho.ViewModel.Pages;
 using Microsoft.UI.Xaml.Controls;
 using SqlClient.Entity;
 using System.Linq;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace JunEcho.Views.Pages
 {
@@ -33,7 +34,7 @@ namespace JunEcho.Views.Pages
 
         private async void treeView_DragItemsCompleted(TreeView sender, TreeViewDragItemsCompletedEventArgs args)
         {
-            if (args.DropResult != Microsoft.UI.Xaml.DataPackageOperation.Move)
+            if (args.DropResult != DataPackageOperation.Move)
                 return;
 
             foreach (var item in args.Items)
