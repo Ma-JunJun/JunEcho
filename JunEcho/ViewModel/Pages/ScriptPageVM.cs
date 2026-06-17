@@ -142,9 +142,23 @@ partial class ScriptPageVM : ObservableObject
     public async Task OnNodeDroppedAsync(Chat dragged)
     {
         var newParent = FindParentInTree(dragged, RootChats);
-        if (newParent == null) return;
+        string newParentId;
 
-        string newParentId = newParent.CId ?? "";
+        if (newParent != null)
+        {
+            // 拖到某个节点下 → 父级是该节点的 CId
+            newParentId = newParent.CId ?? "";
+        }
+        else if (RootChats.Contains(dragged))
+        {
+            // 拖到根级别 → 父级是当前脚本 tagName
+            newParentId = selectdItem.tagName ?? "";
+        }
+        else
+        {
+            return; // 没找到父级，异常情况
+        }
+
         if (dragged.CParent == newParentId) return; // 没变化
 
         await _scriptService.UpdateChatParentAsync(dragged.CId, newParentId);
