@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SqlClient.Entity;
+
+using System.Diagnostics;
 using System.Linq;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -45,6 +47,21 @@ namespace JunEcho.Views.Pages
                 if (item is Chat dragged)
                     await _.OnNodeDroppedAsync(dragged);
             }
+        }
+
+        private void treeView_DragOver(object sender, DragEventArgs e)
+        {
+            if(e.DataView.Contains(StandardDataFormats.Text))
+            {
+                e.AcceptedOperation = DataPackageOperation.Copy;
+                return;
+            }
+            e.AcceptedOperation = DataPackageOperation.None;
+        }
+
+        private async void treeView_Drop(object sender, DragEventArgs e)
+        {
+            Debug.WriteLine($"逻辑处理完毕了:{e.OriginalSource}");
         }
     }
 }
