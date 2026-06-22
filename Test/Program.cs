@@ -16,7 +16,7 @@ namespace Test
          static WindowRectWatcher ? windowRectWatcher;
          static void Main(string[] args)
         {
-
+            test();
             
         }
 

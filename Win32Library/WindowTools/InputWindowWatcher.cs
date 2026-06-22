@@ -45,7 +45,8 @@ namespace Win32Library.WindowTools
         // ====================================================================
 
         private IntPtr _prevForeground;
-        private IntPtr _lastEnterRoot;           // 上次触发 OnTextInputEnter 的父窗口
+        private IntPtr _lastLeaveHwnd;
+        private long   _lastLeaveTime;
 
         // ====================================================================
         // 内部状态 — WinEvent
@@ -181,10 +182,19 @@ namespace Win32Library.WindowTools
             // ---- 前景窗口变化 → 离开事件 ----
             if (eventType == PInvoke.EVENT_SYSTEM_FOREGROUND)
             {
+                if (hwnd == default) { _prevForeground = default; return; }
+
                 var leaveCb = OnWindowLeave;
                 if (leaveCb != null && _prevForeground != default && _prevForeground != (nint)hwnd)
                 {
-                    leaveCb(_prevForeground, _prevForeground);
+                    // 50ms 内同一离开窗口不重复触发
+                    long now = Environment.TickCount64;
+                    if (_prevForeground != _lastLeaveHwnd || (now - _lastLeaveTime) > 50)
+                    {
+                        _lastLeaveHwnd = _prevForeground;
+                        _lastLeaveTime = now;
+                        leaveCb(_prevForeground, _prevForeground);
+                    }
                 }
                 _prevForeground = (nint)hwnd;
                 return;
@@ -233,10 +243,6 @@ namespace Win32Library.WindowTools
                 var windowRect = new WindowRECT(rawRect.left, rawRect.top, rawRect.right, rawRect.bottom);
                 if (windowRect.Width < MinWindowSize.Width || windowRect.Height < MinWindowSize.Height)
                     return;
-
-                // 父窗口与上次相同则不重复触发
-                if (root == _lastEnterRoot) return;
-                _lastEnterRoot = root;
 
                 PInvoke.GetCursorPos(out Point pt);
                 var mousePos = new WindowPoint(pt.X, pt.Y);

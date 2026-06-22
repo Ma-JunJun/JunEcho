@@ -20,8 +20,24 @@ namespace Win32Library.WindowTools
         // 静态回调委托（避免每次分配）
         // ====================================================================
 
-        private static readonly WaitCallback s_fireMovedCb     = static s => { var (h, r, n) = ((Action<nint, WindowRECT>?, WindowRECT, nint))s!; h?.Invoke(n, r); };
-        private static readonly WaitCallback s_fireResizedCb   = static s => { var (h, r, n) = ((Action<nint, WindowRECT>?, WindowRECT, nint))s!; h?.Invoke(n, r); };
+        private static readonly WaitCallback s_fireMovedCb       = static s => { var (h, r, n) = ((Action<nint, WindowRECT>?, WindowRECT, nint))s!; h?.Invoke(n, r); };
+        private static readonly WaitCallback s_fireResizedCb     = static s => { var (h, r, n) = ((Action<nint, WindowRECT>?, WindowRECT, nint))s!; h?.Invoke(n, r); };
+
+        // 带排队去重的回调：执行时取 _pendingRect 最新值，然后清除 pending 标记
+        private static readonly WaitCallback s_fireMovedDequeueCb   = static s =>
+        {
+            var (h, w) = ((Action<nint, WindowRECT>?, WindowRectWatcher))s!;
+            RECT r = w._pendingRect;
+            Volatile.Write(ref w._pendingMoved, 0);
+            h?.Invoke(w._targetHwndNint, Convert.ConvertToWindowRect(r));
+        };
+        private static readonly WaitCallback s_fireResizedDequeueCb = static s =>
+        {
+            var (h, w) = ((Action<nint, WindowRECT>?, WindowRectWatcher))s!;
+            RECT r = w._pendingRect;
+            Volatile.Write(ref w._pendingResized, 0);
+            h?.Invoke(w._targetHwndNint, Convert.ConvertToWindowRect(r));
+        };
         private static readonly WaitCallback s_fireMaximizedCb   = static s => { var (h, r, n) = ((Action<nint, WindowRECT>?, WindowRECT, nint))s!; h?.Invoke(n, r); };
         private static readonly WaitCallback s_fireNormalizedCb = static s => { var (h, r, n) = ((Action<nint, WindowRECT>?, WindowRECT, nint))s!; h?.Invoke(n, r); };
         private static readonly WaitCallback s_fireMinimizedCb = static s => { var (h, r, n) = ((Action<nint, WindowRECT>?, WindowRECT, nint))s!; h?.Invoke(n, r); };
@@ -56,6 +72,9 @@ namespace Win32Library.WindowTools
         private Thread?             _pumpThread;
         private CancellationTokenSource? _cts;
         private volatile bool       _disposed;
+        private          int        _pendingMoved;     // 1 = 已有 Moved 在排队
+        private          int        _pendingResized;   // 1 = 已有 Resized 在排队
+        private          RECT       _pendingRect;      // 排队中的最新矩形
 
         // ====================================================================
         // 构造 & 生命周期
@@ -224,21 +243,29 @@ namespace Win32Library.WindowTools
 
             if (curW != lstW || curH != lstH)
             {
-                // 尺寸变了 → 缩放
+                // 尺寸变了 → 缩放（排队去重）
                 _lastRect = cur;
-                var h = OnWindowResized;
-                if (h != null)
-                    ThreadPool.UnsafeQueueUserWorkItem(s_fireResizedCb,
-                        (h, Convert.ConvertToWindowRect(cur), _targetHwndNint));
+                _pendingRect = cur;
+                if (Interlocked.Exchange(ref _pendingResized, 1) == 0)
+                {
+                    var h = OnWindowResized;
+                    if (h != null)
+                        ThreadPool.UnsafeQueueUserWorkItem(s_fireResizedDequeueCb,
+                            (h, this));
+                }
             }
             else if (cur.left != last.left || cur.top != last.top)
             {
-                // 尺寸没变、位置变了 → 移动
+                // 尺寸没变、位置变了 → 移动（排队去重）
                 _lastRect = cur;
-                var h = OnWindowMoved;
-                if (h != null)
-                    ThreadPool.UnsafeQueueUserWorkItem(s_fireMovedCb,
-                        (h, Convert.ConvertToWindowRect(cur), _targetHwndNint));
+                _pendingRect = cur;
+                if (Interlocked.Exchange(ref _pendingMoved, 1) == 0)
+                {
+                    var h = OnWindowMoved;
+                    if (h != null)
+                        ThreadPool.UnsafeQueueUserWorkItem(s_fireMovedDequeueCb,
+                            (h, this));
+                }
             }
         }
 

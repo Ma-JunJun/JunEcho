@@ -7,11 +7,9 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     AllowDrop="True"
-    DragEnter="Page_DragEnter"
-    DragOver="Page_DragOver"
     mc:Ignorable="d">
 
     <Grid>
-        <TextBlock>表情页面</TextBlock>
+        
     </Grid>
 </Page>
