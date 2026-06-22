@@ -132,10 +132,10 @@ namespace Win32Library.Window
             // 写回样式
             PInvoke.SetWindowLong((HWND)hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, ex);
 
-            // 刷新窗口框架
-            PInvoke.SetWindowPos((HWND)hwnd, default, 0, 0, 0, 0,
+            // 取消置顶：HWND_NOTOPMOST(-2) + 允许改 Z 序
+            PInvoke.SetWindowPos((HWND)hwnd, new HWND(-2), 0, 0, 0, 0,
                 SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE |
-                SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
+                SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
         }
 
         /// <summary>获取窗口所属进程的 PID</summary>
