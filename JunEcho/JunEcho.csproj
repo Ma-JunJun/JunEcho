@@ -17,7 +17,12 @@
     <None Remove="Styles\Base\BaseWindowStyle.xaml" />
     <None Remove="Styles\Pages\ScriptPageStyle.xaml" />
     <None Remove="Styles\Theme.xaml" />
+    <None Remove="Views\Pages\EmojiPage.xaml" />
+    <None Remove="Views\Pages\FilePage.xaml" />
+    <None Remove="Views\Pages\PhotoPage.xaml" />
     <None Remove="Views\Pages\ScriptPage.xaml" />
+    <None Remove="Views\Pages\TranslatePage.xaml" />
+    <None Remove="Views\Pages\VideoPage.xaml" />
   </ItemGroup>
 
   <ItemGroup>
@@ -41,6 +46,36 @@
     <ProjectReference Include="..\CommonModel\CommonModel.csproj" />
     <ProjectReference Include="..\SqlClient\SqlClient.csproj" />
     <ProjectReference Include="..\Win32Library\Win32Library.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Update="Views\Pages\TranslatePage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Update="Views\Pages\PhotoPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Update="Views\Pages\VideoPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Update="Views\Pages\FilePage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Update="Views\Pages\EmojiPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
   </ItemGroup>
 
   <ItemGroup>

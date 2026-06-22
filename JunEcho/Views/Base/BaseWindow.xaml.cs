@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using JunEcho.Services;
 using JunEcho.ViewModel.Base;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 
@@ -29,7 +30,7 @@ namespace JunEcho.Views.Base
     /// </summary>
     public sealed partial class BaseWindow : Window
     {
-        private readonly BaseWindowVM ViewModel = new();
+        private readonly BaseWindowVM ViewModel = App.Current.Services.GetService<BaseWindowVM>();
         private readonly WindowAdsorptionService _adsorptionService;
         private bool _disposed;
 

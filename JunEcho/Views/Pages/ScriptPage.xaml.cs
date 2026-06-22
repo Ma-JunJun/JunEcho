@@ -1,4 +1,7 @@
 using JunEcho.ViewModel.Pages;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SqlClient.Entity;
 using System.Linq;
@@ -8,7 +11,7 @@ namespace JunEcho.Views.Pages
 {
     public sealed partial class ScriptPage : Page
     {
-        private readonly ScriptPageVM _ = new();
+        private readonly ScriptPageVM _ = App.Current.Services.GetServices<ScriptPageVM>().Last();
 
         public ScriptPage()
         {

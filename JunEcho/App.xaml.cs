@@ -1,4 +1,6 @@
-﻿using JunEcho.Views;
+﻿using JunEcho.ViewModel.Base;
+using JunEcho.ViewModel.Pages;
+using JunEcho.Views;
 using JunEcho.Views.Base;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +30,9 @@ namespace JunEcho
     /// </summary>
     public partial class App : Application
     {
+
+        public new static App Current => (App)Application.Current;
+        public IServiceProvider  Services { get; }
         private Window? _window;
         /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
@@ -35,14 +40,29 @@ namespace JunEcho
         /// </summary>
         public App()
         {
+            Services = BuilderServices();
             InitializeComponent();
+            
+        }
+
+
+
+
+        private static IServiceProvider BuilderServices()
+        {
+            var services = new ServiceCollection();
+            //view Model
+            services.AddTransient<BaseWindowVM>();
+            services.AddTransient<MainPageVM>();
+            services.AddTransient<ScriptPageVM>();
+            return services.BuildServiceProvider();
         }
 
         /// <summary>
         /// Invoked when the application is launched.
         /// </summary>
         /// <param name="args">Details about the launch request and process.</param>
-        protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+        protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
             _window = new BaseWindow();
             _window.Activate();

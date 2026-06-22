@@ -23,9 +23,11 @@ namespace JunEcho.Services
             //处理请求获取的页面。
             List<BaseNavigationItem> items =
             [
-                new NavigationItem { navType = NavigationItemTypes.Content, displayName = "话术", tagName = "custom", iconPath = Symbol.Go,visibility = Visibility.Visible },
+                new NavigationItem { navType = NavigationItemTypes.Content, displayName = "话术", tagName = "custom", iconPath = Symbol.Message,visibility = Visibility.Visible },
                 new NavigationItem { navType = NavigationItemTypes.Content, displayName = "表情", tagName = "emoji", iconPath = Symbol.Emoji, visibility = Visibility.Visible },
-                new NavigationItem { navType = NavigationItemTypes.Content, displayName = "文件", tagName = "file", iconPath = Symbol.Folder, visibility = Visibility.Visible },
+                new NavigationItem { navType = NavigationItemTypes.Content, displayName = "文件", tagName = "file", iconPath = Symbol.OpenFile, visibility = Visibility.Visible },
+                new NavigationItem { navType = NavigationItemTypes.Content, displayName = "视频", tagName = "video", iconPath = Symbol.Video, visibility = Visibility.Visible },
+                new NavigationItem { navType = NavigationItemTypes.Content, displayName = "图片", tagName = "photo", iconPath = Symbol.BrowsePhotos, visibility = Visibility.Visible },
                 new NavigationItem { navType = NavigationItemTypes.Content, displayName = "翻译", tagName = "translate", iconPath = Symbol.Scan, visibility = Visibility.Visible },
                 //new NavigationItemEx<User> { navType = NavigationItemTypes.Custom | NavigationItemTypes.Footer, displayName = "MaJunJun", tagName = "user", iconPath = Symbol.People,customObject=user, visibility = Visibility.Visible },
             ];
