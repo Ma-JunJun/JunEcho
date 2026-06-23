@@ -37,6 +37,7 @@ namespace JunEcho
             var services = new ServiceCollection();
             // Infrastructure
             services.AddSingleton<SqliteHelper>();
+            services.AddTransient<IDispatcherService, DispatcherService>();
             // Services
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
@@ -53,7 +54,7 @@ namespace JunEcho
         {
             _window = new BaseWindow();
 
-            // Attach the global adsorption service at app startup — early initialization
+            // Attach the global adsorption service at app startup
             Services.GetService<IWindowAdsorptionService>()?.Attach(_window, _window.AppWindow);
 
             _window.Activate();

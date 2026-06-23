@@ -1,8 +1,8 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.Services;
+using JunEcho.Services.Impl;
 using JunEcho.Model.Entities.Navigation;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
@@ -18,6 +18,7 @@ namespace JunEcho.ViewModel.Pages;
 partial class ScriptPageVM : ObservableObject
 {
     private readonly IScriptService _scriptService;
+    private readonly IDispatcherService _dispatcher;
 
     [ObservableProperty]
     private ObservableCollection<NavigationItem> titles = [];
@@ -30,9 +31,10 @@ partial class ScriptPageVM : ObservableObject
 
     public ObservableCollection<Chat> RootChats { get; } = [];
 
-    public ScriptPageVM(IScriptService scriptService)
+    public ScriptPageVM(IScriptService scriptService, IDispatcherService dispatcher)
     {
         _scriptService = scriptService;
+        _dispatcher = dispatcher;
 
         foreach (var item in _scriptService.GetTitles())
         {
@@ -40,7 +42,7 @@ partial class ScriptPageVM : ObservableObject
             {
                 NavType = NavigationItemTypes.Content,
                 DisplayName = item.PDisplayName,
-                IconPath = Enum.Parse<Symbol>(item.PIconPath),
+                Icon = Enum.Parse<NavigationIcon>(item.PIconPath),
                 TagName = item.PId
             });
         }
@@ -108,13 +110,13 @@ partial class ScriptPageVM : ObservableObject
         FillChildrenSync(rootChats[0]);
 
         if (rootChats.Count > 1)
-            _ = LoadRemainingAsync(rootChats, DispatcherQueue.GetForCurrentThread());
+            _ = LoadRemainingAsync(rootChats);
     }
 
-    private async Task LoadRemainingAsync(List<Chat> rootChats, DispatcherQueue dispatcher)
+    private async Task LoadRemainingAsync(List<Chat> rootChats)
     {
         var fullTree = await BuildFullTreeAsync();
-        dispatcher.TryEnqueue(() =>
+        _dispatcher.TryEnqueue(() =>
         {
             for (int i = 1; i < fullTree.Count && i < rootChats.Count; i++)
             {

@@ -3,9 +3,6 @@ using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.Model.Entities.Navigation;
 using JunEcho.Services;
 
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-
 using System.Collections.Generic;
 
 namespace JunEcho.Services.Impl
@@ -16,12 +13,12 @@ namespace JunEcho.Services.Impl
         {
             return new List<BaseNavigationItem>
             {
-                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "话术", TagName = "custom",    IconPath = Symbol.Message,      Visibility = Visibility.Visible },
-                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "表情", TagName = "emoji",     IconPath = Symbol.Emoji,        Visibility = Visibility.Visible },
-                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "文件", TagName = "file",      IconPath = Symbol.OpenFile,     Visibility = Visibility.Visible },
-                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "视频", TagName = "video",     IconPath = Symbol.Video,        Visibility = Visibility.Visible },
-                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "图片", TagName = "photo",     IconPath = Symbol.BrowsePhotos, Visibility = Visibility.Visible },
-                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "翻译", TagName = "translate", IconPath = Symbol.Scan,         Visibility = Visibility.Visible },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "话术", TagName = "custom",    Icon = NavigationIcon.Message,      IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "表情", TagName = "emoji",     Icon = NavigationIcon.Emoji,        IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "文件", TagName = "file",      Icon = NavigationIcon.OpenFile,     IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "视频", TagName = "video",     Icon = NavigationIcon.Video,        IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "图片", TagName = "photo",     Icon = NavigationIcon.BrowsePhotos, IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "翻译", TagName = "translate", Icon = NavigationIcon.Scan,         IsVisible = true },
             };
         }
     }

@@ -4,8 +4,6 @@ using CommonModel.Common.Enums;
 using JunEcho.Model.Entities.Navigation;
 using JunEcho.Services;
 
-using Microsoft.UI.Xaml;
-
 using System.Collections.ObjectModel;
 using System.Linq;
 
@@ -44,8 +42,6 @@ namespace JunEcho.ViewModel.Pages
 
         public void UpdateFooterPanelVisibility(bool isExpanded)
         {
-            var targetVisibility = isExpanded ? Visibility.Visible : Visibility.Collapsed;
-
             var items = NavigationFooterList
                 .Where(item => item.NavType == NavigationItemTypes.Custom)
                 .ToList();
@@ -53,7 +49,7 @@ namespace JunEcho.ViewModel.Pages
             foreach (var item in items)
             {
                 NavigationFooterList.Remove(item);
-                item.Visibility = targetVisibility;
+                item.IsVisible = isExpanded;
                 NavigationFooterList.Add(item);
             }
         }
