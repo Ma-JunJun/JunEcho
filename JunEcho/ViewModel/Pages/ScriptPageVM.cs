@@ -1,7 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.Services;
-using JunEcho.Services.Impl;
 using JunEcho.Model.Entities.Navigation;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
@@ -18,7 +17,7 @@ namespace JunEcho.ViewModel.Pages;
 
 partial class ScriptPageVM : ObservableObject
 {
-    private readonly ScriptService _scriptService;
+    private readonly IScriptService _scriptService;
 
     [ObservableProperty]
     private ObservableCollection<NavigationItem> titles = [];
@@ -29,10 +28,9 @@ partial class ScriptPageVM : ObservableObject
     [ObservableProperty]
     Chat? selectedChat;
 
-    // Root Chat list bound to TreeView.ItemsSource
     public ObservableCollection<Chat> RootChats { get; } = [];
 
-    public ScriptPageVM(ScriptService scriptService)
+    public ScriptPageVM(IScriptService scriptService)
     {
         _scriptService = scriptService;
 
@@ -47,12 +45,10 @@ partial class ScriptPageVM : ObservableObject
             });
         }
 
-        // Trigger OnSelectdItemChanged to load the first tree
         if (titles.Count > 0)
             SelectdItem = titles[0];
     }
 
-    // Build full Chat tree from memory cache (no DB queries)
     public async Task<List<Chat>> BuildFullTreeAsync()
     {
         return await Task.Run(() =>
@@ -69,16 +65,14 @@ partial class ScriptPageVM : ObservableObject
         });
     }
 
-    // Get root-level Chat list immediately (no children populated)
     public List<Chat> GetRootChats()
     {
-        return _scriptService.GetScripts(selectdItem.TagName) ?? [];
+        return _scriptService.GetChatsByParent(selectdItem.TagName).ToList();
     }
 
-    // Sync recursive fill (DB queries per level)
     public void FillChildrenSync(Chat chat)
     {
-        var children = _scriptService.GetScripts(chat.CId);
+        var children = _scriptService.GetChatsByParent(chat.CId);
         if (children != null)
         {
             foreach (var child in children)
@@ -89,7 +83,6 @@ partial class ScriptPageVM : ObservableObject
         }
     }
 
-    // In-memory recursive fill from preloaded cache
     public void FillChildrenFromCache(Chat chat, Dictionary<string, List<Chat>> byParent)
     {
         if (byParent.TryGetValue(chat.CId, out var children))
@@ -102,7 +95,6 @@ partial class ScriptPageVM : ObservableObject
         }
     }
 
-    // Switch script (including first load), full tree refresh
     partial void OnSelectdItemChanged(NavigationItem value)
     {
         if (value == null) return;
@@ -119,7 +111,6 @@ partial class ScriptPageVM : ObservableObject
             _ = LoadRemainingAsync(rootChats, DispatcherQueue.GetForCurrentThread());
     }
 
-    // Background async fill for remaining roots
     private async Task LoadRemainingAsync(List<Chat> rootChats, DispatcherQueue dispatcher)
     {
         var fullTree = await BuildFullTreeAsync();
@@ -134,7 +125,6 @@ partial class ScriptPageVM : ObservableObject
         });
     }
 
-    // After drag-drop, find new parent in tree and update DB
     public async Task OnNodeDroppedAsync(Chat dragged)
     {
         var newParent = FindParentInTree(dragged, RootChats);
@@ -150,16 +140,15 @@ partial class ScriptPageVM : ObservableObject
         }
         else
         {
-            return; // parent not found
+            return;
         }
 
-        if (dragged.CParent == newParentId) return; // no change
+        if (dragged.CParent == newParentId) return;
 
         await _scriptService.UpdateChatParentAsync(dragged.CId, newParentId);
         dragged.CParent = newParentId;
     }
 
-    // Recursively find direct parent of target in the tree
     private static Chat? FindParentInTree(Chat target, IEnumerable<Chat> nodes)
     {
         foreach (var node in nodes)
@@ -173,5 +162,3 @@ partial class ScriptPageVM : ObservableObject
         return null;
     }
 }
-
-

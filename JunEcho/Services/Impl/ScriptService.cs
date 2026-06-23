@@ -1,45 +1,40 @@
-﻿using CommonModel.Common.Enums;
-
-using JunEcho.Model.Entities.Navigation.Impl;
-
-using Microsoft.UI.Xaml;
-
-using Microsoft.UI.Xaml.Controls;
+﻿using JunEcho.Services;
 
 using SqlClient;
 using SqlClient.Entity;
 
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace JunEcho.Services.Impl
 {
-    internal class ScriptService
+    internal class ScriptService : IScriptService
     {
-        private SqliteHelper sql = new();
-        public List<ScriptTitle> GetTitles()
+        private readonly SqliteHelper _sql;
+
+        public ScriptService(SqliteHelper sql)
         {
-            return sql.GetAllScriptTitles();
+            _sql = sql;
         }
 
-        public List<Chat> GetScripts(string parent)
+        public IReadOnlyList<ScriptTitle> GetTitles()
         {
-            return sql.GetChatsByParent(parent);
+            return _sql.GetAllScriptTitles();
         }
 
-        public List<Chat> GetAllChats()
+        public IReadOnlyList<Chat> GetChatsByParent(string parentId)
         {
-            return sql.GetAllChats();
+            return _sql.GetChatsByParent(parentId);
         }
 
-        /// <summary>异步更新 Chat 父级关系（拖放节点用）。</summary>
+        public IReadOnlyList<Chat> GetAllChats()
+        {
+            return _sql.GetAllChats();
+        }
+
         public async Task UpdateChatParentAsync(string childId, string newParentId)
         {
-            await Task.Run(() => sql.UpdateChatParent(childId, newParentId));
+            await Task.Run(() => _sql.UpdateChatParent(childId, newParentId));
         }
     }
 }
-

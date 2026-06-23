@@ -3,7 +3,6 @@
 using CommonModel.Common.Enums;
 using JunEcho.Model.Entities.Navigation;
 using JunEcho.Services;
-using JunEcho.Services.Impl;
 
 using Microsoft.UI.Xaml;
 
@@ -14,7 +13,7 @@ namespace JunEcho.ViewModel.Pages
 {
     internal partial class MainPageVM : ObservableObject
     {
-        private readonly MenuService _menuService;
+        private readonly IMenuService _menuService;
 
         [ObservableProperty]
         private ObservableCollection<BaseNavigationItem> _navigationContentList = [];
@@ -22,7 +21,7 @@ namespace JunEcho.ViewModel.Pages
         [ObservableProperty]
         private ObservableCollection<BaseNavigationItem> _navigationFooterList = [];
 
-        public MainPageVM(MenuService menuService)
+        public MainPageVM(IMenuService menuService)
         {
             _menuService = menuService;
             var data = _menuService.GetUserNavigation();
@@ -43,9 +42,6 @@ namespace JunEcho.ViewModel.Pages
             }
         }
 
-        /// <summary>
-        /// Toggle visibility of Custom-type items in the Footer area based on pane state.
-        /// </summary>
         public void UpdateFooterPanelVisibility(bool isExpanded)
         {
             var targetVisibility = isExpanded ? Visibility.Visible : Visibility.Collapsed;
@@ -63,4 +59,3 @@ namespace JunEcho.ViewModel.Pages
         }
     }
 }
-
