@@ -1,4 +1,4 @@
-using CommonModel.Common.Enums;
+﻿using CommonModel.Common.Enums;
 using CommonModel.Common.Messages;
 using CommonModel.Common.Tokens;
 
@@ -34,6 +34,12 @@ namespace JunEcho.ViewModel.Base
             }
             WeakReferenceMessenger.Default.Send(
                 new WindowMessage<object>(WindowEventType.UNADSORPTION), Token.WINDOWN);
+        }
+
+        [RelayCommand]
+        private void SetAdsorptionState(bool value)
+        {
+            AdsorptionState = value;
         }
 
         [RelayCommand]

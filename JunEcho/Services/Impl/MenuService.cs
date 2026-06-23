@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 using System.Collections.Generic;
-namespace JunEcho.Services
+namespace JunEcho.Services.Impl
 {
     internal class MenuService
     {
@@ -33,3 +33,4 @@ namespace JunEcho.Services
 
     }
 }
+

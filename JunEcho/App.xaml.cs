@@ -1,6 +1,7 @@
 ﻿using JunEcho.ViewModel.Base;
 using JunEcho.ViewModel.Pages;
 using JunEcho.Services;
+using JunEcho.Services.Impl;
 using JunEcho.Views.Base;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -70,3 +71,4 @@ namespace JunEcho
     }
 
 }
+

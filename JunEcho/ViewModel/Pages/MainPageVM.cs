@@ -3,6 +3,7 @@
 using CommonModel.Common.Enums;
 using JunEcho.Model.Entities.Navigation;
 using JunEcho.Services;
+using JunEcho.Services.Impl;
 
 using Microsoft.UI.Xaml;
 
@@ -62,3 +63,4 @@ namespace JunEcho.ViewModel.Pages
         }
     }
 }
+

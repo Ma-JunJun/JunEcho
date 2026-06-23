@@ -1,4 +1,4 @@
-using Microsoft.UI.Dispatching;
+﻿using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 
@@ -16,7 +16,7 @@ using Windows.Foundation;
 
 using WinUIEx;
 
-namespace JunEcho.Services
+namespace JunEcho.Services.Impl
 {
     /// <summary>
     /// 管理窗口吸附逻辑：监听输入焦点窗口变化，自动调整窗口位置跟随目标。
@@ -292,3 +292,4 @@ namespace JunEcho.Services
         }
     }
 }
+

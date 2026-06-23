@@ -1,10 +1,11 @@
-using CommonModel.Common.Enums;
+﻿using CommonModel.Common.Enums;
 using CommonModel.Common.Messages;
 using CommonModel.Common.Tokens;
 
 using CommunityToolkit.Mvvm.Messaging;
 
 using JunEcho.Services;
+using JunEcho.Services.Impl;
 using JunEcho.ViewModel.Base;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -48,14 +49,11 @@ namespace JunEcho.Views.Base
 
             SizeChanged += OnSizeChanged;
 
-            // 订阅关闭通知，不要真的关闭，而是隐藏
+            // Intercept close → hide instead
             AppWindow.Closing += OnAppWindowClosing;
 
             WindowManager.Get(this).IsMinimizable = false;
             WindowManager.Get(this).IsMaximizable = false;
-
-            // 窗口样式：不可被聚焦
-
         }
 
         private void MessageListenerProc(object recipient, WindowMessage<object> message)
@@ -100,7 +98,7 @@ namespace JunEcho.Views.Base
 
         private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
         {
-            // 不关闭窗口，而是隐藏
+            // Hide instead of close
             if (!_disposed)
             {
                 args.Cancel = true;
@@ -113,19 +111,18 @@ namespace JunEcho.Views.Base
         {
             _adsorptionService.UpdateWindowRect();
 
-            // 自动吸附模式：宽度缩到阈值以下自动进入吸附状态
             if (ViewModel.AutoAdsorptionMode)
             {
                 if (args.Size.Width <= ViewModel.AutoAdsorptionWidth)
                 {
-                    ViewModel.AdsorptionState = true;
+                    ViewModel.SetAdsorptionStateCommand.Execute(true);
                     return;
                 }
             }
-            ViewModel.AdsorptionState = false;
+            ViewModel.SetAdsorptionStateCommand.Execute(false);
         }
 
-        /// <summary>吸附服务请求改变窗口可见性，同步更新 VM</summary>
+        /// <summary>Adsorption service requests visibility change — sync to VM.</summary>
         private void OnAdsorptionVisibilityChanged(bool visible)
         {
             if (visible)

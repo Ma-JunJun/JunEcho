@@ -43,7 +43,9 @@ namespace JunEcho.Views.Pages
         {
             WeakReferenceMessenger.Default.Send(
                 new NavigationMessage<object>(PageTag.CUSTOM), Token.NAVIGATION);
-            mainNavigation.SelectedItem = ViewModel.NavigationContentList[0];
+
+            if (ViewModel.NavigationContentList.Count > 0)
+                mainNavigation.SelectedItem = ViewModel.NavigationContentList[0];
         }
 
         private void MainNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -56,20 +58,9 @@ namespace JunEcho.Views.Pages
 
         private void MessageListenerProc(object recipient, NavigationMessage<object> message)
         {
-            var tagName = message.pageTage switch
-            {
-                PageTag.CUSTOM    => "custom",
-                PageTag.EMOJI     => "emoji",
-                PageTag.FILE      => "file",
-                PageTag.VIDEO     => "video",
-                PageTag.PHOTO     => "photo",
-                PageTag.TRANSLATE => "translate",
-                _                 => "custom",
-            };
-
             DispatcherQueue.TryEnqueue(() =>
             {
-                _navigation.NavigateTo(mainNavigationFrame, tagName);
+                _navigation.NavigateTo(mainNavigationFrame, message.pageTage);
             });
         }
 
