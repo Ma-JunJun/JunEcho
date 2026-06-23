@@ -5,7 +5,6 @@ using CommonModel.Common.Tokens;
 using CommunityToolkit.Mvvm.Messaging;
 
 using JunEcho.Services;
-using JunEcho.Services.Impl;
 using JunEcho.ViewModel.Base;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -17,29 +16,22 @@ using System.Threading.Tasks;
 
 using Win32Library.Window;
 
-using Windows.Foundation;
-
 using WinUIEx;
-
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
 
 namespace JunEcho.Views.Base
 {
-    /// <summary>
-    /// An empty window that can be used on its own or navigated to within a Frame.
-    /// </summary>
     public sealed partial class BaseWindow : Window
     {
         private readonly BaseWindowVM ViewModel = App.Current.Services.GetService<BaseWindowVM>();
-        private readonly WindowAdsorptionService _adsorptionService;
+        private readonly IWindowAdsorptionService _adsorptionService;
         private bool _disposed;
 
         public BaseWindow()
         {
             InitializeComponent();
 
-            _adsorptionService = new WindowAdsorptionService(this, AppWindow);
+            _adsorptionService = App.Current.Services.GetService<IWindowAdsorptionService>();
+            _adsorptionService!.Attach(this, AppWindow);
             _adsorptionService.VisibilityChanged += OnAdsorptionVisibilityChanged;
 
             ExtendsContentIntoTitleBar = true;
@@ -98,7 +90,6 @@ namespace JunEcho.Views.Base
 
         private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
         {
-            // Hide instead of close
             if (!_disposed)
             {
                 args.Cancel = true;
@@ -122,7 +113,6 @@ namespace JunEcho.Views.Base
             ViewModel.SetAdsorptionStateCommand.Execute(false);
         }
 
-        /// <summary>Adsorption service requests visibility change — sync to VM.</summary>
         private void OnAdsorptionVisibilityChanged(bool visible)
         {
             if (visible)
