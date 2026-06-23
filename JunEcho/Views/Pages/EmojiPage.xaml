@@ -31,11 +31,10 @@
             </SemanticZoom.ZoomedInView>
             <SemanticZoom.ZoomedOutView>
                 <ListView
-                    ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
+                    ItemsSource="{x:Bind ViewModel.ItemGroups}"
                     ItemTemplate="{StaticResource ZoomedOutTemplate}"
                     SelectionMode="None"/>
             </SemanticZoom.ZoomedOutView>
         </SemanticZoom>
     </Grid>
 </Page>
-
