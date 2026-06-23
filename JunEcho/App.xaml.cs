@@ -52,6 +52,10 @@ namespace JunEcho
         protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
             _window = new BaseWindow();
+
+            // Attach the global adsorption service at app startup — early initialization
+            Services.GetService<IWindowAdsorptionService>()?.Attach(_window, _window.AppWindow);
+
             _window.Activate();
         }
 

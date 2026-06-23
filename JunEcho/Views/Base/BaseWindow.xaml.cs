@@ -30,8 +30,7 @@ namespace JunEcho.Views.Base
         {
             InitializeComponent();
 
-            _adsorptionService = App.Current.Services.GetService<IWindowAdsorptionService>();
-            _adsorptionService!.Attach(this, AppWindow);
+            _adsorptionService = App.Current.Services.GetService<IWindowAdsorptionService>()!;
             _adsorptionService.VisibilityChanged += OnAdsorptionVisibilityChanged;
 
             ExtendsContentIntoTitleBar = true;
