@@ -13,12 +13,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Styles/Pages/EmojiPageStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-
-            <CollectionViewSource
-                x:Key="GroupedEmojiSource"
-                Source="{x:Bind ViewModel.ItemGroups}"
-                IsSourceGrouped="True"
-                ItemsPath="Children"/>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -26,7 +20,7 @@
         <SemanticZoom>
             <SemanticZoom.ZoomedInView>
                 <GridView
-                    ItemsSource="{StaticResource GroupedEmojiSource}"
+                    ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
                     ItemTemplate="{StaticResource ZoomedInTemplate}"
                     ScrollViewer.IsHorizontalScrollChainingEnabled="False"
                     SelectionMode="None">
@@ -37,10 +31,11 @@
             </SemanticZoom.ZoomedInView>
             <SemanticZoom.ZoomedOutView>
                 <ListView
-                    ItemsSource="{StaticResource GroupedEmojiSource}"
+                    ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
                     ItemTemplate="{StaticResource ZoomedOutTemplate}"
                     SelectionMode="None"/>
             </SemanticZoom.ZoomedOutView>
         </SemanticZoom>
     </Grid>
 </Page>
+

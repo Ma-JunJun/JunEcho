@@ -27,27 +27,31 @@ namespace JunEcho
 
         public App()
         {
-            Services = BuilderServices();
+            Services = BuilderServices;
             InitializeComponent();
         }
 
 
-        private static IServiceProvider BuilderServices()
+        private static IServiceProvider BuilderServices
         {
-            var services = new ServiceCollection();
-            // Infrastructure
-            services.AddSingleton<SqliteHelper>();
-            services.AddTransient<IDispatcherService, DispatcherService>();
-            // Services
-            services.AddSingleton<INavigationService, NavigationService>();
-            services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
-            services.AddTransient<IMenuService, MenuService>();
-            services.AddTransient<IScriptService, ScriptService>();
-            // ViewModels
-            services.AddTransient<BaseWindowVM>();
-            services.AddTransient<MainPageVM>();
-            services.AddTransient<ScriptPageVM>();
-            return services.BuildServiceProvider();
+            get
+            {
+                var services = new ServiceCollection();
+                // Infrastructure
+                services.AddSingleton<SqliteHelper>();
+                services.AddTransient<IDispatcherService, DispatcherService>();
+                // Services
+                services.AddSingleton<INavigationService, NavigationService>();
+                services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
+                services.AddTransient<IMenuService, MenuService>();
+                services.AddTransient<IScriptService, ScriptService>();
+                // ViewModels
+                services.AddTransient<BaseWindowVM>();
+                services.AddTransient<MainPageVM>();
+                services.AddTransient<ScriptPageVM>();
+                services.AddTransient<EmojiPageVM>();
+                return services.BuildServiceProvider();
+            }
         }
 
         protected override void OnLaunched(LaunchActivatedEventArgs args)

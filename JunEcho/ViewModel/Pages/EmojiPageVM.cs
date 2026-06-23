@@ -2,6 +2,9 @@
 
 using JunEcho.Model.Entities;
 
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Data;
+
 using System.Collections.ObjectModel;
 
 namespace JunEcho.ViewModel.Pages
@@ -11,11 +14,20 @@ namespace JunEcho.ViewModel.Pages
         [ObservableProperty]
         private ObservableCollection<EmojiItemGroup> _itemGroups = [];
 
+        /// <summary>
+        /// Grouped view for SemanticZoom. Source is set to ItemGroups so the
+        /// GridView sees one group per EmojiItemGroup, with Children as items.
+        /// </summary>
+        public CollectionViewSource GroupedView { get; }
+
         public EmojiPageVM()
         {
-            // Each group has a title and child emoji items.
-            // The GridView uses CollectionViewSource with ItemsPath=Children
-            // to flatten children into groups.
+            GroupedView = new CollectionViewSource
+            {
+                IsSourceGrouped = true,
+                ItemsPath = new PropertyPath(nameof(EmojiItemGroup.Children)),
+            };
+
             _itemGroups.Add(new EmojiItemGroup
             {
                 Id = "1001",
@@ -51,6 +63,9 @@ namespace JunEcho.ViewModel.Pages
                     new EmojiItem { ParentId = "1003", Source = "ms-appx:///Assets/丸子妹.gif" },
                 }
             });
+
+            GroupedView.Source = _itemGroups;
         }
     }
 }
+

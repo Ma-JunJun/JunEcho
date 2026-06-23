@@ -143,6 +143,11 @@ namespace JunEcho.Services.Impl
                     oldRect.Dispose();
                 });
             }
+
+            _dispatcher?.TryEnqueue(() =>
+            {
+                _appWindow?.Hide();
+            });
         }
 
         private void OnTextInputEnter(nint caretHwnd, nint rootHwnd, WindowPoint point, WindowRECT targetRect)

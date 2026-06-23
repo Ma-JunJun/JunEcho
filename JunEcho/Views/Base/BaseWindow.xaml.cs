@@ -47,6 +47,7 @@ namespace JunEcho.Views.Base
             WindowManager.Get(this).IsMaximizable = false;
         }
 
+
         private void MessageListenerProc(object recipient, WindowMessage<object> message)
         {
             DispatcherQueue.TryEnqueue(() =>
