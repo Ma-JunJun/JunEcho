@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="JunEcho.Views.Pages.EmojiPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -6,10 +6,41 @@
     xmlns:local="using:JunEcho.Views.Pages"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    AllowDrop="True"
     mc:Ignorable="d">
 
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Styles/Pages/EmojiPageStyle.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <CollectionViewSource
+                x:Key="GroupedEmojiSource"
+                Source="{x:Bind ViewModel.ItemGroups}"
+                IsSourceGrouped="True"
+                ItemsPath="Children"/>
+        </ResourceDictionary>
+    </Page.Resources>
+
     <Grid>
-        
+        <SemanticZoom>
+            <SemanticZoom.ZoomedInView>
+                <GridView
+                    ItemsSource="{StaticResource GroupedEmojiSource}"
+                    ItemTemplate="{StaticResource ZoomedInTemplate}"
+                    ScrollViewer.IsHorizontalScrollChainingEnabled="False"
+                    SelectionMode="None">
+                    <GridView.GroupStyle>
+                        <GroupStyle HeaderTemplate="{StaticResource ZoomedInGroupHeaderTemplate}"/>
+                    </GridView.GroupStyle>
+                </GridView>
+            </SemanticZoom.ZoomedInView>
+            <SemanticZoom.ZoomedOutView>
+                <ListView
+                    ItemsSource="{StaticResource GroupedEmojiSource}"
+                    ItemTemplate="{StaticResource ZoomedOutTemplate}"
+                    SelectionMode="None"/>
+            </SemanticZoom.ZoomedOutView>
+        </SemanticZoom>
     </Grid>
 </Page>
