@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 
 using CommonModel.Common.Enums;
 using JunEcho.Model.Entities.Navigation;
@@ -6,29 +6,28 @@ using JunEcho.Services;
 
 using Microsoft.UI.Xaml;
 
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using Microsoft.UI.Xaml.Controls;
 
 namespace JunEcho.ViewModel.Pages
 {
     internal partial class MainPageVM : ObservableObject
     {
-        private readonly MenuService _menuService = new();
-        
+        private readonly MenuService _menuService;
+
         [ObservableProperty]
         private ObservableCollection<BaseNavigationItem> _navigationContentList = [];
 
         [ObservableProperty]
         private ObservableCollection<BaseNavigationItem> _navigationFooterList = [];
 
-        public MainPageVM()
+        public MainPageVM(MenuService menuService)
         {
-            List<BaseNavigationItem> data = _menuService.GetUserNavigation();
+            _menuService = menuService;
+            var data = _menuService.GetUserNavigation();
             foreach (var item in data)
             {
-                switch (item.navType)
+                switch (item.NavType)
                 {
                     case NavigationItemTypes.Content:
                         _navigationContentList.Add(item);
@@ -44,24 +43,20 @@ namespace JunEcho.ViewModel.Pages
         }
 
         /// <summary>
-        /// 根据导航面板展开/收起状态，切换 Footer 中 Custom 类型项的可见性。
+        /// Toggle visibility of Custom-type items in the Footer area based on pane state.
         /// </summary>
         public void UpdateFooterPanelVisibility(bool isExpanded)
         {
-            var targetType = isExpanded
-                ? NavigationItemTypes.Custom
-                : NavigationItemTypes.Custom | NavigationItemTypes.Footer;
-
             var targetVisibility = isExpanded ? Visibility.Visible : Visibility.Collapsed;
 
             var items = NavigationFooterList
-                .Where(item => item.navType == targetType)
+                .Where(item => item.NavType == NavigationItemTypes.Custom)
                 .ToList();
 
             foreach (var item in items)
             {
                 NavigationFooterList.Remove(item);
-                item.visibility = targetVisibility;
+                item.Visibility = targetVisibility;
                 NavigationFooterList.Add(item);
             }
         }

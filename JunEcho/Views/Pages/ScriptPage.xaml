@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="JunEcho.Views.Pages.ScriptPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -12,9 +12,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>
-                <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
-            <!-- Other app resources here -->
         </ResourceDictionary>
     </Page.Resources>
     <Grid>
@@ -24,8 +22,8 @@
                  IsPaneToggleButtonVisible="True"
                  IsSettingsVisible="False"
                  MenuItemTemplate="{StaticResource NavigationItemContentDT}"
-                 MenuItemsSource="{x:Bind _.Titles,Mode=OneWay}"
-                 SelectedItem="{x:Bind _.SelectdItem,Mode=TwoWay}">
+                 MenuItemsSource="{x:Bind ViewModel.Titles,Mode=OneWay}"
+                 SelectedItem="{x:Bind ViewModel.SelectdItem,Mode=TwoWay}">
 
             <NavigationView.Content>
                 <Grid>
@@ -35,7 +33,7 @@
                         AllowDrop="True"
                         DragOver="treeView_DragOver"
                         Drop="treeView_Drop"
-                        ItemsSource="{x:Bind _.RootChats,Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.RootChats,Mode=OneWay}"
                         SelectionChanged="treeView_SelectionChanged"
                         DragItemsCompleted="treeView_DragItemsCompleted"
                         ItemTemplate="{StaticResource ChatTreeItemTemplate}"

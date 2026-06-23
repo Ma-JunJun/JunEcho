@@ -2,22 +2,17 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace JunEcho.Model.Entities.Navigation
 {
-    internal interface BaseNavigationItem 
+    /// <summary>
+    /// Base class for navigation menu items used in the NavigationView.
+    /// </summary>
+    public abstract class BaseNavigationItem
     {
-        public NavigationItemTypes? navType { get; set; }
-        public String? displayName { get; set; }
-        public String? tagName { get; set; }
-        public Symbol? iconPath { get; set; }
-
-        public Visibility ? visibility { get; set; }
-
+        public NavigationItemTypes? NavType { get; set; }
+        public string? DisplayName { get; set; }
+        public string? TagName { get; set; }
+        public Symbol? IconPath { get; set; }
+        public Visibility? Visibility { get; set; }
     }
 }

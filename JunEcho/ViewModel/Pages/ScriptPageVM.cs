@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.Services;
 using JunEcho.Model.Entities.Navigation;
@@ -17,40 +17,41 @@ namespace JunEcho.ViewModel.Pages;
 
 partial class ScriptPageVM : ObservableObject
 {
-    private readonly ScriptService _scriptService = new();
+    private readonly ScriptService _scriptService;
 
     [ObservableProperty]
     private ObservableCollection<NavigationItem> titles = [];
 
     [ObservableProperty]
-    NavigationItem selectdItem;
+    NavigationItem? selectdItem;
 
     [ObservableProperty]
-    Chat selectedChat;
+    Chat? selectedChat;
 
-    /// <summary>根级 Chat 列表（直接绑 TreeView.ItemsSource）</summary>
+    // Root Chat list bound to TreeView.ItemsSource
     public ObservableCollection<Chat> RootChats { get; } = [];
 
-    public ScriptPageVM()
+    public ScriptPageVM(ScriptService scriptService)
     {
+        _scriptService = scriptService;
+
         foreach (var item in _scriptService.GetTitles())
         {
             titles.Add(new NavigationItem
             {
-                navType = NavigationItemTypes.Content,
-                displayName = item.PDisplayName,
-                iconPath = Enum.Parse<Symbol>(item.PIconPath),
-                tagName = item.PId
+                NavType = NavigationItemTypes.Content,
+                DisplayName = item.PDisplayName,
+                IconPath = Enum.Parse<Symbol>(item.PIconPath),
+                TagName = item.PId
             });
         }
 
-        // 触发 OnSelectdItemChanged → 加载第一棵树
-        SelectdItem = titles[0];
+        // Trigger OnSelectdItemChanged to load the first tree
+        if (titles.Count > 0)
+            SelectdItem = titles[0];
     }
 
-    /// <summary>
-    /// 后台异步构建完整 Chat 树：一次查出全部 Chat，内存中按 CParent 分组递归建树。
-    /// </summary>
+    // Build full Chat tree from memory cache (no DB queries)
     public async Task<List<Chat>> BuildFullTreeAsync()
     {
         return await Task.Run(() =>
@@ -59,7 +60,7 @@ partial class ScriptPageVM : ObservableObject
             var byParent = allChats.GroupBy(c => c.CParent)
                                    .ToDictionary(g => g.Key, g => g.ToList());
 
-            var roots = byParent.GetValueOrDefault(selectdItem.tagName) ?? [];
+            var roots = byParent.GetValueOrDefault(selectdItem.TagName) ?? [];
             foreach (var root in roots)
                 FillChildrenFromCache(root, byParent);
 
@@ -67,17 +68,13 @@ partial class ScriptPageVM : ObservableObject
         });
     }
 
-    /// <summary>
-    /// 同步获取根级 Chat 列表（立即显示用，不含 Children）。
-    /// </summary>
+    // Get root-level Chat list immediately (no children populated)
     public List<Chat> GetRootChats()
     {
-        return _scriptService.GetScripts(selectdItem.tagName) ?? [];
+        return _scriptService.GetScripts(selectdItem.TagName) ?? [];
     }
 
-    /// <summary>
-    /// 同步递归填充 Chat.Children（仅用于首棵树即时展开，查库递归）。
-    /// </summary>
+    // Sync recursive fill (DB queries per level)
     public void FillChildrenSync(Chat chat)
     {
         var children = _scriptService.GetScripts(chat.CId);
@@ -91,9 +88,7 @@ partial class ScriptPageVM : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 内存递归填充 Chat.Children（基于全量缓存，不再查库）。
-    /// </summary>
+    // In-memory recursive fill from preloaded cache
     public void FillChildrenFromCache(Chat chat, Dictionary<string, List<Chat>> byParent)
     {
         if (byParent.TryGetValue(chat.CId, out var children))
@@ -106,7 +101,7 @@ partial class ScriptPageVM : ObservableObject
         }
     }
 
-    /// <summary>切换脚本（含首次加载），全量刷新树。</summary>
+    // Switch script (including first load), full tree refresh
     partial void OnSelectdItemChanged(NavigationItem value)
     {
         if (value == null) return;
@@ -123,7 +118,7 @@ partial class ScriptPageVM : ObservableObject
             _ = LoadRemainingAsync(rootChats, DispatcherQueue.GetForCurrentThread());
     }
 
-    /// <summary>后台异步补充其余树的 Children。</summary>
+    // Background async fill for remaining roots
     private async Task LoadRemainingAsync(List<Chat> rootChats, DispatcherQueue dispatcher)
     {
         var fullTree = await BuildFullTreeAsync();
@@ -138,7 +133,7 @@ partial class ScriptPageVM : ObservableObject
         });
     }
 
-    /// <summary>拖放结束后，从内存树中找到新父级，异步更新数据库 CParent。</summary>
+    // After drag-drop, find new parent in tree and update DB
     public async Task OnNodeDroppedAsync(Chat dragged)
     {
         var newParent = FindParentInTree(dragged, RootChats);
@@ -146,27 +141,25 @@ partial class ScriptPageVM : ObservableObject
 
         if (newParent != null)
         {
-            // 拖到某个节点下 → 父级是该节点的 CId
             newParentId = newParent.CId ?? "";
         }
         else if (RootChats.Contains(dragged))
         {
-            // 拖到根级别 → 父级是当前脚本 tagName
-            newParentId = selectdItem.tagName ?? "";
+            newParentId = selectdItem.TagName ?? "";
         }
         else
         {
-            return; // 没找到父级，异常情况
+            return; // parent not found
         }
 
-        if (dragged.CParent == newParentId) return; // 没变化
+        if (dragged.CParent == newParentId) return; // no change
 
         await _scriptService.UpdateChatParentAsync(dragged.CId, newParentId);
         dragged.CParent = newParentId;
     }
 
-    /// <summary>递归在 RootChats 树中查找 chat 的直接父节点。</summary>
-    private static Chat FindParentInTree(Chat target, IEnumerable<Chat> nodes)
+    // Recursively find direct parent of target in the tree
+    private static Chat? FindParentInTree(Chat target, IEnumerable<Chat> nodes)
     {
         foreach (var node in nodes)
         {
@@ -179,3 +172,4 @@ partial class ScriptPageVM : ObservableObject
         return null;
     }
 }
+

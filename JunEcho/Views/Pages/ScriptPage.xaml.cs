@@ -1,4 +1,4 @@
-using JunEcho.ViewModel.Pages;
+﻿using JunEcho.ViewModel.Pages;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -13,7 +13,7 @@ namespace JunEcho.Views.Pages
 {
     public sealed partial class ScriptPage : Page
     {
-        private readonly ScriptPageVM _ = App.Current.Services.GetServices<ScriptPageVM>().Last();
+        private readonly ScriptPageVM ViewModel = App.Current.Services.GetService<ScriptPageVM>();
 
         public ScriptPage()
         {
@@ -25,7 +25,7 @@ namespace JunEcho.Views.Pages
             if (args.AddedItems.FirstOrDefault() is not Chat chat)
                 return;
 
-            // 内容少于 6 个字符，禁止选中/聚焦，但允许展开子节点
+            // Skip selection for items with short content, but allow expand
             if ((chat.CContent?.Length ?? 0) < 6)
             {
                 var node = sender.ContainerFromItem(chat) as TreeViewNode;
@@ -34,7 +34,7 @@ namespace JunEcho.Views.Pages
                 return;
             }
 
-            _.SelectedChat = chat;
+            ViewModel.SelectedChat = chat;
         }
 
         private async void treeView_DragItemsCompleted(TreeView sender, TreeViewDragItemsCompletedEventArgs args)
@@ -45,13 +45,13 @@ namespace JunEcho.Views.Pages
             foreach (var item in args.Items)
             {
                 if (item is Chat dragged)
-                    await _.OnNodeDroppedAsync(dragged);
+                    await ViewModel.OnNodeDroppedAsync(dragged);
             }
         }
 
         private void treeView_DragOver(object sender, DragEventArgs e)
         {
-            if(e.DataView.Contains(StandardDataFormats.Text))
+            if (e.DataView.Contains(StandardDataFormats.Text))
             {
                 e.AcceptedOperation = DataPackageOperation.Copy;
                 return;
@@ -61,7 +61,7 @@ namespace JunEcho.Views.Pages
 
         private async void treeView_Drop(object sender, DragEventArgs e)
         {
-            Debug.WriteLine($"逻辑处理完毕了:{e.OriginalSource}");
+            Debug.WriteLine($"Drop handled: {e.OriginalSource}");
         }
     }
 }

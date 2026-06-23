@@ -1,15 +1,10 @@
 ﻿using JunEcho.ViewModel.Base;
 using JunEcho.ViewModel.Pages;
-using JunEcho.Views;
+using JunEcho.Services;
 using JunEcho.Views.Base;
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Imaging;
-using Microsoft.Windows.AppNotifications;
-using Microsoft.Windows.AppNotifications.Builder;
 
 using SqlClient;
 
@@ -51,7 +46,11 @@ namespace JunEcho
         private static IServiceProvider BuilderServices()
         {
             var services = new ServiceCollection();
-            //view Model
+            // Services
+            services.AddSingleton<INavigationService, NavigationService>();
+            services.AddTransient<MenuService>();
+            services.AddTransient<ScriptService>();
+            // ViewModels
             services.AddTransient<BaseWindowVM>();
             services.AddTransient<MainPageVM>();
             services.AddTransient<ScriptPageVM>();
