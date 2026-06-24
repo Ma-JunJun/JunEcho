@@ -23,12 +23,14 @@ namespace JunEcho.Views.Pages
         private readonly IAdsorptionSettings adsorption = App.Current.Services.GetService<IAdsorptionSettings>();
         private readonly IWindowAdsorptionService windowAdsorption = App.Current.Services.GetService<IWindowAdsorptionService>();
 
+        // Guards against double-send when both SelectionChanged and Tapped fire
+        // on the same tap (AddHandler with handledEventsToo=true).
+        private Chat? _lastSentChat;
+
         public ScriptPage()
         {
             InitializeComponent();
 
-            // Register with handledEventsToo=true to catch Tapped even when
-            // TreeViewItem marks it as handled internally.
             treeView.AddHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped), true);
         }
 
@@ -46,23 +48,22 @@ namespace JunEcho.Views.Pages
             }
 
             ViewModel.SelectedChat = chat;
+            _lastSentChat = chat;
             SendChatContent(chat);
         }
 
-        /// <summary>
-        /// Re-trigger send on re-tap of an already-selected item.
-        /// Uses AddHandler with handledEventsToo=true to bypass TreeViewItem consumption.
-        /// </summary>
         private void treeView_Tapped(object sender, TappedRoutedEventArgs e)
         {
-            // Get the Chat from the tapped element's DataContext directly —
-            // no visual-tree walking needed.
             if (e.OriginalSource is not FrameworkElement fe || fe.DataContext is not Chat chat)
                 return;
+
+            // Don't send if this chat was just handled by SelectionChanged
+            if (chat == _lastSentChat) return;
 
             if (chat != ViewModel.SelectedChat)
                 return;
 
+            _lastSentChat = chat;
             SendChatContent(chat);
         }
 
@@ -106,4 +107,3 @@ namespace JunEcho.Views.Pages
         }
     }
 }
-
