@@ -28,6 +28,7 @@ namespace JunEcho.Views.Pages
         public ScriptPage()
         {
             InitializeComponent();
+            this.DataContext = ViewModel;
 
             // handledEventsToo=true catches Tapped even after TreeViewItem consumes it.
             // All send logic is in Tapped — SelectionChanged only updates selection state.
@@ -124,6 +125,8 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+
+
 
 
 

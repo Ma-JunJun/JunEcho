@@ -21,8 +21,8 @@
             <CommandBarFlyout x:Key="ChatContextFlyout">
                 <AppBarButton Icon="Edit" Label="Edit"/>
                 <AppBarButton Icon="Delete" Label="Delete"
-                              Command="{x:Bind ViewModel.DeleteChatCommand}"
-                              CommandParameter="{x:Bind ViewModel.SelectedChat}"/>
+                              Command="{Binding DeleteChatCommand}"
+                              CommandParameter="{Binding SelectedChat}"/>
             </CommandBarFlyout>
         </Grid.Resources>
 
@@ -54,3 +54,4 @@
         </NavigationView>
     </Grid>
 </Page>
+
