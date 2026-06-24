@@ -1,35 +1,16 @@
-﻿using System.ComponentModel;
-using System.Runtime.CompilerServices;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace JunEcho.Services.Impl
 {
-    internal sealed class AdsorptionSettings : IAdsorptionSettings
+    internal partial class AdsorptionSettings : ObservableObject, IAdsorptionSettings
     {
+        [ObservableProperty]
         private int _autoAdsorptionWidth = 400;
+
+        [ObservableProperty]
         private bool _autoAdsorptionMode = true;
+
+        [ObservableProperty]
         private bool _adsorptionState;
-
-        public int AutoAdsorptionWidth
-        {
-            get => _autoAdsorptionWidth;
-            set { if (_autoAdsorptionWidth != value) { _autoAdsorptionWidth = value; Notify(); } }
-        }
-
-        public bool AutoAdsorptionMode
-        {
-            get => _autoAdsorptionMode;
-            set { if (_autoAdsorptionMode != value) { _autoAdsorptionMode = value; Notify(); } }
-        }
-
-        public bool AdsorptionState
-        {
-            get => _adsorptionState;
-            set { if (_adsorptionState != value) { _adsorptionState = value; Notify(); } }
-        }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        private void Notify([CallerMemberName] string? name = null)
-            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
 }
