@@ -1,10 +1,11 @@
 ﻿using JunEcho.Services;
-using JunEcho.Services.Impl;
 using JunEcho.ViewModel.Pages;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 using SqlClient.Entity;
 
@@ -22,6 +23,7 @@ namespace JunEcho.Views.Pages
         private readonly ScriptPageVM ViewModel = App.Current.Services.GetService<ScriptPageVM>();
         private readonly IAdsorptionSettings adsorption = App.Current.Services.GetService<IAdsorptionSettings>();
         private readonly IWindowAdsorptionService windowAdsorption = App.Current.Services.GetService<IWindowAdsorptionService>();
+
         public ScriptPage()
         {
             InitializeComponent();
@@ -32,7 +34,6 @@ namespace JunEcho.Views.Pages
             if (args.AddedItems.FirstOrDefault() is not Chat chat)
                 return;
 
-            // Skip selection for items with short content, but allow expand
             if ((chat.CContent?.Length ?? 0) < 6)
             {
                 var node = sender.ContainerFromItem(chat) as TreeViewNode;
@@ -42,13 +43,39 @@ namespace JunEcho.Views.Pages
             }
 
             ViewModel.SelectedChat = chat;
-            //处理吸附后的逻辑
+            SendChatContent(chat);
+        }
+
+        /// <summary>
+        /// Re-trigger send on re-tap of an already-selected item.
+        /// SelectionChanged only fires on new selections.
+        /// </summary>
+        private void treeView_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            // Walk up the visual tree to find the tapped TreeViewItem
+            var element = e.OriginalSource as DependencyObject;
+            while (element != null && element is not TreeViewItem)
+                element = VisualTreeHelper.GetParent(element);
+
+            if (element is not TreeViewItem tvi || tvi.DataContext is not Chat chat)
+                return;
+
+            // Only re-trigger if this item is already selected
+            var node = treeView.ContainerFromItem(chat) as TreeViewNode;
+            if (node == null || !treeView.SelectedNodes.Contains(node))
+                return;
+
+            SendChatContent(chat);
+        }
+
+        private void SendChatContent(Chat chat)
+        {
             if (adsorption.AdsorptionState)
             {
                 var hwnd = windowAdsorption?.ActiveTarget?.CaretHwnd;
                 if (hwnd != null)
                 {
-                    WindowHelper.SendText((nint)hwnd, chat.CContent,true);
+                    WindowHelper.SendText((nint)hwnd, chat.CContent, true);
                 }
             }
         }
@@ -81,3 +108,4 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+

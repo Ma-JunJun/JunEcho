@@ -33,6 +33,7 @@
                         AllowDrop="True"
                         DragOver="treeView_DragOver"
                         Drop="treeView_Drop"
+                        Tapped="treeView_Tapped"
                         ItemsSource="{x:Bind ViewModel.RootChats,Mode=OneWay}"
                         SelectionChanged="treeView_SelectionChanged"
                         DragItemsCompleted="treeView_DragItemsCompleted"
@@ -43,3 +44,4 @@
         </NavigationView>
     </Grid>
 </Page>
+
