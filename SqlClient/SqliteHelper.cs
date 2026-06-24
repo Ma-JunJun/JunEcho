@@ -1,4 +1,4 @@
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Data.Common;
 using SqlClient.Entity;
@@ -760,6 +760,13 @@ namespace SqlClient
                 new SqliteParameter("@parent", parentId));
         }
 
+        /// <summary>Delete a single Chat by its c_id.</summary>
+        public int DeleteChat(string id)
+        {
+            return Delete("Chat", "c_id = @id",
+                new SqliteParameter("@id", id));
+        }
+
         /// <summary>使用实体插入 Chat。</summary>
         public int InsertChat(Chat entity)
         {
@@ -825,3 +832,4 @@ namespace SqlClient
         #endregion
     }
 }
+

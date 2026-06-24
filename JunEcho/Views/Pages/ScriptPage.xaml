@@ -15,7 +15,17 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Page.Resources>
+
     <Grid Margin="0,30,0,0">
+        <Grid.Resources>
+            <CommandBarFlyout x:Key="ChatContextFlyout">
+                <AppBarButton Icon="Edit" Label="Edit"/>
+                <AppBarButton Icon="Delete" Label="Delete"
+                              Command="{x:Bind ViewModel.DeleteChatCommand}"
+                              CommandParameter="{x:Bind ViewModel.SelectedChat}"/>
+            </CommandBarFlyout>
+        </Grid.Resources>
+
         <NavigationView x:Name="scriptNavigation"
                  PaneDisplayMode="Top"
                  IsBackButtonVisible="Collapsed"
@@ -36,6 +46,7 @@
                         ItemsSource="{x:Bind ViewModel.RootChats,Mode=OneWay}"
                         SelectionChanged="treeView_SelectionChanged"
                         DragItemsCompleted="treeView_DragItemsCompleted"
+                        RightTapped="treeView_RightTapped"
                         ItemTemplate="{StaticResource ChatTreeItemTemplate}"
                         ItemContainerStyle="{StaticResource ScriptTreeViewItemStyle}"/>
                 </Grid>

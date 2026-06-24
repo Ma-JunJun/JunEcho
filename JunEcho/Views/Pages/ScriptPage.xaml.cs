@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Media;
 
 using SqlClient.Entity;
 
@@ -23,14 +25,12 @@ namespace JunEcho.Views.Pages
         private readonly IAdsorptionSettings adsorption = App.Current.Services.GetService<IAdsorptionSettings>();
         private readonly IWindowAdsorptionService windowAdsorption = App.Current.Services.GetService<IWindowAdsorptionService>();
 
-        // Guards against double-send when both SelectionChanged and Tapped fire
-        // on the same tap (AddHandler with handledEventsToo=true).
-        private Chat? _lastSentChat;
-
         public ScriptPage()
         {
             InitializeComponent();
 
+            // handledEventsToo=true catches Tapped even after TreeViewItem consumes it.
+            // All send logic is in Tapped — SelectionChanged only updates selection state.
             treeView.AddHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped), true);
         }
 
@@ -48,8 +48,6 @@ namespace JunEcho.Views.Pages
             }
 
             ViewModel.SelectedChat = chat;
-            _lastSentChat = chat;
-            SendChatContent(chat);
         }
 
         private void treeView_Tapped(object sender, TappedRoutedEventArgs e)
@@ -57,14 +55,33 @@ namespace JunEcho.Views.Pages
             if (e.OriginalSource is not FrameworkElement fe || fe.DataContext is not Chat chat)
                 return;
 
-            // Don't send if this chat was just handled by SelectionChanged
-            if (chat == _lastSentChat) return;
-
             if (chat != ViewModel.SelectedChat)
                 return;
 
-            _lastSentChat = chat;
+            if ((chat.CContent?.Length ?? 0) < 6)
+                return;
+
             SendChatContent(chat);
+        }
+
+        private void treeView_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        {
+            if (e.OriginalSource is not FrameworkElement fe) return;
+
+            // Find the Chat from the tapped element
+            var chat = fe.DataContext as Chat;
+            while (chat == null && fe != null)
+            {
+                var parent = VisualTreeHelper.GetParent(fe) as FrameworkElement;
+                chat = parent?.DataContext as Chat;
+                fe = parent;
+            }
+            if (chat == null) return;
+
+            ViewModel.SelectedChat = chat;
+
+            var flyout = (CommandBarFlyout)Resources["ChatContextFlyout"];
+            flyout.ShowAt(treeView, new FlyoutShowOptions { Position = e.GetPosition(treeView) });
         }
 
         private void SendChatContent(Chat chat)
@@ -107,3 +124,6 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+
+
+
