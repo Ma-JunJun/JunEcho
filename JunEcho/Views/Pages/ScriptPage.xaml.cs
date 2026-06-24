@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 
 using SqlClient.Entity;
 
@@ -56,15 +55,12 @@ namespace JunEcho.Views.Pages
         /// </summary>
         private void treeView_Tapped(object sender, TappedRoutedEventArgs e)
         {
-            var element = e.OriginalSource as DependencyObject;
-            while (element != null && element is not TreeViewItem)
-                element = VisualTreeHelper.GetParent(element);
-
-            if (element is not TreeViewItem tvi || tvi.DataContext is not Chat chat)
+            // Get the Chat from the tapped element's DataContext directly —
+            // no visual-tree walking needed.
+            if (e.OriginalSource is not FrameworkElement fe || fe.DataContext is not Chat chat)
                 return;
 
-            var node = treeView.ContainerFromItem(chat) as TreeViewNode;
-            if (node == null || !treeView.SelectedNodes.Contains(node))
+            if (chat != ViewModel.SelectedChat)
                 return;
 
             SendChatContent(chat);
@@ -110,3 +106,4 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+
