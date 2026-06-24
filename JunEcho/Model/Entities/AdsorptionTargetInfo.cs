@@ -3,7 +3,7 @@
 using Win32Library.Common.Core;
 using Win32Library.Window;
 
-namespace JunEcho.Services
+namespace JunEcho.Model.Entities
 {
     /// <summary>
     /// Snapshot of the target window when text input focus is detected.
@@ -25,3 +25,4 @@ namespace JunEcho.Services
         }
     }
 }
+

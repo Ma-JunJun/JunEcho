@@ -1,4 +1,5 @@
-﻿using JunEcho.Services;
+﻿using JunEcho.Model.Entities;
+using JunEcho.Services;
 
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
@@ -298,5 +299,6 @@ namespace JunEcho.Services.Impl
         }
     }
 }
+
 
 

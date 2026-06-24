@@ -1,4 +1,5 @@
-﻿using Microsoft.UI.Windowing;
+﻿using JunEcho.Model.Entities;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 
 using System;
@@ -56,4 +57,5 @@ namespace JunEcho.Services
         HashSet<string> Blacklist { get; }
     }
 }
+
 
