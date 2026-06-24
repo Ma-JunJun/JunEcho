@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.Services;
 using JunEcho.Services.Impl;
@@ -49,6 +50,24 @@ partial class ScriptPageVM : ObservableObject
 
         if (titles.Count > 0)
             SelectdItem = titles[0];
+    }
+
+    [RelayCommand]
+    private async Task DeleteChat(Chat chat)
+    {
+        if (chat?.CId == null) return;
+        await _scriptService.DeleteChatAsync(chat.CId);
+
+        // Try root-level removal first
+        if (!RootChats.Remove(chat))
+        {
+            // Try nested — find parent and remove from its Children
+            var parent = FindParentInTree(chat, RootChats);
+            parent?.Children.Remove(chat);
+        }
+
+        if (SelectedChat == chat)
+            SelectedChat = null;
     }
 
     public async Task<List<Chat>> BuildFullTreeAsync()
@@ -164,4 +183,3 @@ partial class ScriptPageVM : ObservableObject
         return null;
     }
 }
-
