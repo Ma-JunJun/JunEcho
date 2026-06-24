@@ -15,7 +15,7 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Page.Resources>
-    <Grid  Margin="0,30,0,0">
+    <Grid Margin="0,30,0,0">
         <NavigationView x:Name="scriptNavigation"
                  PaneDisplayMode="Top"
                  IsBackButtonVisible="Collapsed"
@@ -33,10 +33,10 @@
                         AllowDrop="True"
                         DragOver="treeView_DragOver"
                         Drop="treeView_Drop"
-                        Tapped="treeView_Tapped"
                         ItemsSource="{x:Bind ViewModel.RootChats,Mode=OneWay}"
                         SelectionChanged="treeView_SelectionChanged"
                         DragItemsCompleted="treeView_DragItemsCompleted"
+                        PointerPressed="treeView_PointerPressed"
                         ItemTemplate="{StaticResource ChatTreeItemTemplate}"
                         ItemContainerStyle="{StaticResource ScriptTreeViewItemStyle}"/>
                 </Grid>
@@ -44,4 +44,3 @@
         </NavigationView>
     </Grid>
 </Page>
-

@@ -48,11 +48,10 @@ namespace JunEcho.Views.Pages
 
         /// <summary>
         /// Re-trigger send on re-tap of an already-selected item.
-        /// SelectionChanged only fires on new selections.
+        /// PointerPressed is used instead of Tapped because TreeViewItem consumes Tapped.
         /// </summary>
-        private void treeView_Tapped(object sender, TappedRoutedEventArgs e)
+        private void treeView_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
-            // Walk up the visual tree to find the tapped TreeViewItem
             var element = e.OriginalSource as DependencyObject;
             while (element != null && element is not TreeViewItem)
                 element = VisualTreeHelper.GetParent(element);
@@ -60,7 +59,6 @@ namespace JunEcho.Views.Pages
             if (element is not TreeViewItem tvi || tvi.DataContext is not Chat chat)
                 return;
 
-            // Only re-trigger if this item is already selected
             var node = treeView.ContainerFromItem(chat) as TreeViewNode;
             if (node == null || !treeView.SelectedNodes.Contains(node))
                 return;
@@ -108,4 +106,3 @@ namespace JunEcho.Views.Pages
         }
     }
 }
-
