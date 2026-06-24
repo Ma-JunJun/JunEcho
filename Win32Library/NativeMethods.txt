@@ -57,3 +57,6 @@ IsZoomed
 GET_ANCESTOR_FLAGS
 ShowWindow
 SHOW_WINDOW_CMD
+SendInput
+BlockInput
+SetForegroundWindow

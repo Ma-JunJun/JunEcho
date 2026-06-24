@@ -9,6 +9,7 @@ using Windows.Win32;                       // PInvoke 类所在的命名空间
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.HiDpi;
 using Windows.Win32.UI.WindowsAndMessaging;
+using Windows.Win32.UI.Input.KeyboardAndMouse;
 
 
 namespace Win32Library.Window
@@ -136,6 +137,128 @@ namespace Win32Library.Window
             PInvoke.SetWindowPos((HWND)hwnd, new HWND(-2), 0, 0, 0, 0,
                 SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE |
                 SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED);
+        }
+
+        /// <summary>
+        /// 使用 SendInput 向目标窗口发送文本，直接利用 UTF-16 内码模拟按键，
+        /// 任意 Unicode 字符（含中文）均可正确送达，无 ANSI/GBK 转码损耗。
+        /// 发送前通过 BlockInput 阻塞用户物理输入（需管理员权限），
+        /// 发送完成后立即解除，防止用户在发送过程中进行额外操作干扰目标窗口。
+        /// </summary>
+        /// <param name="hwnd">
+        /// 目标窗口句柄。传 IntPtr.Zero 时直接发送到当前前台窗口，
+        /// 否则会尝试将目标窗口拉到前台后再发送。
+        /// </param>
+        /// <param name="text">要发送的文本（支持中文等多字节字符）</param>
+        /// <param name="appendEnter">为 true 时在文本末尾自动追加一次回车键（Enter），默认 false</param>
+        public static unsafe void SendText(IntPtr hwnd, string text, bool appendEnter = false)
+        {
+            if (string.IsNullOrEmpty(text))
+                return;
+
+            bool blocked = false;
+            try
+            {
+                // 阻塞用户物理输入（需管理员权限；失败时静默继续，不抛异常）
+                blocked = PInvoke.BlockInput(true);
+
+                // 指定了目标窗口时将其拉到前台
+                if (hwnd != IntPtr.Zero)
+                {
+                    PInvoke.SetForegroundWindow((HWND)hwnd);
+                    Thread.Sleep(50);
+                }
+
+                // 计算所需 INPUT 数量：每个字符一次按下+一次释放；appendEnter 时额外追加回车键的按下+释放
+                int inputCount = text.Length * 2 + (appendEnter ? 2 : 0);
+                INPUT[] inputs = new INPUT[inputCount];
+
+                for (int i = 0; i < text.Length; i++)
+                {
+                    ushort ch = text[i];
+
+                    // 按下 (key down)
+                    inputs[i * 2] = new INPUT
+                    {
+                        type = INPUT_TYPE.INPUT_KEYBOARD,
+                        Anonymous = new INPUT._Anonymous_e__Union
+                        {
+                            ki = new KEYBDINPUT
+                            {
+                                wVk = default,
+                                wScan = ch,
+                                dwFlags = KEYBD_EVENT_FLAGS.KEYEVENTF_UNICODE,
+                                time = 0,
+                                dwExtraInfo = UIntPtr.Zero
+                            }
+                        }
+                    };
+
+                    // 释放 (key up)
+                    inputs[i * 2 + 1] = new INPUT
+                    {
+                        type = INPUT_TYPE.INPUT_KEYBOARD,
+                        Anonymous = new INPUT._Anonymous_e__Union
+                        {
+                            ki = new KEYBDINPUT
+                            {
+                                wVk = default,
+                                wScan = ch,
+                                dwFlags = KEYBD_EVENT_FLAGS.KEYEVENTF_UNICODE | KEYBD_EVENT_FLAGS.KEYEVENTF_KEYUP,
+                                time = 0,
+                                dwExtraInfo = UIntPtr.Zero
+                            }
+                        }
+                    };
+                }
+
+                if (appendEnter)
+                {
+                    int idx = text.Length * 2;
+                    // 回车键按下
+                    inputs[idx] = new INPUT
+                    {
+                        type = INPUT_TYPE.INPUT_KEYBOARD,
+                        Anonymous = new INPUT._Anonymous_e__Union
+                        {
+                            ki = new KEYBDINPUT
+                            {
+                                wVk = (VIRTUAL_KEY)0x0D, // VK_RETURN
+                                wScan = 0,
+                                dwFlags = 0,
+                                time = 0,
+                                dwExtraInfo = UIntPtr.Zero
+                            }
+                        }
+                    };
+                    // 回车键释放
+                    inputs[idx + 1] = new INPUT
+                    {
+                        type = INPUT_TYPE.INPUT_KEYBOARD,
+                        Anonymous = new INPUT._Anonymous_e__Union
+                        {
+                            ki = new KEYBDINPUT
+                            {
+                                wVk = (VIRTUAL_KEY)0x0D, // VK_RETURN
+                                wScan = 0,
+                                dwFlags = KEYBD_EVENT_FLAGS.KEYEVENTF_KEYUP,
+                                time = 0,
+                                dwExtraInfo = UIntPtr.Zero
+                            }
+                        }
+                    };
+                }
+
+                fixed (INPUT* pInputs = inputs)
+                {
+                    PInvoke.SendInput((uint)inputCount, pInputs, sizeof(INPUT));
+                }
+            }
+            finally
+            {
+                if (blocked)
+                    PInvoke.BlockInput(false);
+            }
         }
 
         /// <summary>获取窗口所属进程的 PID</summary>

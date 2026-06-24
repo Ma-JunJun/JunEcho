@@ -1,0 +1,7 @@
+C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\tools\arm64
+C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\tools\arm64ec
+C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\tools\net472
+C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\tools\net6.0
+C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\tools\x64
+C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\tools\x86
+C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\tools\net472\zh-CN

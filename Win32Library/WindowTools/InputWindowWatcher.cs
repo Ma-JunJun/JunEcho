@@ -47,6 +47,7 @@ namespace Win32Library.WindowTools
         private IntPtr _prevForeground;
         private IntPtr _lastLeaveHwnd;
         private long   _lastLeaveTime;
+        private IntPtr _inputParentHwnd;
 
         // ====================================================================
         // 内部状态 — WinEvent
@@ -187,6 +188,13 @@ namespace Win32Library.WindowTools
                 var leaveCb = OnWindowLeave;
                 if (leaveCb != null && _prevForeground != default && _prevForeground != (nint)hwnd)
                 {
+                    // ????????????? OnTextInputEnter ????????
+                    if (_inputParentHwnd != default)
+                    {
+                        IntPtr newParent = GetTopLevelWindow((nint)hwnd);
+                        if (newParent == _inputParentHwnd) { _prevForeground = (nint)hwnd; return; }
+                    }
+
                     // 50ms 内同一离开窗口不重复触发
                     long now = Environment.TickCount64;
                     if (_prevForeground != _lastLeaveHwnd || (now - _lastLeaveTime) > 50)
@@ -248,6 +256,7 @@ namespace Win32Library.WindowTools
                 var mousePos = new WindowPoint(pt.X, pt.Y);
 
                 enterCb.Invoke(caretHwnd, root, mousePos, windowRect);
+                _inputParentHwnd = root;
             }, null);
         }
 

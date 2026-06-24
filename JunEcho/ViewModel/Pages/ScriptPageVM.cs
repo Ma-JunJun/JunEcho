@@ -69,7 +69,7 @@ partial class ScriptPageVM : ObservableObject
 
     public List<Chat> GetRootChats()
     {
-        return _scriptService.GetChatsByParent(selectdItem.TagName).ToList();
+        return [.. _scriptService.GetChatsByParent(selectdItem.TagName)];
     }
 
     public void FillChildrenSync(Chat chat)

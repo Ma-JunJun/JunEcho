@@ -1,0 +1,15 @@
+﻿  正在确定要还原的项目…
+  所有项目均是最新的，无法还原。
+  CommonModel -> D:\Users\35897\Documents\VSProject\JunEcho\CommonModel\bin\Debug\net8.0\CommonModel.dll
+  SqlClient -> D:\Users\35897\Documents\VSProject\JunEcho\SqlClient\bin\Debug\net8.0\SqlClient.dll
+  Win32Library -> D:\Users\35897\Documents\VSProject\JunEcho\Win32Library\bin\Debug\net8.0\Win32Library.dll
+C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\buildTransitive\Microsoft.UI.Xaml.Markup.Compiler.interop.targets(766,9): Xaml Internal Error error WMC9999: 未能找到任何适合于指定的区域性或非特定区域性的资源。请确保在编译时已将“Microsoft.UI.Xaml.Markup.Compiler.ErrorMessages.resources”正确嵌入或链接到程序集“XamlCompiler”，或者确保所有需要的附属程序集都可加载并已进行了完全签名。 [D:\Users\35897\Documents\VSProject\JunEcho\JunEcho\JunEcho.csproj]
+
+生成失败。
+
+C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\buildTransitive\Microsoft.UI.Xaml.Markup.Compiler.interop.targets(766,9): Xaml Internal Error error WMC9999: 未能找到任何适合于指定的区域性或非特定区域性的资源。请确保在编译时已将“Microsoft.UI.Xaml.Markup.Compiler.ErrorMessages.resources”正确嵌入或链接到程序集“XamlCompiler”，或者确保所有需要的附属程序集都可加载并已进行了完全签名。 [D:\Users\35897\Documents\VSProject\JunEcho\JunEcho\JunEcho.csproj]
+    0 个警告
+    1 个错误
+
+已用时间 00:00:09.13
+

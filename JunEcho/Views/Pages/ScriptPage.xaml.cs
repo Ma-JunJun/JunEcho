@@ -1,12 +1,18 @@
-﻿using JunEcho.ViewModel.Pages;
+﻿using JunEcho.Services;
+using JunEcho.Services.Impl;
+using JunEcho.ViewModel.Pages;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+
 using SqlClient.Entity;
 
 using System.Diagnostics;
 using System.Linq;
+
+using Win32Library.Window;
+
 using Windows.ApplicationModel.DataTransfer;
 
 namespace JunEcho.Views.Pages
@@ -14,7 +20,8 @@ namespace JunEcho.Views.Pages
     public sealed partial class ScriptPage : Page
     {
         private readonly ScriptPageVM ViewModel = App.Current.Services.GetService<ScriptPageVM>();
-
+        private readonly IAdsorptionSettings adsorption = App.Current.Services.GetService<IAdsorptionSettings>();
+        private readonly IWindowAdsorptionService windowAdsorption = App.Current.Services.GetService<IWindowAdsorptionService>();
         public ScriptPage()
         {
             InitializeComponent();
@@ -35,6 +42,15 @@ namespace JunEcho.Views.Pages
             }
 
             ViewModel.SelectedChat = chat;
+            //处理吸附后的逻辑
+            if (adsorption.AdsorptionState)
+            {
+                var hwnd = windowAdsorption?.ActiveTarget?.CaretHwnd;
+                if (hwnd != null)
+                {
+                    WindowHelper.SendText((nint)hwnd, chat.CContent,true);
+                }
+            }
         }
 
         private async void treeView_DragItemsCompleted(TreeView sender, TreeViewDragItemsCompletedEventArgs args)
