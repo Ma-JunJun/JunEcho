@@ -27,6 +27,10 @@ namespace JunEcho.Views.Pages
         public ScriptPage()
         {
             InitializeComponent();
+
+            // Register with handledEventsToo=true to catch Tapped even when
+            // TreeViewItem marks it as handled internally.
+            treeView.AddHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped), true);
         }
 
         private void treeView_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
@@ -48,9 +52,9 @@ namespace JunEcho.Views.Pages
 
         /// <summary>
         /// Re-trigger send on re-tap of an already-selected item.
-        /// PointerPressed is used instead of Tapped because TreeViewItem consumes Tapped.
+        /// Uses AddHandler with handledEventsToo=true to bypass TreeViewItem consumption.
         /// </summary>
-        private void treeView_PointerPressed(object sender, PointerRoutedEventArgs e)
+        private void treeView_Tapped(object sender, TappedRoutedEventArgs e)
         {
             var element = e.OriginalSource as DependencyObject;
             while (element != null && element is not TreeViewItem)

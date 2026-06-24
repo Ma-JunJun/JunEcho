@@ -36,7 +36,6 @@
                         ItemsSource="{x:Bind ViewModel.RootChats,Mode=OneWay}"
                         SelectionChanged="treeView_SelectionChanged"
                         DragItemsCompleted="treeView_DragItemsCompleted"
-                        PointerPressed="treeView_PointerPressed"
                         ItemTemplate="{StaticResource ChatTreeItemTemplate}"
                         ItemContainerStyle="{StaticResource ScriptTreeViewItemStyle}"/>
                 </Grid>
