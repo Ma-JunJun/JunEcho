@@ -16,7 +16,7 @@
         </ResourceDictionary>
     </Page.Resources>
 
-    <Grid>
+    <Grid Margin="0,30,0,0">
         <SemanticZoom>
             <SemanticZoom.ZoomedInView>
                 <GridView
