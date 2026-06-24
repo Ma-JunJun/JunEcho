@@ -39,6 +39,7 @@ namespace JunEcho
                 var services = new ServiceCollection();
                 // Infrastructure
                 services.AddSingleton<SqliteHelper>();
+                services.AddSingleton<IAdsorptionSettings, AdsorptionSettings>();
                 services.AddTransient<IDispatcherService, DispatcherService>();
                 // Services
                 services.AddSingleton<INavigationService, NavigationService>();
@@ -67,4 +68,3 @@ namespace JunEcho
     }
 
 }
-
