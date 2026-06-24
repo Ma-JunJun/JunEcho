@@ -46,7 +46,7 @@ namespace JunEcho
                 services.AddTransient<IMenuService, MenuService>();
                 services.AddTransient<IScriptService, ScriptService>();
                 // ViewModels
-                services.AddTransient<BaseWindowVM>();
+                services.AddSingleton<BaseWindowVM>();
                 services.AddTransient<MainPageVM>();
                 services.AddTransient<ScriptPageVM>();
                 services.AddTransient<EmojiPageVM>();
@@ -67,3 +67,4 @@ namespace JunEcho
     }
 
 }
+
