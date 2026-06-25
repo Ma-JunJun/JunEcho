@@ -44,7 +44,6 @@ namespace JunEcho
                 // Services
                 services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
-                services.AddTransient<IMenuService, MenuService>();
                 services.AddTransient<IScriptService, ScriptService>();
                 // ViewModels
                 services.AddSingleton<BaseWindowVM>();
@@ -68,3 +67,4 @@ namespace JunEcho
     }
 
 }
+

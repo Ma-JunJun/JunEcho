@@ -1,8 +1,11 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 
 using CommonModel.Common.Enums;
+using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.Model.Entities.Navigation;
-using JunEcho.Services;
+
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -11,18 +14,15 @@ namespace JunEcho.ViewModel.Pages
 {
     internal partial class MainPageVM : ObservableObject
     {
-        private readonly IMenuService _menuService;
-
         [ObservableProperty]
         private ObservableCollection<BaseNavigationItem> _navigationContentList = [];
 
         [ObservableProperty]
         private ObservableCollection<BaseNavigationItem> _navigationFooterList = [];
 
-        public MainPageVM(IMenuService menuService)
+        public MainPageVM()
         {
-            _menuService = menuService;
-            var data = _menuService.GetUserNavigation();
+            var data = GetNavigationItems();
             foreach (var item in data)
             {
                 switch (item.NavType)
@@ -38,6 +38,19 @@ namespace JunEcho.ViewModel.Pages
                         break;
                 }
             }
+        }
+
+        private static BaseNavigationItem[] GetNavigationItems()
+        {
+            return new BaseNavigationItem[]
+            {
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "话术", TagName = "custom",    Icon = NavigationIcon.Message,      IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "表情", TagName = "emoji",     Icon = NavigationIcon.Emoji,        IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "文件", TagName = "file",      Icon = NavigationIcon.OpenFile,     IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "视频", TagName = "video",     Icon = NavigationIcon.Video,        IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "图片", TagName = "photo",     Icon = NavigationIcon.BrowsePhotos, IsVisible = true },
+                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "翻译", TagName = "translate", Icon = NavigationIcon.Scan,         IsVisible = true },
+            };
         }
 
         public void UpdateFooterPanelVisibility(bool isExpanded)
