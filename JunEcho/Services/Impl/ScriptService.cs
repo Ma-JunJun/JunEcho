@@ -51,9 +51,28 @@ namespace JunEcho.Services.Impl
         {
             await Task.Run(() =>
             {
-                _sql.DeleteChatsByParent(scriptId);
+                // BFS: collect all descendant chat IDs across all levels
+                var allChatIds = new List<string>();
+                var queue = new System.Collections.Generic.Queue<string>();
+                queue.Enqueue(scriptId);
+
+                while (queue.Count > 0)
+                {
+                    var parentId = queue.Dequeue();
+                    foreach (var child in _sql.GetChatsByParent(parentId))
+                    {
+                        allChatIds.Add(child.CId);
+                        queue.Enqueue(child.CId);
+                    }
+                }
+
+                // Delete all chats bottom-up
+                foreach (var id in allChatIds)
+                    _sql.DeleteChat(id);
+
                 _sql.SoftDeleteScriptTitle(scriptId);
             });
         }
     }
 }
+
