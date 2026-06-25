@@ -91,6 +91,12 @@ namespace JunEcho.Views.Pages
             if (leaf != null) SendChatContent(leaf);
         }
 
+        private void treeViewHost_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        {
+            // Always show Chat flyout — Grid catches events even when TreeView is empty
+            ((MenuFlyout)Resources["ChatContextFlyout"]).ShowAt(treeViewHost, new FlyoutShowOptions { Position = e.GetPosition(treeViewHost) });
+        }
+
         private void treeView_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             if (e.OriginalSource is not FrameworkElement fe) return;
@@ -170,4 +176,5 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+
 

@@ -36,13 +36,13 @@
                  IsBackButtonVisible="Collapsed"
                  IsPaneToggleButtonVisible="True"
                  IsSettingsVisible="False"
-                 MenuItemTemplate="{StaticResource NavigationItemContentDT}"
+                 MenuItemTemplate="{StaticResource NavigationItemContentDTNoIcon}"
                  MenuItemsSource="{x:Bind ViewModel.Titles,Mode=OneWay}"
                  SelectedItem="{x:Bind ViewModel.SelectdItem,Mode=TwoWay}"
                  RightTapped="scriptNavigation_RightTapped">
 
             <NavigationView.Content>
-                <Grid>
+                <Grid x:Name="treeViewHost" RightTapped="treeViewHost_RightTapped">
                     <TreeView
                         x:Name="treeView"
                         CanDragItems="True"
@@ -65,4 +65,5 @@
         </ContentDialog>
     </Grid>
 </Page>
+
 
