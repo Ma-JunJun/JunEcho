@@ -22,6 +22,7 @@ namespace JunEcho.Views.Pages
 {
     public sealed partial class ScriptPage : Page
     {
+        private static readonly Random _rng = new();
         private readonly ScriptPageVM ViewModel = App.Current.Services.GetService<ScriptPageVM>();
         private readonly IAdsorptionSettings adsorption = App.Current.Services.GetService<IAdsorptionSettings>();
         private readonly IWindowAdsorptionService windowAdsorption = App.Current.Services.GetService<IWindowAdsorptionService>();
@@ -39,14 +40,8 @@ namespace JunEcho.Views.Pages
             if (args.AddedItems.FirstOrDefault() is not Chat chat)
                 return;
 
-            if ((chat.CContent?.Length ?? 0) < 6)
-            {
-                var node = sender.ContainerFromItem(chat) as TreeViewNode;
-                if (node != null)
-                    sender.SelectedNodes.Remove(node);
-                return;
-            }
-
+            // Allow selection regardless of content length — random-leaf logic
+            // in treeView_Tapped handles the "send or drill-down" decision.
             ViewModel.SelectedChat = chat;
         }
 
@@ -58,10 +53,36 @@ namespace JunEcho.Views.Pages
             if (chat != ViewModel.SelectedChat)
                 return;
 
-            if ((chat.CContent?.Length ?? 0) < 6)
+            // If the tapped item has children, randomly walk to a leaf node.
+            // Only leaf nodes (no children) are sent directly.
+            var leaf = FindRandomLeaf(chat);
+            if (leaf == null)
                 return;
 
-            SendChatContent(chat);
+            SendChatContent(leaf);
+        }
+
+        /// <summary>
+        /// Randomly walks the tree from <paramref name="chat"/> to a leaf node
+        /// (a node with no children). If the node itself is a leaf, returns it directly.
+        /// Repeatedly picks a random child until a leaf is reached.
+        /// </summary>
+        private static Chat? FindRandomLeaf(Chat chat)
+        {
+            if (chat.Children.Count == 0)
+                return chat;
+
+            // Shuffle and try each child; pick the first that leads to a leaf
+            var shuffled = chat.Children.OrderBy(_ => _rng.Next()).ToList();
+            foreach (var child in shuffled)
+            {
+                var leaf = FindRandomLeaf(child);
+                if (leaf != null)
+                    return leaf;
+            }
+
+            // All descendants have children — no leaf found
+            return null;
         }
 
         private void treeView_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -126,7 +147,6 @@ namespace JunEcho.Views.Pages
             if (string.IsNullOrWhiteSpace(text))
                 return;
 
-            // Walk up the visual tree to find the TreeViewItem that was dropped on
             var element = e.OriginalSource as DependencyObject;
             Chat? targetParent = null;
             while (element != null)
