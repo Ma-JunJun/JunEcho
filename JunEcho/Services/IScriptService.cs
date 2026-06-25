@@ -14,5 +14,7 @@ namespace JunEcho.Services
         Task DeleteChatAsync(string chatId);
         Task InsertChatAsync(Chat chat);
         Task DeleteScriptTitleAsync(string scriptId);
+        Task SoftDeleteScriptTitleAsync(string scriptId);
     }
 }
+

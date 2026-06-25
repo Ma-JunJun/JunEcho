@@ -73,6 +73,13 @@ namespace JunEcho.Services.Impl
                 _sql.SoftDeleteScriptTitle(scriptId);
             });
         }
+
+        public async Task SoftDeleteScriptTitleAsync(string scriptId)
+        {
+            await Task.Run(() => _sql.SoftDeleteScriptTitle(scriptId));
+        }
     }
 }
+
+
 
