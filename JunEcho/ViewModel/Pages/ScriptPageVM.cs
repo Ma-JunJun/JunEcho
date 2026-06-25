@@ -70,6 +70,28 @@ partial class ScriptPageVM : ObservableObject
             SelectedChat = null;
     }
 
+    /// <summary>
+    /// Create a new Chat from dropped text, insert into DB, and add to the tree.
+    /// </summary>
+    public async Task<Chat> AddChatAsync(string content, Chat? parentChat)
+    {
+        var chat = new Chat
+        {
+            CId = Guid.NewGuid().ToString("N"),
+            CParent = parentChat?.CId ?? selectdItem.TagName ?? "",
+            CContent = content,
+        };
+
+        await _scriptService.InsertChatAsync(chat);
+
+        if (parentChat != null)
+            parentChat.Children.Add(chat);
+        else
+            RootChats.Add(chat);
+
+        return chat;
+    }
+
     public async Task<List<Chat>> BuildFullTreeAsync()
     {
         return await Task.Run(() =>
@@ -183,4 +205,5 @@ partial class ScriptPageVM : ObservableObject
         return null;
     }
 }
+
 

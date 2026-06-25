@@ -12,6 +12,6 @@ namespace JunEcho.Services
         IReadOnlyList<Chat> GetAllChats();
         Task UpdateChatParentAsync(string childId, string newParentId);
         Task DeleteChatAsync(string chatId);
+        Task InsertChatAsync(Chat chat);
     }
 }
-

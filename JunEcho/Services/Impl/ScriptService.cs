@@ -32,15 +32,19 @@ namespace JunEcho.Services.Impl
             return _sql.GetAllChats();
         }
 
-                public async Task DeleteChatAsync(string chatId)
+        public async Task UpdateChatParentAsync(string childId, string newParentId)
+        {
+            await Task.Run(() => _sql.UpdateChatParent(childId, newParentId));
+        }
+
+        public async Task DeleteChatAsync(string chatId)
         {
             await Task.Run(() => _sql.DeleteChat(chatId));
         }
 
-public async Task UpdateChatParentAsync(string childId, string newParentId)
+        public async Task InsertChatAsync(Chat chat)
         {
-            await Task.Run(() => _sql.UpdateChatParent(childId, newParentId));
+            await Task.Run(() => _sql.InsertChat(chat));
         }
     }
 }
-

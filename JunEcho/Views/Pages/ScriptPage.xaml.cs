@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Media;
 
 using SqlClient.Entity;
 
+using System;
 using System.Diagnostics;
 using System.Linq;
 
@@ -30,8 +31,6 @@ namespace JunEcho.Views.Pages
             InitializeComponent();
             this.DataContext = ViewModel;
 
-            // handledEventsToo=true catches Tapped even after TreeViewItem consumes it.
-            // All send logic is in Tapped — SelectionChanged only updates selection state.
             treeView.AddHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped), true);
         }
 
@@ -69,7 +68,6 @@ namespace JunEcho.Views.Pages
         {
             if (e.OriginalSource is not FrameworkElement fe) return;
 
-            // Find the Chat from the tapped element
             var chat = fe.DataContext as Chat;
             while (chat == null && fe != null)
             {
@@ -111,7 +109,7 @@ namespace JunEcho.Views.Pages
 
         private void treeView_DragOver(object sender, DragEventArgs e)
         {
-            if (e.DataView.Contains(StandardDataFormats.Text))
+            if (e.DataView.AvailableFormats.Contains(StandardDataFormats.Text))
             {
                 e.AcceptedOperation = DataPackageOperation.Copy;
                 return;
@@ -121,12 +119,27 @@ namespace JunEcho.Views.Pages
 
         private async void treeView_Drop(object sender, DragEventArgs e)
         {
-            Debug.WriteLine($"Drop handled: {e.OriginalSource}");
+            if (!e.DataView.AvailableFormats.Contains(StandardDataFormats.Text))
+                return;
+
+            var text = await e.DataView.GetTextAsync();
+            if (string.IsNullOrWhiteSpace(text))
+                return;
+
+            // Walk up the visual tree to find the TreeViewItem that was dropped on
+            var element = e.OriginalSource as DependencyObject;
+            Chat? targetParent = null;
+            while (element != null)
+            {
+                if (element is TreeViewItem tvi)
+                {
+                    targetParent = tvi.DataContext as Chat;
+                    break;
+                }
+                element = VisualTreeHelper.GetParent(element);
+            }
+
+            await ViewModel.AddChatAsync(text, targetParent);
         }
     }
 }
-
-
-
-
-
