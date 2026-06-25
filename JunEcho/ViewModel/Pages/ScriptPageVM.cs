@@ -2,7 +2,6 @@
 using CommunityToolkit.Mvvm.Input;
 using JunEcho.Model.Entities.Navigation.Impl;
 using JunEcho.Services;
-using JunEcho.Services.Impl;
 using JunEcho.Model.Entities.Navigation;
 using Microsoft.UI.Xaml.Controls;
 using System;
@@ -53,15 +52,37 @@ partial class ScriptPageVM : ObservableObject
     }
 
     [RelayCommand]
+    private async Task DeleteScript(NavigationItem script)
+    {
+        if (script?.TagName == null) return;
+        await _scriptService.DeleteScriptTitleAsync(script.TagName);
+
+        titles.Remove(script);
+
+        if (selectdItem == script)
+        {
+            RootChats.Clear();
+            if (titles.Count > 0)
+                SelectdItem = titles[0];
+        }
+    }
+
+    [RelayCommand]
     private async Task DeleteChat(Chat chat)
     {
         if (chat?.CId == null) return;
-        await _scriptService.DeleteChatAsync(chat.CId);
 
-        // Try root-level removal first
+        // Collect all descendant IDs (self + children recursively)
+        var idsToDelete = new List<string>();
+        CollectDescendantIds(chat, idsToDelete);
+
+        // Delete all from DB
+        foreach (var id in idsToDelete)
+            await _scriptService.DeleteChatAsync(id);
+
+        // Remove subtree from tree — children go with the parent
         if (!RootChats.Remove(chat))
         {
-            // Try nested — find parent and remove from its Children
             var parent = FindParentInTree(chat, RootChats);
             parent?.Children.Remove(chat);
         }
@@ -70,9 +91,14 @@ partial class ScriptPageVM : ObservableObject
             SelectedChat = null;
     }
 
-    /// <summary>
-    /// Create a new Chat from dropped text, insert into DB, and add to the tree.
-    /// </summary>
+    private static void CollectDescendantIds(Chat chat, List<string> ids)
+    {
+        if (chat.CId != null)
+            ids.Add(chat.CId);
+        foreach (var child in chat.Children)
+            CollectDescendantIds(child, ids);
+    }
+
     public async Task<Chat> AddChatAsync(string content, Chat? parentChat)
     {
         var chat = new Chat
@@ -205,6 +231,3 @@ partial class ScriptPageVM : ObservableObject
         return null;
     }
 }
-
-
-
