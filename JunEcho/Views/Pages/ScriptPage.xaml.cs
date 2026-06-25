@@ -100,7 +100,7 @@ namespace JunEcho.Views.Pages
 
             ViewModel.SelectedChat = chat;
 
-            var flyout = (CommandBarFlyout)Resources["ChatContextFlyout"];
+            var flyout = (MenuFlyout)Resources["ChatContextFlyout"];
             flyout.ShowAt(treeView, new FlyoutShowOptions { Position = e.GetPosition(treeView) });
         }
 
@@ -163,6 +163,7 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+
 
 
 
