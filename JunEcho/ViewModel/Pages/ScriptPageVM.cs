@@ -31,6 +31,8 @@ partial class ScriptPageVM : ObservableObject
 
     public ObservableCollection<Chat> RootChats { get; } = [];
 
+    public bool CanDeleteScript => titles.Count > 1;
+
     public ScriptPageVM(IScriptService scriptService, IDispatcherService dispatcher)
     {
         _scriptService = scriptService;
@@ -49,6 +51,8 @@ partial class ScriptPageVM : ObservableObject
 
         if (titles.Count > 0)
             SelectdItem = titles[0];
+
+        OnPropertyChanged(nameof(CanDeleteScript));
     }
 
     [RelayCommand]
@@ -58,6 +62,7 @@ partial class ScriptPageVM : ObservableObject
         await _scriptService.DeleteScriptTitleAsync(script.TagName);
 
         titles.Remove(script);
+        OnPropertyChanged(nameof(CanDeleteScript));
 
         if (selectdItem == script)
         {
@@ -72,15 +77,12 @@ partial class ScriptPageVM : ObservableObject
     {
         if (chat?.CId == null) return;
 
-        // Collect all descendant IDs (self + children recursively)
         var idsToDelete = new List<string>();
         CollectDescendantIds(chat, idsToDelete);
 
-        // Delete all from DB
         foreach (var id in idsToDelete)
             await _scriptService.DeleteChatAsync(id);
 
-        // Remove subtree from tree — children go with the parent
         if (!RootChats.Remove(chat))
         {
             var parent = FindParentInTree(chat, RootChats);
@@ -231,11 +233,3 @@ partial class ScriptPageVM : ObservableObject
         return null;
     }
 }
-
-
-
-
-
-
-
-
