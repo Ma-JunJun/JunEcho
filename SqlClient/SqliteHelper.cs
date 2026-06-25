@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Data.Common;
+using CommonModel.Common;
 using SqlClient.Entity;
 
 namespace SqlClient
@@ -26,21 +27,13 @@ namespace SqlClient
         public bool IsOpen { get; private set; }
 
         /// <summary>
-        /// 初始化 SqliteHelper。数据库路径固定为 %LocalAppData%/JunEcho/JunEcho.db。
-        /// 目录和文件不存在时会自动创建。
+        /// Initializes SqliteHelper. Database path resolved via AppDataPaths.
+        /// Directory and file are auto-created if missing.
         /// </summary>
         public SqliteHelper()
         {
-            string directoryPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "JunEcho");
-
-            if (!Directory.Exists(directoryPath))
-            {
-                Directory.CreateDirectory(directoryPath);
-            }
-
-            DatabasePath = Path.Combine(directoryPath, DbFileName);
+            AppDataPaths.EnsureDirectories();
+            DatabasePath = AppDataPaths.Database;
             _connectionString = $"Data Source={DatabasePath}";
 
             Initialize();
@@ -832,4 +825,5 @@ namespace SqlClient
         #endregion
     }
 }
+
 
