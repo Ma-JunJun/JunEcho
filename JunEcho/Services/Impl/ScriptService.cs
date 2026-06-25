@@ -19,7 +19,7 @@ namespace JunEcho.Services.Impl
 
         public IReadOnlyList<ScriptTitle> GetTitles()
         {
-            return _sql.GetAllScriptTitles();
+            return _sql.GetVisibleScriptTitles();
         }
 
         public IReadOnlyList<Chat> GetChatsByParent(string parentId)
@@ -80,6 +80,7 @@ namespace JunEcho.Services.Impl
         }
     }
 }
+
 
 
 
