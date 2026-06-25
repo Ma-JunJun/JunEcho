@@ -17,6 +17,7 @@ using System.Linq;
 using Win32Library.Window;
 
 using Windows.ApplicationModel.DataTransfer;
+using System.Threading.Tasks;
 
 namespace JunEcho.Views.Pages
 {
@@ -169,3 +170,4 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+
