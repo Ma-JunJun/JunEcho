@@ -15,14 +15,11 @@
             </ResourceDictionary.MergedDictionaries>
             <MenuFlyout x:Key="NavContextFlyout">
                 <MenuFlyoutItem Text="Edit"/>
-                <MenuFlyoutItem Text="Delete" IsEnabled="{Binding CanDeleteScript}"
-                                Command="{Binding DeleteScriptCommand}"
-                                CommandParameter="{Binding SelectdItem}"/>
                 <MenuFlyoutItem Text="Add"/>
             </MenuFlyout>
             <MenuFlyout x:Key="ChatContextFlyout">
                 <MenuFlyoutItem Text="Edit"/>
-                <MenuFlyoutItem Text="Delete" IsEnabled="{Binding CanDeleteScript}"
+                <MenuFlyoutItem Text="Delete"
                                 Command="{Binding DeleteChatCommand}"
                                 CommandParameter="{Binding SelectedChat}"/>
                 <MenuFlyoutItem Text="Add"/>
@@ -61,4 +58,3 @@
         </NavigationView>
     </Grid>
 </Page>
-
