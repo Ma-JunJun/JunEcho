@@ -31,6 +31,8 @@ partial class ScriptPageVM : ObservableObject
 
     public ObservableCollection<Chat> RootChats { get; } = [];
 
+    public bool CanDeleteScript => titles.Count > 1;
+
     public ScriptPageVM(IScriptService scriptService, IDispatcherService dispatcher)
     {
         _scriptService = scriptService;
@@ -49,6 +51,25 @@ partial class ScriptPageVM : ObservableObject
 
         if (titles.Count > 0)
             SelectdItem = titles[0];
+
+        OnPropertyChanged(nameof(CanDeleteScript));
+    }
+
+    [RelayCommand]
+    private async Task DeleteScript(NavigationItem script)
+    {
+        if (script?.TagName == null) return;
+        await _scriptService.DeleteScriptTitleAsync(script.TagName);
+
+        titles.Remove(script);
+        OnPropertyChanged(nameof(CanDeleteScript));
+
+        if (selectdItem == script)
+        {
+            RootChats.Clear();
+            if (titles.Count > 0)
+                SelectdItem = titles[0];
+        }
     }
 
     [RelayCommand]
