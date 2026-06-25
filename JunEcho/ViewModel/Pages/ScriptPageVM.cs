@@ -71,6 +71,9 @@ partial class ScriptPageVM : ObservableObject
     {
         if (script?.TagName == null) return;
         script.DisplayName = newName;
+        // Force UI refresh: NavigationItem has no INPC
+        var idx = titles.IndexOf(script);
+        if (idx >= 0) { titles.RemoveAt(idx); titles.Insert(idx, script); }
         await _scriptService.UpdateScriptTitleAsync(new ScriptTitle
         {
             PId = script.TagName,
@@ -120,6 +123,21 @@ partial class ScriptPageVM : ObservableObject
     {
         if (chat?.CId == null) return;
         chat.CContent = newContent;
+        // Force UI refresh: Chat has no INPC — replace in parent collection
+        if (RootChats.Contains(chat))
+        {
+            var ci = RootChats.IndexOf(chat);
+            if (ci >= 0) { RootChats.RemoveAt(ci); RootChats.Insert(ci, chat); }
+        }
+        else
+        {
+            var p = FindParentInTree(chat, RootChats);
+            if (p != null)
+            {
+                var ci = p.Children.IndexOf(chat);
+                if (ci >= 0) { p.Children.RemoveAt(ci); p.Children.Insert(ci, chat); }
+            }
+        }
         await _scriptService.UpdateChatContentAsync(chat.CId, newContent);
     }
 
@@ -219,3 +237,4 @@ partial class ScriptPageVM : ObservableObject
         dragged.CParent = newParent;
     }
 }
+
