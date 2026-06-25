@@ -31,96 +31,91 @@ namespace JunEcho.Views.Pages
         {
             InitializeComponent();
             this.DataContext = ViewModel;
-
             treeView.AddHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped), true);
         }
 
+        // ── Flyout Click handlers ──
+
+        private async void NavEditBtn_Click(object sender, RoutedEventArgs e)
+        {
+            if (ViewModel.SelectdItem == null) return;
+            var text = await ShowDialog("Edit Script", ViewModel.SelectdItem.DisplayName ?? "");
+            if (text != null)
+                await ViewModel.EditScriptAsync(ViewModel.SelectdItem, text);
+        }
+
+        private async void NavAddBtn_Click(object sender, RoutedEventArgs e)
+        {
+            var text = await ShowDialog("Add Script", "");
+            if (text != null)
+                await ViewModel.AddScriptAsync(text);
+        }
+
+        private async void ChatEditBtn_Click(object sender, RoutedEventArgs e)
+        {
+            if (ViewModel.SelectedChat == null) return;
+            var text = await ShowDialog("Edit Chat", ViewModel.SelectedChat.CContent ?? "");
+            if (text != null)
+                await ViewModel.EditChatAsync(ViewModel.SelectedChat, text);
+        }
+
+        private async void ChatAddBtn_Click(object sender, RoutedEventArgs e)
+        {
+            var text = await ShowDialog("Add Chat", "");
+            if (text != null)
+                await ViewModel.AddChatAsync(text);
+        }
+
+        private async Task<string?> ShowDialog(string title, string defaultText)
+        {
+            EditDialog.Title = title;
+            EditTextBox.Text = defaultText;
+            var result = await EditDialog.ShowAsync();
+            return result == ContentDialogResult.Primary ? EditTextBox.Text : null;
+        }
+
+        // ── TreeView ──
+
         private void treeView_SelectionChanged(TreeView sender, TreeViewSelectionChangedEventArgs args)
         {
-            if (args.AddedItems.FirstOrDefault() is not Chat chat)
-                return;
-
-            // Allow selection regardless of content length — random-leaf logic
-            // in treeView_Tapped handles the "send or drill-down" decision.
+            if (args.AddedItems.FirstOrDefault() is not Chat chat) return;
             ViewModel.SelectedChat = chat;
         }
 
         private void treeView_Tapped(object sender, TappedRoutedEventArgs e)
         {
-            if (e.OriginalSource is not FrameworkElement fe || fe.DataContext is not Chat chat)
-                return;
-
-            if (chat != ViewModel.SelectedChat)
-                return;
-
-            // If the tapped item has children, randomly walk to a leaf node.
-            // Only leaf nodes (no children) are sent directly.
+            if (e.OriginalSource is not FrameworkElement fe || fe.DataContext is not Chat chat) return;
+            if (chat != ViewModel.SelectedChat) return;
             var leaf = FindRandomLeaf(chat);
-            if (leaf == null)
-                return;
-
-            SendChatContent(leaf);
-        }
-
-        /// <summary>
-        /// Randomly walks the tree from <paramref name="chat"/> to a leaf node
-        /// (a node with no children). If the node itself is a leaf, returns it directly.
-        /// Repeatedly picks a random child until a leaf is reached.
-        /// </summary>
-        private static Chat? FindRandomLeaf(Chat chat)
-        {
-            if (chat.Children.Count == 0)
-                return chat;
-
-            // Shuffle and try each child; pick the first that leads to a leaf
-            var shuffled = chat.Children.OrderBy(_ => _rng.Next()).ToList();
-            foreach (var child in shuffled)
-            {
-                var leaf = FindRandomLeaf(child);
-                if (leaf != null)
-                    return leaf;
-            }
-
-            // All descendants have children — no leaf found
-            return null;
-        }
-
-        private void scriptNavigation_RightTapped(object sender, RightTappedRoutedEventArgs e)
-        {
-            if (e.OriginalSource is not FrameworkElement fe) return;
-
-            var script = fe.DataContext as JunEcho.Model.Entities.Navigation.Impl.NavigationItem;
-            while (script == null && fe != null)
-            {
-                var parent = VisualTreeHelper.GetParent(fe) as FrameworkElement;
-                script = parent?.DataContext as JunEcho.Model.Entities.Navigation.Impl.NavigationItem;
-                fe = parent;
-            }
-            if (script == null) return;
-
-            ViewModel.SelectdItem = script;
-
-            var flyout = (MenuFlyout)Resources["NavContextFlyout"];
-            flyout.ShowAt(scriptNavigation, new FlyoutShowOptions { Position = e.GetPosition(scriptNavigation) });
+            if (leaf != null) SendChatContent(leaf);
         }
 
         private void treeView_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             if (e.OriginalSource is not FrameworkElement fe) return;
-
             var chat = fe.DataContext as Chat;
             while (chat == null && fe != null)
             {
-                var parent = VisualTreeHelper.GetParent(fe) as FrameworkElement;
-                chat = parent?.DataContext as Chat;
-                fe = parent;
+                var p = VisualTreeHelper.GetParent(fe) as FrameworkElement;
+                chat = p?.DataContext as Chat; fe = p;
             }
             if (chat == null) return;
-
             ViewModel.SelectedChat = chat;
+            ((MenuFlyout)Resources["ChatContextFlyout"]).ShowAt(treeView, new FlyoutShowOptions { Position = e.GetPosition(treeView) });
+        }
 
-            var flyout = (MenuFlyout)Resources["ChatContextFlyout"];
-            flyout.ShowAt(treeView, new FlyoutShowOptions { Position = e.GetPosition(treeView) });
+        private void scriptNavigation_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        {
+            if (e.OriginalSource is not FrameworkElement fe) return;
+            var script = fe.DataContext as JunEcho.Model.Entities.Navigation.Impl.NavigationItem;
+            while (script == null && fe != null)
+            {
+                var p = VisualTreeHelper.GetParent(fe) as FrameworkElement;
+                script = p?.DataContext as JunEcho.Model.Entities.Navigation.Impl.NavigationItem; fe = p;
+            }
+            if (script == null) return;
+            ViewModel.SelectdItem = script;
+            ((MenuFlyout)Resources["NavContextFlyout"]).ShowAt(scriptNavigation, new FlyoutShowOptions { Position = e.GetPosition(scriptNavigation) });
         }
 
         private void SendChatContent(Chat chat)
@@ -128,63 +123,49 @@ namespace JunEcho.Views.Pages
             if (adsorption.AdsorptionState)
             {
                 var hwnd = windowAdsorption?.ActiveTarget?.CaretHwnd;
-                if (hwnd != null)
-                {
-                    WindowHelper.SendText((nint)hwnd, chat.CContent, true);
-                }
+                if (hwnd != null) WindowHelper.SendText((nint)hwnd, chat.CContent, true);
             }
         }
 
+        private static Chat? FindRandomLeaf(Chat chat)
+        {
+            if (chat.Children.Count == 0) return chat;
+            var shuffled = chat.Children.OrderBy(_ => _rng.Next()).ToList();
+            foreach (var child in shuffled)
+            {
+                var leaf = FindRandomLeaf(child);
+                if (leaf != null) return leaf;
+            }
+            return null;
+        }
+
+        // ── Drag / Drop ──
+
         private async void treeView_DragItemsCompleted(TreeView sender, TreeViewDragItemsCompletedEventArgs args)
         {
-            if (args.DropResult != DataPackageOperation.Move)
-                return;
-
+            if (args.DropResult != DataPackageOperation.Move) return;
             foreach (var item in args.Items)
-            {
-                if (item is Chat dragged)
-                    await ViewModel.OnNodeDroppedAsync(dragged);
-            }
+                if (item is Chat dragged) await ViewModel.OnNodeDroppedAsync(dragged);
         }
 
         private void treeView_DragOver(object sender, DragEventArgs e)
         {
-            if (e.DataView.AvailableFormats.Contains(StandardDataFormats.Text))
-            {
-                e.AcceptedOperation = DataPackageOperation.Copy;
-                return;
-            }
-            e.AcceptedOperation = DataPackageOperation.None;
+            e.AcceptedOperation = e.DataView.AvailableFormats.Contains(StandardDataFormats.Text)
+                ? DataPackageOperation.Copy : DataPackageOperation.None;
         }
 
         private async void treeView_Drop(object sender, DragEventArgs e)
         {
-            if (!e.DataView.AvailableFormats.Contains(StandardDataFormats.Text))
-                return;
-
-            var text = await e.DataView.GetTextAsync();
-            if (string.IsNullOrWhiteSpace(text))
-                return;
-
-            var element = e.OriginalSource as DependencyObject;
-            Chat? targetParent = null;
-            while (element != null)
+            if (!e.DataView.AvailableFormats.Contains(StandardDataFormats.Text)) return;
+            var text = e.DataView.GetTextAsync().GetResults();
+            if (string.IsNullOrWhiteSpace(text)) return;
+            var el = e.OriginalSource as DependencyObject; Chat? target = null;
+            while (el != null)
             {
-                if (element is TreeViewItem tvi)
-                {
-                    targetParent = tvi.DataContext as Chat;
-                    break;
-                }
-                element = VisualTreeHelper.GetParent(element);
+                if (el is TreeViewItem tvi) { target = tvi.DataContext as Chat; break; }
+                el = VisualTreeHelper.GetParent(el);
             }
-
-            await ViewModel.AddChatAsync(text, targetParent);
+            await ViewModel.AddChatAsync(text, target);
         }
     }
 }
-
-
-
-
-
-

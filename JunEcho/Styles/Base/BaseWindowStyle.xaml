@@ -16,6 +16,11 @@
         </NavigationViewItem>
     </DataTemplate>
 
+    <DataTemplate x:Key="NavigationItemContentDTNoIcon">
+        <NavigationViewItem Content="{Binding DisplayName}" Tag="{Binding TagName}">
+        </NavigationViewItem>
+    </DataTemplate>
+
     <DataTemplate x:Key="NavigationItemCustomDT">
         <NavigationViewItem Visibility="{Binding IsVisible, Converter={StaticResource VisibilityConverter}, Mode=OneWay}" IsEnabled="False">
             <NavigationViewItem.ContentTemplate>

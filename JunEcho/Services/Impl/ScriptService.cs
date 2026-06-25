@@ -47,15 +47,18 @@ namespace JunEcho.Services.Impl
             await Task.Run(() => _sql.InsertChat(chat));
         }
 
+        public async Task UpdateChatContentAsync(string chatId, string newContent)
+        {
+            await Task.Run(() => _sql.UpdateChat(new Chat { CId = chatId, CContent = newContent }));
+        }
+
         public async Task DeleteScriptTitleAsync(string scriptId)
         {
             await Task.Run(() =>
             {
-                // BFS: collect all descendant chat IDs across all levels
                 var allChatIds = new List<string>();
-                var queue = new System.Collections.Generic.Queue<string>();
+                var queue = new Queue<string>();
                 queue.Enqueue(scriptId);
-
                 while (queue.Count > 0)
                 {
                     var parentId = queue.Dequeue();
@@ -65,11 +68,8 @@ namespace JunEcho.Services.Impl
                         queue.Enqueue(child.CId);
                     }
                 }
-
-                // Delete all chats bottom-up
                 foreach (var id in allChatIds)
                     _sql.DeleteChat(id);
-
                 _sql.SoftDeleteScriptTitle(scriptId);
             });
         }
@@ -78,9 +78,15 @@ namespace JunEcho.Services.Impl
         {
             await Task.Run(() => _sql.SoftDeleteScriptTitle(scriptId));
         }
+
+        public async Task InsertScriptTitleAsync(ScriptTitle title)
+        {
+            await Task.Run(() => _sql.InsertScriptTitle(title));
+        }
+
+        public async Task UpdateScriptTitleAsync(ScriptTitle title)
+        {
+            await Task.Run(() => _sql.UpdateScriptTitle(title));
+        }
     }
 }
-
-
-
-

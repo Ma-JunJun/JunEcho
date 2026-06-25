@@ -14,24 +14,23 @@
                 <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <MenuFlyout x:Key="NavContextFlyout">
-                <MenuFlyoutItem Text="Edit"/>
-                <MenuFlyoutItem Text="Delete" IsEnabled="{Binding CanDeleteScript}"
+                <MenuFlyoutItem x:Name="NavEditBtn" Text="Edit" Click="NavEditBtn_Click"/>
+                <MenuFlyoutItem x:Name="NavAddBtn"  Text="Add"  Click="NavAddBtn_Click"/>
+                <MenuFlyoutItem Text="Delete"
                                 Command="{Binding DeleteScriptCommand}"
                                 CommandParameter="{Binding SelectdItem}"/>
-                <MenuFlyoutItem Text="Add"/>
             </MenuFlyout>
             <MenuFlyout x:Key="ChatContextFlyout">
-                <MenuFlyoutItem Text="Edit"/>
-                <MenuFlyoutItem Text="Delete" IsEnabled="{Binding CanDeleteScript}"
+                <MenuFlyoutItem x:Name="ChatEditBtn" Text="Edit" Click="ChatEditBtn_Click"/>
+                <MenuFlyoutItem x:Name="ChatAddBtn"  Text="Add"  Click="ChatAddBtn_Click"/>
+                <MenuFlyoutItem Text="Delete"
                                 Command="{Binding DeleteChatCommand}"
                                 CommandParameter="{Binding SelectedChat}"/>
-                <MenuFlyoutItem Text="Add"/>
             </MenuFlyout>
         </ResourceDictionary>
     </Page.Resources>
 
     <Grid Margin="0,30,0,0">
-
         <NavigationView x:Name="scriptNavigation"
                  PaneDisplayMode="Top"
                  IsBackButtonVisible="Collapsed"
@@ -60,5 +59,10 @@
             </NavigationView.Content>
         </NavigationView>
     </Grid>
-</Page>
 
+    <ContentDialog x:Name="EditDialog" Title="Edit"
+                   PrimaryButtonText="Submit" SecondaryButtonText="Cancel"
+                   DefaultButton="Primary">
+        <TextBox x:Name="EditTextBox" PlaceholderText="Enter text..." />
+    </ContentDialog>
+</Page>
