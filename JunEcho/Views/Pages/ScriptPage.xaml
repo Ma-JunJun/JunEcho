@@ -13,12 +13,12 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-            <CommandBarFlyout x:Key="ChatContextFlyout">
-                <AppBarButton Icon="Edit" Label="Edit"/>
-                <AppBarButton Icon="Delete" Label="Delete"
+            <MenuFlyout x:Key="ChatContextFlyout">
+                <MenuFlyoutItem Text="Edit"/>
+                <MenuFlyoutItem Text="Delete"
                               Command="{Binding DeleteChatCommand}"
                               CommandParameter="{Binding SelectedChat}"/>
-            </CommandBarFlyout>
+            </MenuFlyout>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -52,6 +52,7 @@
         </NavigationView>
     </Grid>
 </Page>
+
 
 
 
