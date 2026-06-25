@@ -46,5 +46,14 @@ namespace JunEcho.Services.Impl
         {
             await Task.Run(() => _sql.InsertChat(chat));
         }
+
+        public async Task DeleteScriptTitleAsync(string scriptId)
+        {
+            await Task.Run(() =>
+            {
+                _sql.DeleteChatsByParent(scriptId);
+                _sql.SoftDeleteScriptTitle(scriptId);
+            });
+        }
     }
 }

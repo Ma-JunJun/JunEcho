@@ -13,11 +13,17 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <MenuFlyout x:Key="NavContextFlyout">
+                <MenuFlyoutItem Text="Edit"/>
+                <MenuFlyoutItem Text="Delete"
+                                Command="{Binding DeleteScriptCommand}"
+                                CommandParameter="{Binding SelectdItem}"/>
+            </MenuFlyout>
             <MenuFlyout x:Key="ChatContextFlyout">
                 <MenuFlyoutItem Text="Edit"/>
                 <MenuFlyoutItem Text="Delete"
-                              Command="{Binding DeleteChatCommand}"
-                              CommandParameter="{Binding SelectedChat}"/>
+                                Command="{Binding DeleteChatCommand}"
+                                CommandParameter="{Binding SelectedChat}"/>
             </MenuFlyout>
         </ResourceDictionary>
     </Page.Resources>
@@ -31,7 +37,8 @@
                  IsSettingsVisible="False"
                  MenuItemTemplate="{StaticResource NavigationItemContentDT}"
                  MenuItemsSource="{x:Bind ViewModel.Titles,Mode=OneWay}"
-                 SelectedItem="{x:Bind ViewModel.SelectdItem,Mode=TwoWay}">
+                 SelectedItem="{x:Bind ViewModel.SelectdItem,Mode=TwoWay}"
+                 RightTapped="scriptNavigation_RightTapped">
 
             <NavigationView.Content>
                 <Grid>
@@ -52,7 +59,3 @@
         </NavigationView>
     </Grid>
 </Page>
-
-
-
-

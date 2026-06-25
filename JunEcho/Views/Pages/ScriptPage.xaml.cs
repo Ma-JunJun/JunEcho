@@ -85,6 +85,25 @@ namespace JunEcho.Views.Pages
             return null;
         }
 
+        private void scriptNavigation_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        {
+            if (e.OriginalSource is not FrameworkElement fe) return;
+
+            var script = fe.DataContext as JunEcho.Model.Entities.Navigation.Impl.NavigationItem;
+            while (script == null && fe != null)
+            {
+                var parent = VisualTreeHelper.GetParent(fe) as FrameworkElement;
+                script = parent?.DataContext as JunEcho.Model.Entities.Navigation.Impl.NavigationItem;
+                fe = parent;
+            }
+            if (script == null) return;
+
+            ViewModel.SelectdItem = script;
+
+            var flyout = (MenuFlyout)Resources["NavContextFlyout"];
+            flyout.ShowAt(scriptNavigation, new FlyoutShowOptions { Position = e.GetPosition(scriptNavigation) });
+        }
+
         private void treeView_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             if (e.OriginalSource is not FrameworkElement fe) return;
@@ -163,6 +182,7 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+
 
 
 
