@@ -114,11 +114,11 @@ namespace JunEcho.Views.Pages
         private void scriptNavigation_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             if (e.OriginalSource is not FrameworkElement fe) return;
-            var script = fe.DataContext as JunEcho.Model.Entities.Navigation.Impl.NavigationItem;
+            var script = fe.DataContext as CommonModel.Entities.Navigation.Impl.NavigationItem;
             while (script == null && fe != null)
             {
                 var p = VisualTreeHelper.GetParent(fe) as FrameworkElement;
-                script = p?.DataContext as JunEcho.Model.Entities.Navigation.Impl.NavigationItem; fe = p;
+                script = p?.DataContext as CommonModel.Entities.Navigation.Impl.NavigationItem; fe = p;
             }
             if (script == null) return;
             ViewModel.SelectdItem = script;
@@ -176,5 +176,9 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+
+
+
+
 
 

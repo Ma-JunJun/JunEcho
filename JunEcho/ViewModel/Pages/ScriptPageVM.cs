@@ -1,8 +1,8 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using JunEcho.Model.Entities.Navigation.Impl;
+using CommonModel.Entities.Navigation.Impl;
 using JunEcho.Services;
-using JunEcho.Model.Entities.Navigation;
+using CommonModel.Entities.Navigation;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
@@ -242,5 +242,6 @@ partial class ScriptPageVM : ObservableObject
         dragged.CParent = newParent;
     }
 }
+
 
 

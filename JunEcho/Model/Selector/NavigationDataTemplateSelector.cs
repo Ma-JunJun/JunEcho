@@ -1,6 +1,6 @@
 ﻿using CommonModel.Common.Enums;
-using JunEcho.Model.Entities.Navigation;
-using JunEcho.Model.Entities.Navigation.Impl;
+using CommonModel.Entities.Navigation;
+using CommonModel.Entities.Navigation.Impl;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -28,3 +28,4 @@ namespace JunEcho.Model.Selector
         }
     }
 }
+

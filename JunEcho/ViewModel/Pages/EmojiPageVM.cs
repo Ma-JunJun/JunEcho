@@ -1,6 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 
-using JunEcho.Model.Entities;
+using CommonModel.Entities;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
@@ -68,4 +68,5 @@ namespace JunEcho.ViewModel.Pages
         }
     }
 }
+
 

@@ -1,6 +1,6 @@
 ﻿using CommonModel.Common.Enums;
 
-namespace JunEcho.Model.Entities.Navigation
+namespace CommonModel.Entities.Navigation
 {
     /// <summary>
     /// Base class for navigation menu items.
@@ -15,3 +15,4 @@ namespace JunEcho.Model.Entities.Navigation
         public bool IsVisible { get; set; } = true;
     }
 }
+

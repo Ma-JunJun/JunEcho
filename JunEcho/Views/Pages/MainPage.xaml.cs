@@ -4,8 +4,8 @@ using CommonModel.Common.Tokens;
 
 using CommunityToolkit.Mvvm.Messaging;
 
-using JunEcho.Model.Entities.Navigation;
-using JunEcho.Model.Entities.Navigation.Impl;
+using CommonModel.Entities.Navigation;
+using CommonModel.Entities.Navigation.Impl;
 using JunEcho.Services;
 using JunEcho.ViewModel.Pages;
 
@@ -81,3 +81,4 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+

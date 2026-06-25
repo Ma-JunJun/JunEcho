@@ -1,4 +1,4 @@
-﻿using JunEcho.Model.Entities.Navigation;
+﻿using CommonModel.Entities.Navigation;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -49,3 +49,4 @@ namespace JunEcho.Converters
             => throw new NotImplementedException();
     }
 }
+

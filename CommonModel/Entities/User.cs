@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace JunEcho.Model.Entities
+namespace CommonModel.Entities
 {
     public class User
     {
@@ -9,3 +9,4 @@ namespace JunEcho.Model.Entities
         public Uri? UserAvatar { get; set; }
     }
 }
+

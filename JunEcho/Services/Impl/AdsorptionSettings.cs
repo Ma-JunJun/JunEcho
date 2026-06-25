@@ -14,3 +14,5 @@ namespace JunEcho.Services.Impl
         private bool _adsorptionState;
     }
 }
+
+

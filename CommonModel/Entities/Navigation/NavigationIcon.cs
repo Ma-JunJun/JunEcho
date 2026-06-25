@@ -1,4 +1,4 @@
-﻿namespace JunEcho.Model.Entities.Navigation
+﻿namespace CommonModel.Entities.Navigation
 {
     /// <summary>
     /// Model-layer icon identifier for navigation items.
@@ -16,3 +16,4 @@
         Add
     }
 }
+

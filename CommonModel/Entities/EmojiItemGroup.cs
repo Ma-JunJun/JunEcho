@@ -1,6 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 
-namespace JunEcho.Model.Entities
+namespace CommonModel.Entities
 {
     /// <summary>
     /// A single emoji item inside a group.
@@ -22,3 +22,4 @@ namespace JunEcho.Model.Entities
         public ObservableCollection<EmojiItem> Children { get; set; } = [];
     }
 }
+

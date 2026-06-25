@@ -1,7 +1,6 @@
 ﻿using CommonModel.Common.Enums;
-using JunEcho.Model.Entities.Navigation;
 
-namespace JunEcho.Model.Entities.Navigation.Impl
+namespace CommonModel.Entities.Navigation.Impl
 {
     public class NavigationItem : BaseNavigationItem
     {
@@ -9,3 +8,5 @@ namespace JunEcho.Model.Entities.Navigation.Impl
         // Add NavigationItem-specific members here when needed.
     }
 }
+
+

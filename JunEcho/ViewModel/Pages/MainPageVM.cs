@@ -1,8 +1,8 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 
 using CommonModel.Common.Enums;
-using JunEcho.Model.Entities.Navigation.Impl;
-using JunEcho.Model.Entities.Navigation;
+using CommonModel.Entities.Navigation.Impl;
+using CommonModel.Entities.Navigation;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -68,3 +68,4 @@ namespace JunEcho.ViewModel.Pages
         }
     }
 }
+
