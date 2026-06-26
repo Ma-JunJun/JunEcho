@@ -130,22 +130,35 @@ namespace JunEcho.Views.Pages
 
         private void treeView_DragOver(object sender, DragEventArgs e)
         {
-            e.AcceptedOperation = e.DataView.AvailableFormats.Contains(StandardDataFormats.Text)
-                ? DataPackageOperation.Copy : DataPackageOperation.None;
+            if (e.DataView.AvailableFormats.Contains(StandardDataFormats.Text))
+            {
+                e.AcceptedOperation = DataPackageOperation.Copy;
+                e.DragUIOverride.Caption = "Drop to add";
+                e.DragUIOverride.IsCaptionVisible = true;
+                e.DragUIOverride.IsContentVisible = false;
+            }
+            else
+            {
+                e.AcceptedOperation = DataPackageOperation.None;
+            }
         }
 
         private async void treeView_Drop(object sender, DragEventArgs e)
         {
+            _ = sender;
+            e.Handled = true;
             if (!e.DataView.AvailableFormats.Contains(StandardDataFormats.Text)) return;
-            var text = e.DataView.GetTextAsync().GetResults();
-            if (string.IsNullOrWhiteSpace(text)) return;
-            var el = e.OriginalSource as DependencyObject; Chat? target = null;
-            while (el != null)
+            var deferral = e.GetDeferral();
+            try
             {
-                if (el is TreeViewItem tvi) { target = tvi.DataContext as Chat; break; }
-                el = VisualTreeHelper.GetParent(el);
+                var text = await e.DataView.GetTextAsync();
+                if (string.IsNullOrWhiteSpace(text)) return;
+                await ViewModel.AddChatAsync(text, null);
             }
-            await ViewModel.AddChatAsync(text, target);
+            finally
+            {
+                deferral.Complete();
+            }
         }
     }
 }

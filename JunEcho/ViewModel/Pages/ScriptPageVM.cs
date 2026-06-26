@@ -76,16 +76,15 @@ partial class ScriptPageVM : ObservableObject
         {
             RootChats.Clear();
             if (titles.Count > 0) SelectdItem = titles[0];
-        OnPropertyChanged(nameof(CanDeleteScript));
         }
     }
 
     /// <summary>Called from code-behind after dialog returns text.</summary>
-        public async Task EditScriptAsync(NavigationItem script, string newName)
-        {
-            if (script?.TagName == null) return;
-            script.DisplayName = newName;
-            await _scriptService.UpdateScriptTitleAsync(new ScriptTitle
+    public async Task EditScriptAsync(NavigationItem script, string newName)
+    {
+        if (script?.TagName == null) return;
+        script.DisplayName = newName;
+        await _scriptService.UpdateScriptTitleAsync(new ScriptTitle
         {
             PId = script.TagName,
             PDisplayName = newName,
@@ -131,12 +130,12 @@ partial class ScriptPageVM : ObservableObject
         if (SelectedChat == chat) SelectedChat = null;
     }
 
-        public async Task EditChatAsync(Chat chat, string newContent)
-        {
-            if (chat?.CId == null) return;
-            chat.CContent = newContent;
-            await _scriptService.UpdateChatContentAsync(chat.CId, newContent);
-        }
+    public async Task EditChatAsync(Chat chat, string newContent)
+    {
+        if (chat?.CId == null) return;
+        chat.CContent = newContent;
+        await _scriptService.UpdateChatContentAsync(chat.CId, newContent);
+    }
 
     public async Task<Chat> AddChatAsync(string content, Chat? parentChat = null)
     {

@@ -42,7 +42,11 @@
                  RightTapped="scriptNavigation_RightTapped">
 
             <NavigationView.Content>
-                <Grid x:Name="treeViewHost" RightTapped="treeViewHost_RightTapped">
+                <Grid x:Name="treeViewHost"
+                      AllowDrop="True"
+                      DragOver="treeView_DragOver"
+                      Drop="treeView_Drop"
+                      RightTapped="treeViewHost_RightTapped">
                     <TreeView
                         x:Name="treeView"
                         CanDragItems="True"
