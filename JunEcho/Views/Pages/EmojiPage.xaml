@@ -17,12 +17,13 @@
     </Page.Resources>
 
     <Grid Margin="0,30,0,0">
-        <SemanticZoom>
+        <SemanticZoom >
             <SemanticZoom.ZoomedInView>
                 <GridView
                     ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
                     ItemTemplate="{StaticResource ZoomedInTemplate}"
-                    ScrollViewer.IsHorizontalScrollChainingEnabled="False"
+                    CanDragItems="True"
+                    CanDrag="True"
                     SelectionMode="None">
                     <GridView.GroupStyle>
                         <GroupStyle HeaderTemplate="{StaticResource ZoomedInGroupHeaderTemplate}"/>

@@ -21,8 +21,7 @@
             <TextBlock Text="{Binding Title}"
             FontSize="16" FontWeight="SemiBold"
             HorizontalAlignment="Center"
-            TextAlignment="Center"
-                                    />
+            TextAlignment="Center"/>
         </StackPanel>
     </DataTemplate>
 
