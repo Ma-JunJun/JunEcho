@@ -23,7 +23,7 @@
             <MenuFlyout x:Key="ChatContextFlyout">
                 <MenuFlyoutItem x:Name="ChatEditBtn" Text="Edit" Click="ChatEditBtn_Click"/>
                 <MenuFlyoutItem x:Name="ChatAddBtn"  Text="Add"  Click="ChatAddBtn_Click"/>
-                <MenuFlyoutItem Text="Delete" IsEnabled="{Binding CanDeleteScript}"
+                <MenuFlyoutItem Text="Delete"
                                 Command="{Binding DeleteChatCommand}"
                                 CommandParameter="{Binding SelectedChat}"/>
             </MenuFlyout>

@@ -25,16 +25,6 @@ namespace JunEcho.Services.Impl
             ["translate"] = typeof(TranslatePage),
         };
 
-        private static readonly Dictionary<PageTag, string> _pageTagToTag = new()
-        {
-            [PageTag.CUSTOM]    = "custom",
-            [PageTag.EMOJI]     = "emoji",
-            [PageTag.FILE]      = "file",
-            [PageTag.VIDEO]     = "video",
-            [PageTag.PHOTO]     = "photo",
-            [PageTag.TRANSLATE] = "translate",
-        };
-
         public void NavigateTo(Frame frame, string tagName)
         {
             var type = GetPageType(tagName) ?? typeof(ScriptPage);
@@ -43,8 +33,7 @@ namespace JunEcho.Services.Impl
 
         public void NavigateTo(Frame frame, PageTag pageTag)
         {
-            _pageTagToTag.TryGetValue(pageTag, out var tagName);
-            NavigateTo(frame, tagName ?? "custom");
+            NavigateTo(frame, pageTag.ToString().ToLowerInvariant());
         }
 
         public Type? GetPageType(string tagName)

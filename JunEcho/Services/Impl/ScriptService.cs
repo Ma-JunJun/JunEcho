@@ -4,6 +4,7 @@ using SqlClient;
 using SqlClient.Entity;
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace JunEcho.Services.Impl
@@ -34,59 +35,48 @@ namespace JunEcho.Services.Impl
 
         public async Task UpdateChatParentAsync(string childId, string newParentId)
         {
-            await Task.Run(() => _sql.UpdateChatParent(childId, newParentId));
+            await _sql.UpdateChatParentAsync(childId, newParentId);
         }
 
         public async Task DeleteChatAsync(string chatId)
         {
-            await Task.Run(() => _sql.DeleteChat(chatId));
+            await _sql.DeleteChatAsync(chatId);
+        }
+
+        public async Task DeleteChatsAsync(IEnumerable<string> chatIds)
+        {
+            await _sql.DeleteChatsByIdsAsync(chatIds);
         }
 
         public async Task InsertChatAsync(Chat chat)
         {
-            await Task.Run(() => _sql.InsertChat(chat));
+            await _sql.InsertChatAsync(chat);
         }
 
         public async Task UpdateChatContentAsync(string chatId, string newContent)
         {
-            await Task.Run(() => _sql.UpdateChat(new Chat { CId = chatId, CContent = newContent }));
+            await _sql.UpdateChatContentAsync(chatId, newContent);
         }
 
         public async Task DeleteScriptTitleAsync(string scriptId)
         {
-            await Task.Run(() =>
-            {
-                var allChatIds = new List<string>();
-                var queue = new Queue<string>();
-                queue.Enqueue(scriptId);
-                while (queue.Count > 0)
-                {
-                    var parentId = queue.Dequeue();
-                    foreach (var child in _sql.GetChatsByParent(parentId))
-                    {
-                        allChatIds.Add(child.CId);
-                        queue.Enqueue(child.CId);
-                    }
-                }
-                foreach (var id in allChatIds)
-                    _sql.DeleteChat(id);
-                _sql.SoftDeleteScriptTitle(scriptId);
-            });
+            // BFS traversal moved to VM; this convenience method delegates to primitives.
+            await _sql.SoftDeleteScriptTitleAsync(scriptId);
         }
 
         public async Task SoftDeleteScriptTitleAsync(string scriptId)
         {
-            await Task.Run(() => _sql.SoftDeleteScriptTitle(scriptId));
+            await _sql.SoftDeleteScriptTitleAsync(scriptId);
         }
 
         public async Task InsertScriptTitleAsync(ScriptTitle title)
         {
-            await Task.Run(() => _sql.InsertScriptTitle(title));
+            await _sql.InsertScriptTitleAsync(title);
         }
 
         public async Task UpdateScriptTitleAsync(ScriptTitle title)
         {
-            await Task.Run(() => _sql.UpdateScriptTitle(title));
+            await _sql.UpdateScriptTitleAsync(title);
         }
     }
 }

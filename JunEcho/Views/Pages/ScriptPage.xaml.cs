@@ -14,7 +14,6 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 
-using Win32Library.Window;
 
 using Windows.ApplicationModel.DataTransfer;
 using System.Threading.Tasks;
@@ -23,10 +22,7 @@ namespace JunEcho.Views.Pages
 {
     public sealed partial class ScriptPage : Page
     {
-        private static readonly Random _rng = new();
         private readonly ScriptPageVM ViewModel = App.Current.Services.GetService<ScriptPageVM>();
-        private readonly IAdsorptionSettings adsorption = App.Current.Services.GetService<IAdsorptionSettings>();
-        private readonly IWindowAdsorptionService windowAdsorption = App.Current.Services.GetService<IWindowAdsorptionService>();
 
         public ScriptPage()
         {
@@ -86,9 +82,7 @@ namespace JunEcho.Views.Pages
         private void treeView_Tapped(object sender, TappedRoutedEventArgs e)
         {
             if (e.OriginalSource is not FrameworkElement fe || fe.DataContext is not Chat chat) return;
-            if (chat != ViewModel.SelectedChat) return;
-            var leaf = FindRandomLeaf(chat);
-            if (leaf != null) SendChatContent(leaf);
+            ViewModel.OnChatTapped(chat);
         }
 
         private void treeViewHost_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -123,27 +117,6 @@ namespace JunEcho.Views.Pages
             if (script == null) return;
             ViewModel.SelectdItem = script;
             ((MenuFlyout)Resources["NavContextFlyout"]).ShowAt(scriptNavigation, new FlyoutShowOptions { Position = e.GetPosition(scriptNavigation) });
-        }
-
-        private void SendChatContent(Chat chat)
-        {
-            if (adsorption.AdsorptionState)
-            {
-                var hwnd = windowAdsorption?.ActiveTarget?.CaretHwnd;
-                if (hwnd != null) WindowHelper.SendText((nint)hwnd, chat.CContent, true);
-            }
-        }
-
-        private static Chat? FindRandomLeaf(Chat chat)
-        {
-            if (chat.Children.Count == 0) return chat;
-            var shuffled = chat.Children.OrderBy(_ => _rng.Next()).ToList();
-            foreach (var child in shuffled)
-            {
-                var leaf = FindRandomLeaf(child);
-                if (leaf != null) return leaf;
-            }
-            return null;
         }
 
         // ── Drag / Drop ──

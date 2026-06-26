@@ -10,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using SqlClient.Entity;
+using Win32Library.Window;
 
 using CommonModel.Common.Enums;
 
@@ -33,10 +34,16 @@ partial class ScriptPageVM : ObservableObject
 
     public bool CanDeleteScript => titles.Count > 1;
 
-    public ScriptPageVM(IScriptService scriptService, IDispatcherService dispatcher)
+    private readonly IAdsorptionSettings _adsorption;
+    private readonly IWindowAdsorptionService _windowAdsorption;
+    private static readonly Random _rng = new();
+
+    public ScriptPageVM(IScriptService scriptService, IDispatcherService dispatcher, IAdsorptionSettings adsorption, IWindowAdsorptionService windowAdsorption)
     {
         _scriptService = scriptService;
         _dispatcher = dispatcher;
+        _adsorption = adsorption;
+        _windowAdsorption = windowAdsorption;
 
         foreach (var item in _scriptService.GetTitles())
         {
@@ -60,7 +67,9 @@ partial class ScriptPageVM : ObservableObject
     private async Task DeleteScript(NavigationItem script)
     {
         if (script?.TagName == null) return;
-        await _scriptService.DeleteScriptTitleAsync(script.TagName);
+        var ids = CollectChatIdsUnderScript(script.TagName);
+        await _scriptService.DeleteChatsAsync(ids);
+        await _scriptService.SoftDeleteScriptTitleAsync(script.TagName);
         titles.Remove(script);
         OnPropertyChanged(nameof(CanDeleteScript));
         if (selectdItem == script)
@@ -72,14 +81,11 @@ partial class ScriptPageVM : ObservableObject
     }
 
     /// <summary>Called from code-behind after dialog returns text.</summary>
-    public async Task EditScriptAsync(NavigationItem script, string newName)
-    {
-        if (script?.TagName == null) return;
-        script.DisplayName = newName;
-        // Force UI refresh: NavigationItem has no INPC
-        var idx = titles.IndexOf(script);
-        if (idx >= 0) { titles.RemoveAt(idx); titles.Insert(idx, script); }
-        await _scriptService.UpdateScriptTitleAsync(new ScriptTitle
+        public async Task EditScriptAsync(NavigationItem script, string newName)
+        {
+            if (script?.TagName == null) return;
+            script.DisplayName = newName;
+            await _scriptService.UpdateScriptTitleAsync(new ScriptTitle
         {
             PId = script.TagName,
             PDisplayName = newName,
@@ -115,36 +121,22 @@ partial class ScriptPageVM : ObservableObject
         if (chat?.CId == null) return;
         var ids = new List<string>();
         CollectDescendantIds(chat, ids);
-        foreach (var id in ids) await _scriptService.DeleteChatAsync(id);
+        await _scriptService.DeleteChatsAsync(ids);
         if (!RootChats.Remove(chat))
         {
             var p = FindParentInTree(chat, RootChats);
             p?.Children.Remove(chat);
+            p?.NotifyChildrenChanged();
         }
         if (SelectedChat == chat) SelectedChat = null;
     }
 
-    public async Task EditChatAsync(Chat chat, string newContent)
-    {
-        if (chat?.CId == null) return;
-        chat.CContent = newContent;
-        // Force UI refresh: Chat has no INPC — replace in parent collection
-        if (RootChats.Contains(chat))
+        public async Task EditChatAsync(Chat chat, string newContent)
         {
-            var ci = RootChats.IndexOf(chat);
-            if (ci >= 0) { RootChats.RemoveAt(ci); RootChats.Insert(ci, chat); }
+            if (chat?.CId == null) return;
+            chat.CContent = newContent;
+            await _scriptService.UpdateChatContentAsync(chat.CId, newContent);
         }
-        else
-        {
-            var p = FindParentInTree(chat, RootChats);
-            if (p != null)
-            {
-                var ci = p.Children.IndexOf(chat);
-                if (ci >= 0) { p.Children.RemoveAt(ci); p.Children.Insert(ci, chat); }
-            }
-        }
-        await _scriptService.UpdateChatContentAsync(chat.CId, newContent);
-    }
 
     public async Task<Chat> AddChatAsync(string content, Chat? parentChat = null)
     {
@@ -157,6 +149,7 @@ partial class ScriptPageVM : ObservableObject
         await _scriptService.InsertChatAsync(chat);
         if (parentChat != null) parentChat.Children.Add(chat);
         else RootChats.Add(chat);
+        parentChat?.NotifyChildrenChanged();
         return chat;
     }
 
@@ -193,16 +186,6 @@ partial class ScriptPageVM : ObservableObject
         });
     }
 
-    public List<Chat> GetRootChats() =>
-        [.. _scriptService.GetChatsByParent(selectdItem?.TagName)];
-
-    public void FillChildrenSync(Chat chat)
-    {
-        var kids = _scriptService.GetChatsByParent(chat.CId);
-        if (kids == null) return;
-        foreach (var k in kids) { FillChildrenSync(k); chat.Children.Add(k); }
-    }
-
     private void FillFromCache(Chat chat, Dictionary<string, List<Chat>> byParent)
     {
         if (byParent.TryGetValue(chat.CId, out var kids))
@@ -212,25 +195,59 @@ partial class ScriptPageVM : ObservableObject
     partial void OnSelectdItemChanged(NavigationItem value)
     {
         if (value == null) return;
-        RootChats.Clear();
-        var roots = GetRootChats();
-        if (roots.Count == 0) return;
-        foreach (var r in roots) RootChats.Add(r);
-        FillChildrenSync(roots[0]);
-        if (roots.Count > 1) _ = LoadRest(roots);
+        _ = LoadTreeAsync(value);
     }
 
-    private async Task LoadRest(List<Chat> roots)
+    private async Task LoadTreeAsync(NavigationItem value)
     {
         var full = await BuildFullTreeAsync();
         _dispatcher.TryEnqueue(() =>
         {
-            for (int i = 1; i < full.Count && i < roots.Count; i++)
-            {
-                roots[i].Children.Clear();
-                foreach (var c in full[i].Children) roots[i].Children.Add(c);
-            }
+            if (selectdItem != value) return;
+            RootChats.Clear();
+            foreach (var r in full) RootChats.Add(r);
         });
+    }
+
+    private List<string> CollectChatIdsUnderScript(string scriptId)
+    {
+        var ids = new List<string>();
+        var queue = new Queue<string>();
+        queue.Enqueue(scriptId);
+        while (queue.Count > 0)
+        {
+            var parentId = queue.Dequeue();
+            foreach (var child in _scriptService.GetChatsByParent(parentId))
+            {
+                ids.Add(child.CId);
+                queue.Enqueue(child.CId);
+            }
+        }
+        return ids;
+    }
+
+    private static Chat? FindRandomLeaf(Chat chat)
+    {
+        if (chat.Children.Count == 0) return chat;
+        var shuffled = chat.Children.OrderBy(_ => _rng.Next()).ToList();
+        foreach (var child in shuffled)
+        {
+            var leaf = FindRandomLeaf(child);
+            if (leaf != null) return leaf;
+        }
+        return null;
+    }
+
+    public void OnChatTapped(Chat chat)
+    {
+        if (chat != selectedChat) return;
+        var leaf = FindRandomLeaf(chat);
+        if (leaf == null) return;
+        if (_adsorption.AdsorptionState)
+        {
+            var hwnd = _windowAdsorption?.ActiveTarget?.CaretHwnd;
+            if (hwnd != null) WindowHelper.SendText((nint)hwnd, leaf.CContent, true);
+        }
     }
 
     public async Task OnNodeDroppedAsync(Chat dragged)

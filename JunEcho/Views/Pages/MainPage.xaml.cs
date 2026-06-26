@@ -4,7 +4,6 @@ using CommonModel.Common.Tokens;
 
 using CommunityToolkit.Mvvm.Messaging;
 
-using CommonModel.Entities.Navigation;
 using CommonModel.Entities.Navigation.Impl;
 using JunEcho.Services;
 using JunEcho.ViewModel.Pages;
@@ -12,12 +11,6 @@ using JunEcho.ViewModel.Pages;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-
-using System;
-using System.Diagnostics;
-using System.Linq;
-
-using WinUIEx.Messaging;
 
 namespace JunEcho.Views.Pages
 {
@@ -41,9 +34,6 @@ namespace JunEcho.Views.Pages
 
         private void MainPage_Loaded(object sender, RoutedEventArgs e)
         {
-            WeakReferenceMessenger.Default.Send(
-                new NavigationMessage<object>(PageTag.CUSTOM), Token.NAVIGATION);
-
             if (ViewModel.NavigationContentList.Count > 0)
                 mainNavigation.SelectedItem = ViewModel.NavigationContentList[0];
         }
@@ -81,4 +71,5 @@ namespace JunEcho.Views.Pages
         }
     }
 }
+
 

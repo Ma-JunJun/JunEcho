@@ -17,8 +17,7 @@
     <None Remove="Styles\Base\BaseWindowStyle.xaml" />
     <None Remove="Styles\Pages\EmojiPageStyle.xaml" />
     <None Remove="Styles\Pages\ScriptPageStyle.xaml" />
-    <None Remove="Styles\Theme.xaml" />
-    <None Remove="Views\Pages\EmojiPage.xaml" />
+        <None Remove="Views\Pages\EmojiPage.xaml" />
     <None Remove="Views\Pages\FilePage.xaml" />
     <None Remove="Views\Pages\PhotoPage.xaml" />
     <None Remove="Views\Pages\ScriptPage.xaml" />
@@ -97,17 +96,7 @@
     </Page>
   </ItemGroup>
 
-  <ItemGroup>
-    <Page Update="Styles\Pages\MainPageStyle.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-  </ItemGroup>
 
-  <ItemGroup>
-    <Page Update="Styles\Themes\Theme.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-  </ItemGroup>
 
   <ItemGroup>
     <Page Update="Views\Pages\MainPage.xaml">

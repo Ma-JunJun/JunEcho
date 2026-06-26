@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Data.Common;
+using System.Threading;
 using CommonModel.Common;
 using SqlClient.Entity;
 
@@ -14,6 +15,7 @@ namespace SqlClient
         private const string DbFileName = "JunEcho.db";
         private readonly string _connectionString;
         private readonly object _lock = new();
+        private readonly SemaphoreSlim _asyncLock = new(1, 1);
         private bool _disposed;
 
         /// <summary>
@@ -142,6 +144,26 @@ namespace SqlClient
                     cmd.Parameters.AddRange(parameters);
                 }
                 return cmd.ExecuteNonQuery();
+            }
+        }
+
+        private async Task<int> ExecuteNonQueryWithLockAsync(string sql, params SqliteParameter[] parameters)
+        {
+            await _asyncLock.WaitAsync();
+            try
+            {
+                using var connection = GetConnection();
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = sql;
+                if (parameters is { Length: > 0 })
+                {
+                    cmd.Parameters.AddRange(parameters);
+                }
+                return await cmd.ExecuteNonQueryAsync();
+            }
+            finally
+            {
+                _asyncLock.Release();
             }
         }
 
@@ -707,6 +729,37 @@ namespace SqlClient
             });
         }
 
+        public async Task<int> InsertScriptTitleAsync(ScriptTitle entity)
+        {
+            return await ExecuteNonQueryWithLockAsync(
+                "INSERT INTO ScriptTitle (p_id, p_type, p_displayname, P_iconPath, p_show, p_del) VALUES (@id, @type, @name, @icon, @show, @del);",
+                new SqliteParameter("@id", entity.PId),
+                new SqliteParameter("@type", entity.PType),
+                new SqliteParameter("@name", entity.PDisplayName),
+                new SqliteParameter("@icon", entity.PIconPath),
+                new SqliteParameter("@show", entity.PShow),
+                new SqliteParameter("@del", (object?)entity.PDel ?? DBNull.Value));
+        }
+
+        public async Task<int> UpdateScriptTitleAsync(ScriptTitle entity)
+        {
+            return await ExecuteNonQueryWithLockAsync(
+                "UPDATE ScriptTitle SET p_type = @type, p_displayname = @name, P_iconPath = @icon, p_show = @show, p_del = @del WHERE p_id = @id;",
+                new SqliteParameter("@type", entity.PType),
+                new SqliteParameter("@name", entity.PDisplayName),
+                new SqliteParameter("@icon", entity.PIconPath),
+                new SqliteParameter("@show", entity.PShow),
+                new SqliteParameter("@del", (object?)entity.PDel ?? DBNull.Value),
+                new SqliteParameter("@id", entity.PId));
+        }
+
+        public async Task<int> SoftDeleteScriptTitleAsync(string id)
+        {
+            return await ExecuteNonQueryWithLockAsync(
+                "UPDATE ScriptTitle SET p_del = 1 WHERE p_id = @id;",
+                new SqliteParameter("@id", id));
+        }
+
         // ==================== Chat ====================
 
         /// <summary>DataReader → Chat 映射。</summary>
@@ -795,6 +848,62 @@ namespace SqlClient
                 new SqliteParameter("@id", childId));
         }
 
+        public async Task<int> InsertChatAsync(Chat entity)
+        {
+            return await ExecuteNonQueryWithLockAsync(
+                "INSERT INTO Chat (c_parent, c_id, c_content) VALUES (@parent, @id, @content);",
+                new SqliteParameter("@parent", entity.CParent),
+                new SqliteParameter("@id", entity.CId),
+                new SqliteParameter("@content", entity.CContent));
+        }
+
+        public async Task<int> UpdateChatContentAsync(string chatId, string newContent)
+        {
+            return await ExecuteNonQueryWithLockAsync(
+                "UPDATE Chat SET c_content = @content WHERE c_id = @id;",
+                new SqliteParameter("@content", newContent),
+                new SqliteParameter("@id", chatId));
+        }
+
+        public async Task<int> UpdateChatParentAsync(string childId, string newParentId)
+        {
+            return await ExecuteNonQueryWithLockAsync(
+                "UPDATE Chat SET c_parent = @parent WHERE c_id = @id;",
+                new SqliteParameter("@parent", newParentId),
+                new SqliteParameter("@id", childId));
+        }
+
+        public async Task<int> DeleteChatAsync(string id)
+        {
+            return await ExecuteNonQueryWithLockAsync(
+                "DELETE FROM Chat WHERE c_id = @id;",
+                new SqliteParameter("@id", id));
+        }
+
+        public async Task<int> DeleteChatsByIdsAsync(IEnumerable<string> ids)
+        {
+            var idList = ids.ToList();
+            if (idList.Count == 0) return 0;
+            var parameters = new List<SqliteParameter>();
+            var placeholders = new List<string>();
+            for (int i = 0; i < idList.Count; i++)
+            {
+                var p = $"@id{i}";
+                placeholders.Add(p);
+                parameters.Add(new SqliteParameter(p, idList[i]));
+            }
+            return await ExecuteNonQueryWithLockAsync(
+                $"DELETE FROM Chat WHERE c_id IN ({string.Join(", ", placeholders)});",
+                parameters.ToArray());
+        }
+
+        public async Task<int> DeleteChatsByParentAsync(string parentId)
+        {
+            return await ExecuteNonQueryWithLockAsync(
+                "DELETE FROM Chat WHERE c_parent = @parent;",
+                new SqliteParameter("@parent", parentId));
+        }
+
         #endregion
 
         #region IDisposable
@@ -802,6 +911,7 @@ namespace SqlClient
         public void Dispose()
         {
             if (_disposed) return;
+                _asyncLock.Dispose();
             _disposed = true;
             IsOpen = false;
 

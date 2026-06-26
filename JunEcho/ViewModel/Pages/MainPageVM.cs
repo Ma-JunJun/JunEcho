@@ -4,11 +4,7 @@ using CommonModel.Common.Enums;
 using CommonModel.Entities.Navigation.Impl;
 using CommonModel.Entities.Navigation;
 
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-
 using System.Collections.ObjectModel;
-using System.Linq;
 
 namespace JunEcho.ViewModel.Pages
 {
@@ -28,10 +24,10 @@ namespace JunEcho.ViewModel.Pages
                 switch (item.NavType)
                 {
                     case NavigationItemTypes.Content:
-                        _navigationContentList.Add(item);
+                        NavigationContentList.Add(item);
                         break;
                     case NavigationItemTypes.Footer:
-                        _navigationFooterList.Add(item);
+                        NavigationFooterList.Add(item);
                         break;
                     case NavigationItemTypes.Custom:
                         NavigationFooterList.Add(item);
@@ -55,17 +51,13 @@ namespace JunEcho.ViewModel.Pages
 
         public void UpdateFooterPanelVisibility(bool isExpanded)
         {
-            var items = NavigationFooterList
-                .Where(item => item.NavType == NavigationItemTypes.Custom)
-                .ToList();
-
-            foreach (var item in items)
+            foreach (var item in NavigationFooterList)
             {
-                NavigationFooterList.Remove(item);
-                item.IsVisible = isExpanded;
-                NavigationFooterList.Add(item);
+                if (item.NavType == NavigationItemTypes.Custom)
+                    item.IsVisible = isExpanded;
             }
         }
     }
 }
+
 

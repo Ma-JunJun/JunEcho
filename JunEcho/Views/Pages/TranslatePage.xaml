@@ -9,6 +9,10 @@
     mc:Ignorable="d">
 
     <Grid>
-
+        <TextBlock Text="功能开发中…"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   FontSize="18"
+                   Opacity="0.5"/>
     </Grid>
 </Page>
