@@ -1,0 +1,22 @@
+<Solution>
+  <Configurations>
+    <Platform Name="ARM64" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+  </Folder>
+  <Project Path="CommonModel/CommonModel.csproj" Id="b036cf7a-f133-4a39-b166-5701fddfa48e" />
+  <Project Path="JunEcho/JunEcho.csproj">
+    <BuildDependency Project="CommonModel/CommonModel.csproj" />
+    <BuildDependency Project="SqlClient/SqlClient.csproj" />
+    <BuildDependency Project="Win32Library/Win32Library.csproj" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
+  <Project Path="SqlClient/SqlClient.csproj" />
+  <Project Path="Test/Test.csproj" Id="f27a3889-9705-473a-b3d9-0edfc914428f" />
+  <Project Path="Win32Library/Win32Library.csproj" Id="b1a45b35-7df7-41a5-876f-26f4ed04f24b" />
+</Solution>
