@@ -1,1 +1,0 @@
-﻿Created satellite assembly at C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\tools\net472\zh-CN

@@ -1,7 +1,0 @@
-Microsoft.Bcl.AsyncInterfaces.dll
-Microsoft.UI.Xaml.Markup.Compiler.dll
-Microsoft.UI.Xaml.Markup.Compiler.IO.dll
-Microsoft.UI.Xaml.Markup.Compiler.MSBuildInterop.dll
-System.Runtime.CompilerServices.Unsafe.dll
-System.Text.Encodings.Web.dll
-System.Text.Json.dll

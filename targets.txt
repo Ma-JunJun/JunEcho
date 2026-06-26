@@ -1,1 +1,0 @@
-FINDSTR: Cannot open C:\Users\35897\.nuget\packages\microsoft.windowsappsdk.winui\2.2.1\buildTransitive\Microsoft.UI.Xaml.Markup.Compiler.interop.targets\ 
