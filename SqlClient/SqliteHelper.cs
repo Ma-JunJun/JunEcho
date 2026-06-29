@@ -119,6 +119,42 @@ namespace SqlClient
             cmd.CommandText = @"
                 CREATE INDEX IF NOT EXISTS ""idx_chat_id"" ON ""Chat"" (""c_id"");
             ";
+           cmd.ExecuteNonQuery();
+
+            // ==================== Sources ====================
+
+            cmd.CommandText = @"
+                CREATE TABLE IF NOT EXISTS ""Sources"" (
+                    ""id""       TEXT NOT NULL,
+                    ""group""    TEXT,
+                    ""type""     TEXT,
+                    ""source""   TEXT,
+                    ""p_id""     TEXT,
+                    ""order""    INTEGER,
+                    ""tags""     TEXT,
+                    ""filetype"" TEXT
+                );
+            ";
+            cmd.ExecuteNonQuery();
+
+            cmd.CommandText = @"
+                CREATE INDEX IF NOT EXISTS ""idx_sources_id"" ON ""Sources"" (""id"");
+            ";
+            cmd.ExecuteNonQuery();
+
+            cmd.CommandText = @"
+                CREATE INDEX IF NOT EXISTS ""idx_sources_p_id"" ON ""Sources"" (""p_id"");
+            ";
+            cmd.ExecuteNonQuery();
+
+            cmd.CommandText = @"
+                CREATE INDEX IF NOT EXISTS ""idx_sources_group"" ON ""Sources"" (""group"");
+            ";
+            cmd.ExecuteNonQuery();
+
+            cmd.CommandText = @"
+                CREATE INDEX IF NOT EXISTS ""idx_sources_group_order"" ON ""Sources"" (""group"", ""order"");
+            ";
             cmd.ExecuteNonQuery();
         }
 
@@ -918,7 +954,106 @@ namespace SqlClient
                 new SqliteParameter("@parent", parentId));
         }
 
-        #endregion
+       #endregion
+
+        // ==================== Sources ====================
+
+        /// <summary>DataReader → Sources 映射。</summary>
+        private static Sources MapSources(SqliteDataReader reader)
+        {
+            return new Sources
+            {
+                Id       = reader.GetString(reader.GetOrdinal("id")),
+                Group    = reader.IsDBNull(reader.GetOrdinal("group"))    ? null : reader.GetString(reader.GetOrdinal("group")),
+                Type     = reader.IsDBNull(reader.GetOrdinal("type"))     ? null : reader.GetString(reader.GetOrdinal("type")),
+                Source   = reader.IsDBNull(reader.GetOrdinal("source"))   ? null : reader.GetString(reader.GetOrdinal("source")),
+                PId      = reader.IsDBNull(reader.GetOrdinal("p_id"))     ? null : reader.GetString(reader.GetOrdinal("p_id")),
+                Order    = reader.IsDBNull(reader.GetOrdinal("order"))    ? null : reader.GetInt32(reader.GetOrdinal("order")),
+                Tags     = reader.IsDBNull(reader.GetOrdinal("tags"))     ? null : reader.GetString(reader.GetOrdinal("tags")),
+                FileType = reader.IsDBNull(reader.GetOrdinal("filetype")) ? null : reader.GetString(reader.GetOrdinal("filetype")),
+            };
+        }
+
+        /// <summary>获取所有 Sources。</summary>
+        public List<Sources> GetAllSources()
+        {
+            return QueryList("SELECT * FROM Sources ORDER BY \"group\", \"order\";", MapSources);
+        }
+
+        /// <summary>根据 id 获取单个 Sources。</summary>
+        public Sources? GetSourceById(string id)
+        {
+            return QuerySingle(
+                "SELECT * FROM Sources WHERE id = @id;",
+                MapSources,
+                new SqliteParameter("@id", id));
+        }
+
+        /// <summary>根据 group 获取分组内的 Sources（按 order 排序）。</summary>
+        public List<Sources> GetSourcesByGroup(string group)
+        {
+            return QueryList(
+                "SELECT * FROM Sources WHERE \"group\" = @group ORDER BY \"order\";",
+                MapSources,
+                new SqliteParameter("@group", group));
+        }
+
+        /// <summary>根据 p_id 获取关联的 Sources。</summary>
+        public List<Sources> GetSourcesByPId(string pId)
+        {
+            return QueryList(
+                "SELECT * FROM Sources WHERE p_id = @pId;",
+                MapSources,
+                new SqliteParameter("@pId", pId));
+        }
+
+        /// <summary>使用实体插入 Sources。</summary>
+        public int InsertSource(Sources entity)
+        {
+            return Insert("Sources", new Dictionary<string, object>
+            {
+                ["id"]       = entity.Id,
+                ["group"]    = (object?)entity.Group ?? DBNull.Value,
+                ["type"]     = (object?)entity.Type ?? DBNull.Value,
+                ["source"]   = (object?)entity.Source ?? DBNull.Value,
+                ["p_id"]     = (object?)entity.PId ?? DBNull.Value,
+                ["order"]    = (object?)entity.Order ?? DBNull.Value,
+                ["tags"]     = (object?)entity.Tags ?? DBNull.Value,
+                ["filetype"] = (object?)entity.FileType ?? DBNull.Value,
+            });
+        }
+
+        /// <summary>使用实体更新 Sources。</summary>
+        public int UpdateSource(Sources entity)
+        {
+            return Update("Sources",
+                new Dictionary<string, object>
+                {
+                    ["group"]    = (object?)entity.Group ?? DBNull.Value,
+                    ["type"]     = (object?)entity.Type ?? DBNull.Value,
+                    ["source"]   = (object?)entity.Source ?? DBNull.Value,
+                    ["p_id"]     = (object?)entity.PId ?? DBNull.Value,
+                    ["order"]    = (object?)entity.Order ?? DBNull.Value,
+                    ["tags"]     = (object?)entity.Tags ?? DBNull.Value,
+                    ["filetype"] = (object?)entity.FileType ?? DBNull.Value,
+                },
+                "id = @id",
+                new SqliteParameter("@id", entity.Id));
+        }
+
+        /// <summary>根据 id 删除单条 Sources 记录。</summary>
+        public int DeleteSource(string id)
+        {
+            return Delete("Sources", "id = @id",
+                new SqliteParameter("@id", id));
+        }
+
+        /// <summary>根据 group 删除整组 Sources 记录。</summary>
+        public int DeleteSourcesByGroup(string group)
+        {
+            return Delete("Sources", "\"group\" = @group",
+                new SqliteParameter("@group", group));
+        }
 
         #region IDisposable
 

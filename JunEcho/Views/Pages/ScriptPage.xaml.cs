@@ -142,10 +142,23 @@ namespace JunEcho.Views.Pages
                 e.AcceptedOperation = DataPackageOperation.None;
             }
         }
+        private void treeView_DragOver(object sender, DragEventArgs e)
+        {
+            if (e.DataView.AvailableFormats.Contains(StandardDataFormats.Text))
+            {
+                e.AcceptedOperation = DataPackageOperation.Copy;
+                e.DragUIOverride.Caption = "Drop to add";
+                e.DragUIOverride.IsCaptionVisible = true;
+                e.DragUIOverride.IsContentVisible = false;
+            }
+            else
+            {
+                e.AcceptedOperation = DataPackageOperation.None;
+            }
+        }
 
         private async void treeView_Drop(object sender, DragEventArgs e)
         {
-            _ = sender;
             e.Handled = true;
             if (!e.DataView.AvailableFormats.Contains(StandardDataFormats.Text)) return;
             var deferral = e.GetDeferral();

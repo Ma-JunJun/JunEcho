@@ -17,12 +17,13 @@
     </Page.Resources>
 
     <Grid Margin="0,30,0,0">
-        <SemanticZoom >
+        <SemanticZoom x:Name="zoomView" RightTapped="zoomView_RightTapped">
             <SemanticZoom.ZoomedInView>
                 <GridView
                     ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
                     ItemTemplate="{StaticResource ZoomedInTemplate}"
                     CanDragItems="True"
+                    RightTapped="zoomViewItem_RightTapped"
                     DragEnter="GridView_DragEnter"
                     AllowDrop="True"
                     SelectionMode="None">

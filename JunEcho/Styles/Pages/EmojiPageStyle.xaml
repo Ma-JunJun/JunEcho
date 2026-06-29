@@ -31,4 +31,15 @@
                    FontSize="18"
                    TextWrapping="Wrap"/>
     </DataTemplate>
+
+    <MenuFlyout x:Key="GroupFlyout">
+        <MenuFlyoutItem Text="新建组"/>
+        <MenuFlyoutItem Text="修改组"/>
+        <MenuFlyoutItem Text="删除组"/>
+    </MenuFlyout>
+
+    <MenuFlyout x:Key="GroupItemFlyout">
+        <MenuFlyoutItem Text="编辑标签"/>
+        <MenuFlyoutItem Text="删除"/>
+    </MenuFlyout>
 </ResourceDictionary>

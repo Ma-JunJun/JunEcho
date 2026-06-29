@@ -3,6 +3,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 
 using System.Diagnostics;
 
@@ -17,11 +19,24 @@ namespace JunEcho.Views.Pages
         public EmojiPage()
         {
             InitializeComponent();
+            this.DataContext = ViewModel;
         }
 
         private void GridView_DragEnter(object sender, DragEventArgs e)
+        { 
+            e.AcceptedOperation = DataPackageOperation.Move;
+        }
+
+        private void zoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
-            e.AcceptedOperation = DataPackageOperation.Copy;
+            ((MenuFlyout)Resources["GroupFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
+        }
+
+        private void zoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        {
+            ((MenuFlyout)Resources["GroupItemFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
+            Debug.WriteLine("点击识别到了。");
+            e.Handled = true;
         }
     }
 }
