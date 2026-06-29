@@ -1,4 +1,4 @@
-## .NET / Visual Studio
+﻿## .NET / Visual Studio
 bin/
 obj/
 .vs/
@@ -35,3 +35,14 @@ AppPackages/
 .idea/
 *.swp
 *~
+
+## AI assistant artifacts
+.codex/
+.aionrs/
+.codex*
+
+## Build logs
+*.log
+
+## OS
+Thumbs.db
