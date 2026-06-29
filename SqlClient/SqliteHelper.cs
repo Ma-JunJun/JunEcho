@@ -88,14 +88,28 @@ namespace SqlClient
             ";
             cmd.ExecuteNonQuery();
 
-            cmd.CommandText = @"
-                CREATE TABLE IF NOT EXISTS ""Chat"" (
-                    ""c_parent""   TEXT NOT NULL,
-                    ""c_id""       TEXT NOT NULL,
-                    ""c_content""  TEXT NOT NULL
-                );
-            ";
-            cmd.ExecuteNonQuery();
+           cmd.CommandText = @"
+               CREATE TABLE IF NOT EXISTS ""Chat"" (
+                   ""c_parent""   TEXT NOT NULL,
+                   ""c_id""       TEXT NOT NULL,
+                   ""c_content""  TEXT NOT NULL
+               );
+           ";
+           cmd.ExecuteNonQuery();
+
+            // 为 ScriptTitle 表插入默认种子数据（仅当表为空时）
+            cmd.CommandText = "SELECT COUNT(*) FROM \"ScriptTitle\";";
+            long count = (long)cmd.ExecuteScalar()!;
+            if (count == 0)
+            {
+                cmd.CommandText = @"
+                    INSERT INTO ""ScriptTitle"" (""p_id"", ""p_type"", ""p_displayname"", ""P_iconPath"", ""p_show"", ""p_del"")
+                    VALUES (@id, 'content', '文本', 'Message', 1, NULL);
+                ";
+                cmd.Parameters.Clear();
+                cmd.Parameters.AddWithValue("@id", Guid.NewGuid().ToString());
+                cmd.ExecuteNonQuery();
+            }
 
             cmd.CommandText = @"
                 CREATE INDEX IF NOT EXISTS ""idx_chat_parent"" ON ""Chat"" (""c_parent"");

@@ -23,7 +23,8 @@
                     ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
                     ItemTemplate="{StaticResource ZoomedInTemplate}"
                     CanDragItems="True"
-                    CanDrag="True"
+                    DragEnter="GridView_DragEnter"
+                    AllowDrop="True"
                     SelectionMode="None">
                     <GridView.GroupStyle>
                         <GroupStyle HeaderTemplate="{StaticResource ZoomedInGroupHeaderTemplate}"/>
