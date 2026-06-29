@@ -239,7 +239,6 @@ partial class ScriptPageVM : ObservableObject
 
     public void OnChatTapped(Chat chat)
     {
-        if (chat != selectedChat) return;
         var leaf = FindRandomLeaf(chat);
         if (leaf == null) return;
         if (_adsorption.AdsorptionState)
