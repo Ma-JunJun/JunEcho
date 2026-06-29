@@ -36,14 +36,14 @@ namespace JunEcho.Views.Pages
         private async void NavEditBtn_Click(object sender, RoutedEventArgs e)
         {
             if (ViewModel.SelectdItem == null) return;
-            var text = await ShowDialog("Edit Script", ViewModel.SelectdItem.DisplayName ?? "");
+            var text = await ShowDialog("编辑组", ViewModel.SelectdItem.DisplayName ?? "");
             if (text != null)
                 await ViewModel.EditScriptAsync(ViewModel.SelectdItem, text);
         }
 
         private async void NavAddBtn_Click(object sender, RoutedEventArgs e)
         {
-            var text = await ShowDialog("Add Script", "");
+            var text = await ShowDialog("添加组", "");
             if (text != null)
                 await ViewModel.AddScriptAsync(text);
         }
@@ -51,14 +51,14 @@ namespace JunEcho.Views.Pages
         private async void ChatEditBtn_Click(object sender, RoutedEventArgs e)
         {
             if (ViewModel.SelectedChat == null) return;
-            var text = await ShowDialog("Edit Chat", ViewModel.SelectedChat.CContent ?? "");
+            var text = await ShowDialog("编辑话术", ViewModel.SelectedChat.CContent ?? "");
             if (text != null)
                 await ViewModel.EditChatAsync(ViewModel.SelectedChat, text);
         }
 
         private async void ChatAddBtn_Click(object sender, RoutedEventArgs e)
         {
-            var text = await ShowDialog("Add Chat", "");
+            var text = await ShowDialog("添加话术&组", "");
             if (text != null)
                 await ViewModel.AddChatAsync(text);
         }
@@ -142,20 +142,7 @@ namespace JunEcho.Views.Pages
                 e.AcceptedOperation = DataPackageOperation.None;
             }
         }
-        private void treeView_DragOver(object sender, DragEventArgs e)
-        {
-            if (e.DataView.AvailableFormats.Contains(StandardDataFormats.Text))
-            {
-                e.AcceptedOperation = DataPackageOperation.Copy;
-                e.DragUIOverride.Caption = "Drop to add";
-                e.DragUIOverride.IsCaptionVisible = true;
-                e.DragUIOverride.IsContentVisible = false;
-            }
-            else
-            {
-                e.AcceptedOperation = DataPackageOperation.None;
-            }
-        }
+  
 
         private async void treeView_Drop(object sender, DragEventArgs e)
         {

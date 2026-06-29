@@ -14,16 +14,16 @@
                 <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <MenuFlyout x:Key="NavContextFlyout">
-                <MenuFlyoutItem x:Name="NavEditBtn" Text="Edit" Click="NavEditBtn_Click"/>
-                <MenuFlyoutItem x:Name="NavAddBtn"  Text="Add"  Click="NavAddBtn_Click"/>
-                <MenuFlyoutItem Text="Delete" IsEnabled="{Binding CanDeleteScript}"
+                <MenuFlyoutItem x:Name="NavEditBtn" Text="编辑" Click="NavEditBtn_Click"/>
+                <MenuFlyoutItem x:Name="NavAddBtn"  Text="添加"  Click="NavAddBtn_Click"/>
+                <MenuFlyoutItem Text="删除" IsEnabled="{Binding CanDeleteScript}"
                                 Command="{Binding DeleteScriptCommand}"
                                 CommandParameter="{Binding SelectdItem}"/>
             </MenuFlyout>
             <MenuFlyout x:Key="ChatContextFlyout">
-                <MenuFlyoutItem x:Name="ChatEditBtn" Text="Edit" Click="ChatEditBtn_Click"/>
-                <MenuFlyoutItem x:Name="ChatAddBtn"  Text="Add"  Click="ChatAddBtn_Click"/>
-                <MenuFlyoutItem Text="Delete"
+                <MenuFlyoutItem x:Name="ChatEditBtn" Text="编辑" Click="ChatEditBtn_Click"/>
+                <MenuFlyoutItem x:Name="ChatAddBtn"  Text="添加"  Click="ChatAddBtn_Click"/>
+                <MenuFlyoutItem Text="删除"
                                 Command="{Binding DeleteChatCommand}"
                                 CommandParameter="{Binding SelectedChat}"/>
             </MenuFlyout>
@@ -48,6 +48,7 @@
                       Drop="treeView_Drop"
                       RightTapped="treeViewHost_RightTapped">
                     <TreeView
+                        SelectionMode="None"
                         x:Name="treeView"
                         CanDragItems="True"
                         AllowDrop="True"
@@ -62,10 +63,10 @@
                 </Grid>
             </NavigationView.Content>
         </NavigationView>
-        <ContentDialog x:Name="EditDialog" Title="Edit"
-               PrimaryButtonText="Submit" SecondaryButtonText="Cancel"
+        <ContentDialog x:Name="EditDialog" Title="编辑框"
+               PrimaryButtonText="提交" SecondaryButtonText="取消"
                DefaultButton="Primary">
-            <TextBox x:Name="EditTextBox" PlaceholderText="Enter text..." />
+            <TextBox x:Name="EditTextBox" PlaceholderText="请输入文本..." />
         </ContentDialog>
     </Grid>
 </Page>
