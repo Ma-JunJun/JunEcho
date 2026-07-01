@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using System.Data;
 using System.Data.Common;
 using System.Threading;
@@ -987,6 +987,15 @@ namespace SqlClient
                 "SELECT * FROM Sources WHERE id = @id;",
                 MapSources,
                 new SqliteParameter("@id", id));
+        }
+
+        /// <summary>根据 type 获取 Sources（按 group、order 排序）。</summary>
+        public List<Sources> GetSourcesByType(string type)
+        {
+            return QueryList(
+                "SELECT * FROM Sources WHERE \"type\" = @type ORDER BY \"group\", \"order\";",
+                MapSources,
+                new SqliteParameter("@type", type));
         }
 
         /// <summary>根据 group 获取分组内的 Sources（按 order 排序）。</summary>

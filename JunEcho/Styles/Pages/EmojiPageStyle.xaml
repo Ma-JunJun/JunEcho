@@ -8,14 +8,15 @@
         <StackPanel CornerRadius="5"
                     HorizontalAlignment="Center" Background="Transparent">
             <Image Source="{Binding Source}"
-                   MaxHeight="128" MinHeight="64"
-                   MaxWidth="128" MinWidth="64"
+                   MaxHeight="64" MinHeight="32"
+                   MaxWidth="64" MinWidth="32"
                    Stretch="Uniform"
+                   CacheMode="BitmapCache"
                    HorizontalAlignment="Center"/>
         </StackPanel>
     </DataTemplate>
 
-    <!-- Group header: DataContext is the EmojiItemGroup directly -->
+    <!-- Group header: DataContext is EmojiItemGroup -->
     <DataTemplate x:Key="ZoomedInGroupHeaderTemplate">
         <StackPanel Width="auto">
             <TextBlock Text="{Binding Group}"
@@ -25,9 +26,9 @@
         </StackPanel>
     </DataTemplate>
 
-    <!-- Zoomed-out: DataContext is the EmojiItemGroup directly -->
+    <!-- Zoomed-out: DataContext is ICollectionViewGroup from CollectionGroups -->
     <DataTemplate x:Key="ZoomedOutTemplate">
-        <TextBlock Text="{Binding Group}"
+        <TextBlock Text="{Binding Group.Group}"
                    FontSize="18"
                    TextWrapping="Wrap"/>
     </DataTemplate>

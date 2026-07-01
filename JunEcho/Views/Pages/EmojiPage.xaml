@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="JunEcho.Views.Pages.EmojiPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -44,9 +44,10 @@
             </SemanticZoom.ZoomedInView>
             <SemanticZoom.ZoomedOutView>
                 <ListView
-                    ItemsSource="{x:Bind ViewModel.ItemGroups}"
+                    ItemsSource="{x:Bind ViewModel.GroupedView.View.CollectionGroups, Mode=OneWay}"
                     ItemTemplate="{StaticResource ZoomedOutTemplate}"
-                    SelectionMode="None"/>
+                    SelectionMode="None">
+                </ListView>
             </SemanticZoom.ZoomedOutView>
         </SemanticZoom>
     </Grid>
