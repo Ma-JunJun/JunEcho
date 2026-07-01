@@ -21,6 +21,7 @@ namespace JunEcho.Views.Pages
             InitializeComponent();
             this.DataContext = ViewModel;
             this.Loaded += EmojiPage_Loaded;
+            this.Unloaded += EmojiPage_Unloaded;
         }
 
         private async void EmojiPage_Loaded(object sender, RoutedEventArgs e)
@@ -29,6 +30,11 @@ namespace JunEcho.Views.Pages
             {
                 await ViewModel.LoadAsync();
             }
+        }
+
+        private void EmojiPage_Unloaded(object sender, RoutedEventArgs e)
+        {
+            ViewModel?.ItemGroups.Clear();
         }
 
         private void GridView_DragEnter(object sender, DragEventArgs e)
