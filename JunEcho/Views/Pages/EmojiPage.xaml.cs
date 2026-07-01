@@ -43,6 +43,8 @@ namespace JunEcho.Views.Pages
                 }
             }
 
+            // 断开 CollectionViewSource，让 GridView/ListView 释放整个 UI 树
+            ViewModel.GroupedView.Source = null;
             ViewModel.ItemGroups.Clear();
         }
 

@@ -44,6 +44,12 @@ namespace JunEcho.ViewModel.Pages
         {
             var groups = await _emojiService.LoadGroupsAsync();
 
+            // 重新连接 Source（Unloaded 时可能被置空）
+            if (GroupedView.Source != ItemGroups)
+            {
+                GroupedView.Source = ItemGroups;
+            }
+
             ItemGroups.Clear();
             foreach (var g in groups)
             {
