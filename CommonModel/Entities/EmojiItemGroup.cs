@@ -9,6 +9,8 @@ namespace CommonModel.Entities
     {
         public string? ParentId { get; set; }
         public string? Source { get; set; }
+        public string ? Tags { get; set; }
+        public int? Order { get; set; }
     }
 
     /// <summary>
@@ -19,6 +21,9 @@ namespace CommonModel.Entities
     {
         public string? Id { get; set; }
         public string? Title { get; set; }
+        public int? Order { get; set; }
+
+        public string ? Tags { get; set; }
         public ObservableCollection<EmojiItem> Children { get; set; } = [];
     }
 }

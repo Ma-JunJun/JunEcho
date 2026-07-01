@@ -29,13 +29,15 @@ namespace JunEcho.Views.Pages
 
         private void zoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
+            //显示Group的右键菜单
             ((MenuFlyout)Resources["GroupFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
         }
 
         private void zoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
+            //显示item的右键菜单。
             ((MenuFlyout)Resources["GroupItemFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
-            Debug.WriteLine("点击识别到了。");
+            //已经是最底级别了，识别到了就处理，不允许向上发送，菜单项冲突。
             e.Handled = true;
         }
     }
