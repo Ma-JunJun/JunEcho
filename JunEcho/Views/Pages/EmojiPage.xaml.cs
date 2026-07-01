@@ -1,4 +1,4 @@
-﻿using JunEcho.ViewModel.Pages;
+using JunEcho.ViewModel.Pages;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -20,24 +20,30 @@ namespace JunEcho.Views.Pages
         {
             InitializeComponent();
             this.DataContext = ViewModel;
+            this.Loaded += EmojiPage_Loaded;
+        }
+
+        private async void EmojiPage_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (ViewModel != null)
+            {
+                await ViewModel.LoadAsync();
+            }
         }
 
         private void GridView_DragEnter(object sender, DragEventArgs e)
-        { 
+        {
             e.AcceptedOperation = DataPackageOperation.Move;
         }
 
         private void zoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
-            //显示Group的右键菜单
             ((MenuFlyout)Resources["GroupFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
         }
 
         private void zoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
-            //显示item的右键菜单。
             ((MenuFlyout)Resources["GroupItemFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
-            //已经是最底级别了，识别到了就处理，不允许向上发送，菜单项冲突。
             e.Handled = true;
         }
     }

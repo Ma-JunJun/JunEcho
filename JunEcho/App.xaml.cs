@@ -1,4 +1,4 @@
-﻿using JunEcho.ViewModel.Base;
+using JunEcho.ViewModel.Base;
 using JunEcho.ViewModel.Pages;
 using JunEcho.Services;
 using JunEcho.Services.Impl;
@@ -45,6 +45,7 @@ namespace JunEcho
                 services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
                 services.AddTransient<IScriptService, ScriptService>();
+                services.AddTransient<IEmojiService, EmojiService>();
                 // ViewModels
                 services.AddSingleton<BaseWindowVM>();
                 services.AddTransient<MainPageVM>();
@@ -67,4 +68,3 @@ namespace JunEcho
     }
 
 }
-

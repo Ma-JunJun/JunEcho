@@ -1,16 +1,21 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 using CommonModel.Entities;
 
-using Microsoft.UI.Xaml;
+using JunEcho.Services;
+
 using Microsoft.UI.Xaml.Data;
 
 using System.Collections.ObjectModel;
+using Microsoft.UI.Xaml;
+using System.Threading.Tasks;
 
 namespace JunEcho.ViewModel.Pages
 {
     internal partial class EmojiPageVM : ObservableObject
     {
+        private readonly IEmojiService _emojiService;
+
         [ObservableProperty]
         private ObservableCollection<EmojiItemGroup> _itemGroups = [];
 
@@ -20,53 +25,30 @@ namespace JunEcho.ViewModel.Pages
         /// </summary>
         public CollectionViewSource GroupedView { get; }
 
-        public EmojiPageVM()
+        public EmojiPageVM(IEmojiService emojiService)
         {
+            _emojiService = emojiService;
+
             GroupedView = new CollectionViewSource
             {
                 IsSourceGrouped = true,
                 ItemsPath = new PropertyPath(nameof(EmojiItemGroup.Children)),
+                Source = _itemGroups
             };
+        }
 
-            _itemGroups.Add(new EmojiItemGroup
+        /// <summary>
+        /// 从数据库异步加载 Emoji 分组数据，页面 Loaded 事件触发。
+        /// </summary>
+        public async Task LoadAsync()
+        {
+            var groups = await _emojiService.LoadGroupsAsync();
+
+            ItemGroups.Clear();
+            foreach (var g in groups)
             {
-                Id = "1001",
-                Title = "丸子妹",
-                Children =
-                {
-                    new EmojiItem { ParentId = "1001", Source = "ms-appx:///Assets/丸子妹.gif" },
-                    new EmojiItem { ParentId = "1001", Source = "ms-appx:///Assets/丸子妹.gif" },
-                    new EmojiItem { ParentId = "1001", Source = "ms-appx:///Assets/丸子妹.gif" },
-                    new EmojiItem { ParentId = "1001", Source = "ms-appx:///Assets/丸子妹.gif" },
-                }
-            });
-
-            _itemGroups.Add(new EmojiItemGroup
-            {
-                Id = "1002",
-                Title = "熊猫人",
-                Children =
-                {
-                    new EmojiItem { ParentId = "1002", Source = "ms-appx:///Assets/丸子妹.gif" },
-                    new EmojiItem { ParentId = "1002", Source = "ms-appx:///Assets/丸子妹.gif" },
-                    new EmojiItem { ParentId = "1002", Source = "ms-appx:///Assets/丸子妹.gif" },
-                }
-            });
-
-            _itemGroups.Add(new EmojiItemGroup
-            {
-                Id = "1003",
-                Title = "滑稽",
-                Children =
-                {
-                    new EmojiItem { ParentId = "1003", Source = "ms-appx:///Assets/丸子妹.gif" },
-                    new EmojiItem { ParentId = "1003", Source = "ms-appx:///Assets/丸子妹.gif" },
-                }
-            });
-
-            GroupedView.Source = _itemGroups;
+                ItemGroups.Add(g);
+            }
         }
     }
 }
-
-
