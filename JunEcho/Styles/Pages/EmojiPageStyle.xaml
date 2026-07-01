@@ -11,6 +11,8 @@
                    MaxHeight="64" MinHeight="32"
                    MaxWidth="64" MinWidth="32"
                    Stretch="Uniform"
+                   DecodePixelWidth="64"
+                   DecodePixelHeight="64"
                    CacheMode="BitmapCache"
                    HorizontalAlignment="Center"/>
         </StackPanel>
