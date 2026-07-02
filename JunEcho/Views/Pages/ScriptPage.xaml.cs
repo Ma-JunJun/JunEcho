@@ -29,6 +29,12 @@ namespace JunEcho.Views.Pages
             InitializeComponent();
             this.DataContext = ViewModel;
             treeView.AddHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped), true);
+            this.Unloaded += ScriptPage_Unloaded;
+        }
+
+        private void ScriptPage_Unloaded(object sender, RoutedEventArgs e)
+        {
+            ViewModel.RootChats.Clear();
         }
 
         // ── Flyout Click handlers ──

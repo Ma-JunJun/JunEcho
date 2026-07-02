@@ -13,7 +13,6 @@
                    MaxHeight="64" MinHeight="32"
                    MaxWidth="64" MinWidth="32"
                    Stretch="Uniform"
-                   CacheMode="BitmapCache"
                    HorizontalAlignment="Center"/>
         </StackPanel>
     </DataTemplate>

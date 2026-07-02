@@ -6,6 +6,8 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 
+using System.Diagnostics;
+
 using Windows.ApplicationModel.DataTransfer;
 
 namespace JunEcho.Views.Pages
@@ -20,6 +22,7 @@ namespace JunEcho.Views.Pages
             this.DataContext = ViewModel;
             this.Loaded += EmojiPage_Loaded;
             this.Unloaded += EmojiPage_Unloaded;
+            Debug.WriteLine("EmojiPage Initialized");
         }
 
         private async void EmojiPage_Loaded(object sender, RoutedEventArgs e)
