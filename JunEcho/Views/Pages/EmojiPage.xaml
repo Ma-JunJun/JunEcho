@@ -72,7 +72,7 @@
     </Page.Resources>
 
     <Grid Margin="0,30,0,0">
-        <SemanticZoom x:Name="zoomView" RightTapped="zoomView_RightTapped">
+        <SemanticZoom x:Name="zoomView" RightTapped="zoomView_RightTapped" IsZoomedInViewActive="False">
             <SemanticZoom.ZoomedInView>
                 <ListView
                     ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
