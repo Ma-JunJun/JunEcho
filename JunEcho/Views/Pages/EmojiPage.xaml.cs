@@ -9,7 +9,6 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -80,12 +79,9 @@ namespace JunEcho.Views.Pages
                 e.Data.Properties.Add(DragDataKey, draggedItem.Id);
                 e.Data.SetText(draggedItem.Id); // 兼容默认拖放
                 e.Data.RequestedOperation = DataPackageOperation.Move;
-                
-                Debug.WriteLine($"[拖动开始] 项ID: {draggedItem.Id}, 所属组: {draggedItem.PId}");
 
                 // 切换到ZoomedOutView
                 zoomView.IsZoomedInViewActive = false;
-                Debug.WriteLine("[拖动开始] 已切换到组标题视图");
             }
         }
 
@@ -95,12 +91,10 @@ namespace JunEcho.Views.Pages
         private async void EmojiListView_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs args)
         {
             zoomView.IsZoomedInViewActive = true;
-            Debug.WriteLine("[拖动完成] 已切换回放大视图");
 
             if (args.DropResult == DataPackageOperation.Move)
             {
                 await ViewModel.LoadAsync();
-                Debug.WriteLine("[拖动完成] 数据已刷新");
             }
         }
 
@@ -145,35 +139,19 @@ namespace JunEcho.Views.Pages
                 if (string.IsNullOrEmpty(itemId))
                     return;
 
-                Debug.WriteLine($"[放置] 拖动的项ID: {itemId}");
-
                 // 从DataContext获取目标组（ICollectionViewGroup -> Group -> EmojiItemGroup）
                 if (sender is TextBlock textBlock && 
                     textBlock.DataContext is Microsoft.UI.Xaml.Data.ICollectionViewGroup collectionGroup &&
                     collectionGroup.Group is EmojiItemGroup targetGroup)
                 {
-                    Debug.WriteLine($"[放置] 目标组: {targetGroup.Group}");
-
                     // 找到被拖动的项
                     var draggedItem = ViewModel.FindEmojiItemById(itemId);
                     if (draggedItem == null)
-                    {
-                        Debug.WriteLine("[放置] 找不到被拖动的项");
                         return;
-                    }
 
                     // 执行跨组移动
                     await ViewModel.MoveItemToGroupAsync(draggedItem, targetGroup.Id);
-                    Debug.WriteLine($"[放置] 已将项移动到组: {targetGroup.Group}");
                 }
-                else
-                {
-                    Debug.WriteLine("[放置] 无法获取目标组");
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[放置] 异常: {ex.Message}");
             }
             finally
             {
