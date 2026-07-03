@@ -9,6 +9,12 @@ using Microsoft.UI.Xaml.Data;
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Input;
+using System.Diagnostics;
+using System.Timers;
+using CommonModel.Utility;
+using Microsoft.UI.Dispatching;
+using System;
 
 namespace JunEcho.ViewModel.Pages
 {
@@ -23,6 +29,7 @@ namespace JunEcho.ViewModel.Pages
         /// Grouped view for SemanticZoom. Source is set to ItemGroups so the
         /// GridView sees one group per EmojiItemGroup, with Children as items.
         /// </summary>
+
         public CollectionViewSource GroupedView { get; }
 
         public EmojiPageVM(IEmojiService emojiService)

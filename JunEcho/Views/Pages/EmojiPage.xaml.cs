@@ -1,3 +1,5 @@
+using CommonModel.Entities;
+
 using JunEcho.ViewModel.Pages;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +9,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 
 using System.Diagnostics;
+using System.Linq;
 
 using Windows.ApplicationModel.DataTransfer;
 
@@ -22,7 +25,6 @@ namespace JunEcho.Views.Pages
             this.DataContext = ViewModel;
             this.Loaded += EmojiPage_Loaded;
             this.Unloaded += EmojiPage_Unloaded;
-            Debug.WriteLine("EmojiPage Initialized");
         }
 
         private async void EmojiPage_Loaded(object sender, RoutedEventArgs e)
@@ -49,11 +51,6 @@ namespace JunEcho.Views.Pages
             // 断开 CollectionViewSource，让 GridView/ListView 释放整个 UI 树
             ViewModel.GroupedView.Source = null;
             ViewModel.ItemGroups.Clear();
-        }
-
-        private void GridView_DragEnter(object sender, DragEventArgs e)
-        {
-            e.AcceptedOperation = DataPackageOperation.Move;
         }
 
         private void zoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)
