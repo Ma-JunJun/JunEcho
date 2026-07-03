@@ -26,6 +26,12 @@ namespace JunEcho.ViewModel.Pages
         [ObservableProperty]
         private ObservableCollection<EmojiItemGroup> _itemGroups = [];
 
+        [ObservableProperty]
+        private EmojiItemGroup rightGroupItemData = new();
+
+        [ObservableProperty]
+        private EmojiItem rightGroupChildItemData = new();
+
         /// <summary>
         /// Grouped view for SemanticZoom. Source is set to ItemGroups so the
         /// GridView sees one group per EmojiItemGroup, with Children as items.
@@ -33,9 +39,9 @@ namespace JunEcho.ViewModel.Pages
 
         public CollectionViewSource GroupedView { get; }
 
-        public EmojiPageVM(IEmojiService emojiService)
+        public EmojiPageVM(IEmojiService ? emojiService)
         {
-            _emojiService = emojiService;
+            _emojiService = emojiService is null ? throw new ArgumentNullException(nameof(emojiService)) : emojiService;
 
             GroupedView = new CollectionViewSource
             {

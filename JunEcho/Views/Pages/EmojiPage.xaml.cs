@@ -19,7 +19,6 @@ namespace JunEcho.Views.Pages
     public sealed partial class EmojiPage : Page
     {
         private readonly EmojiPageVM ViewModel = App.Current.Services.GetService<EmojiPageVM>();
-
         // 拖动数据的key，用于区分来自ZoomedInView还是Explorer
         private const string DragDataKey = "EmojiItem_FromZoomedInView";
 
@@ -29,6 +28,7 @@ namespace JunEcho.Views.Pages
             this.DataContext = ViewModel;
             this.Loaded += EmojiPage_Loaded;
             this.Unloaded += EmojiPage_Unloaded;
+
         }
 
         private async void EmojiPage_Loaded(object sender, RoutedEventArgs e)
@@ -55,14 +55,36 @@ namespace JunEcho.Views.Pages
             ViewModel.ItemGroups.Clear();
         }
 
-        private void zoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        private void ZoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             ((MenuFlyout)Resources["GroupFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
+            var txtbox = e.OriginalSource as TextBlock;
+            if (txtbox != null)
+            {
+                ViewModel.RightGroupItemData.Id = (string)txtbox.Tag;
+            }
+            else
+            {
+                ViewModel.RightGroupItemData.Id = String.Empty;
+            }
         }
 
-        private void zoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        private void ZoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             ((MenuFlyout)Resources["GroupItemFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
+            var img = e.OriginalSource as Image;
+            if (img != null)
+            {
+                var item = img.DataContext as EmojiItem;
+                if (item != null)
+                {
+                    ViewModel.RightGroupChildItemData = item;
+                }
+            }
+            else
+            {
+                ViewModel.RightGroupChildItemData = new();
+            }
             e.Handled = true;
         }
 

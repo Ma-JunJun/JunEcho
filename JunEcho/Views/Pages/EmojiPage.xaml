@@ -18,18 +18,19 @@
             <!--内部组件资源不可以通过资源字典引用！！！-->
 
             <MenuFlyout x:Key="GroupFlyout">
-                <MenuFlyoutItem Text="新建组" />
-                <MenuFlyoutItem Text="修改组" />
-                <MenuFlyoutItem Text="删除组" />
+                <MenuFlyoutItem Text="新建组"  />
+                <MenuFlyoutItem Text="修改组" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
+                <MenuFlyoutItem Text="删除组" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
             </MenuFlyout>
 
             <MenuFlyout x:Key="GroupItemFlyout">
-                <MenuFlyoutItem Text="编辑标签" />
-                <MenuFlyoutItem Text="删除" />
+                <MenuFlyoutItem Text="编辑标签" IsEnabled="{Binding RightGroupChildItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
+                <MenuFlyoutItem Text="删除" IsEnabled="{Binding RightGroupChildItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
             </MenuFlyout>
 
             <converters:PathToBitmapImageConverter x:Key="PathToBitmap" DecodePixelWidth="64" DecodePixelHeight="64" />
             <converters:ObjectToBoolConverter x:Key="ObjectToBoolConverter" />
+            <converters:StringToBoolConverter x:Key="StringToBoolConverter" />
 
             <ItemsPanelTemplate x:Key="ZoomedViewItemPanelTemplate">
                 <ItemsWrapGrid Orientation="Horizontal" GroupPadding="0" />
@@ -65,6 +66,7 @@
             <!--缩小视图模板: 显示分组名称，支持拖放-->
             <DataTemplate x:Key="ZoomedOutTemplate">
                 <TextBlock Text="{Binding Group.Group}"
+                           Tag="{Binding Group.Id}"
                FontSize="18"
                TextWrapping="Wrap"
                AllowDrop="True"
@@ -75,7 +77,7 @@
     </Page.Resources>
 
     <Grid Margin="0,30,0,0">
-        <SemanticZoom x:Name="zoomView" RightTapped="zoomView_RightTapped" IsZoomedInViewActive="False">
+        <SemanticZoom x:Name="zoomView" RightTapped="ZoomView_RightTapped" IsZoomedInViewActive="False">
             <SemanticZoom.ZoomedInView>
                 <ListView
                     x:Name="EmojiListView"
@@ -83,10 +85,9 @@
                     ItemTemplate="{StaticResource ZoomedInTemplate}"
                     ItemsPanel="{StaticResource ZoomedViewItemPanelTemplate}"
                     CanDragItems="True"
-                    RightTapped="zoomViewItem_RightTapped"
+                    RightTapped="ZoomViewItem_RightTapped"
                     CanReorderItems="True"
                     AllowDrop="True"
-                    SelectionMode="None"
                     DragItemsStarting="EmojiListView_DragItemsStarting"
                     DragItemsCompleted="EmojiListView_DragItemsCompleted">
                     <ListView.GroupStyle>
@@ -97,8 +98,7 @@
             <SemanticZoom.ZoomedOutView>
                 <ListView
                     ItemsSource="{x:Bind ViewModel.GroupedView.View.CollectionGroups, Mode=OneWay}"
-                    ItemTemplate="{StaticResource ZoomedOutTemplate}"
-                    SelectionMode="None">
+                    ItemTemplate="{StaticResource ZoomedOutTemplate}">
                 </ListView>
             </SemanticZoom.ZoomedOutView>
         </SemanticZoom>
