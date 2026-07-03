@@ -14,5 +14,15 @@ namespace JunEcho.Services
         /// 异步加载所有 Emoji 分组及其子项（type = "Emoji"，无 p_id 的为组，有 p_id 的为子项）。
         /// </summary>
         Task<List<EmojiItemGroup>> LoadGroupsAsync();
+
+        /// <summary>
+        /// 更新 Emoji 项的父级 ID（用于跨组拖动）。
+        /// </summary>
+        Task UpdateItemParentAsync(string itemId, string newParentId);
+
+        /// <summary>
+        /// 更新 Emoji 项的排序顺序。
+        /// </summary>
+        Task UpdateItemOrderAsync(string itemId, int newOrder);
     }
 }

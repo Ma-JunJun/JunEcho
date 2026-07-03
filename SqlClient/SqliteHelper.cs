@@ -1064,6 +1064,24 @@ namespace SqlClient
                 new SqliteParameter("@group", group));
         }
 
+        /// <summary>更新 Sources 记录的 p_id（用于跨组拖动）。</summary>
+        public int UpdateSourcePId(string id, string? newPId)
+        {
+            return Update("Sources",
+                new Dictionary<string, object> { ["p_id"] = (object?)newPId ?? DBNull.Value },
+                "id = @id",
+                new SqliteParameter("@id", id));
+        }
+
+        /// <summary>更新 Sources 记录的排序顺序。</summary>
+        public int UpdateSourceOrder(string id, int newOrder)
+        {
+            return Update("Sources",
+                new Dictionary<string, object> { ["order"] = newOrder },
+                "id = @id",
+                new SqliteParameter("@id", id));
+        }
+
         #region IDisposable
 
         public void Dispose()

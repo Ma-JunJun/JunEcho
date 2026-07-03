@@ -3,7 +3,6 @@ using CommonModel.Entities.Navigation;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
-using Microsoft.UI.Xaml.Media.Imaging;
 
 using System;
 
@@ -21,14 +20,14 @@ namespace JunEcho.Converters
             {
                 return icon switch
                 {
-                    NavigationIcon.Message      => Symbol.Message,
-                    NavigationIcon.Emoji        => Symbol.Emoji,
-                    NavigationIcon.OpenFile     => Symbol.OpenFile,
-                    NavigationIcon.Video        => Symbol.Video,
+                    NavigationIcon.Message => Symbol.Message,
+                    NavigationIcon.Emoji => Symbol.Emoji,
+                    NavigationIcon.OpenFile => Symbol.OpenFile,
+                    NavigationIcon.Video => Symbol.Video,
                     NavigationIcon.BrowsePhotos => Symbol.BrowsePhotos,
-                    NavigationIcon.Scan         => Symbol.Scan,
-                    NavigationIcon.People       => Symbol.People,
-                    _                            => Symbol.Add,
+                    NavigationIcon.Scan => Symbol.Scan,
+                    NavigationIcon.People => Symbol.People,
+                    _ => Symbol.Add,
                 };
             }
             return Symbol.Add;
@@ -49,6 +48,4 @@ namespace JunEcho.Converters
         public object ConvertBack(object value, Type targetType, object parameter, string language)
             => throw new NotImplementedException();
     }
-
 }
-

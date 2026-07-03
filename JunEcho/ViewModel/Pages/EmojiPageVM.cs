@@ -15,6 +15,7 @@ using System.Timers;
 using CommonModel.Utility;
 using Microsoft.UI.Dispatching;
 using System;
+using System.Linq;
 
 namespace JunEcho.ViewModel.Pages
 {
@@ -61,6 +62,65 @@ namespace JunEcho.ViewModel.Pages
             foreach (var g in groups)
             {
                 ItemGroups.Add(g);
+            }
+        }
+
+        /// <summary>
+        /// 根据ID查找EmojiItem
+        /// </summary>
+        public EmojiItem FindEmojiItemById(string itemId)
+        {
+            foreach (var group in ItemGroups)
+            {
+                var item = group.Children.FirstOrDefault(c => c.Id == itemId);
+                if (item != null)
+                    return item;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 将EmojiItem移动到目标组
+        /// </summary>
+        public async Task MoveItemToGroupAsync(EmojiItem draggedItem, string targetGroupId)
+        {
+            if (draggedItem == null || string.IsNullOrEmpty(targetGroupId))
+                return;
+
+            // 找到源组和目标组
+            var sourceGroup = ItemGroups.FirstOrDefault(g => g.Children.Any(c => c.Id == draggedItem.Id));
+            var targetGroup = ItemGroups.FirstOrDefault(g => g.Id == targetGroupId);
+
+            if (sourceGroup == null || targetGroup == null)
+                return;
+
+            // 同组不需要移动
+            if (sourceGroup.Id == targetGroupId)
+                return;
+
+            // 从源组移除
+            sourceGroup.Children.Remove(draggedItem);
+
+            // 更新父级ID
+            draggedItem.PId = targetGroupId;
+
+            // 添加到目标组
+            targetGroup.Children.Add(draggedItem);
+
+            // 更新数据库
+            await _emojiService.UpdateItemParentAsync(draggedItem.Id, targetGroupId);
+
+            // 更新排序
+            for (int i = 0; i < targetGroup.Children.Count; i++)
+            {
+                targetGroup.Children[i].Order = i;
+                await _emojiService.UpdateItemOrderAsync(targetGroup.Children[i].Id, i);
+            }
+
+            for (int i = 0; i < sourceGroup.Children.Count; i++)
+            {
+                sourceGroup.Children[i].Order = i;
+                await _emojiService.UpdateItemOrderAsync(sourceGroup.Children[i].Id, i);
             }
         }
     }

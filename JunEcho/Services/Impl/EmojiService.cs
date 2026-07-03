@@ -76,5 +76,15 @@ namespace JunEcho.Services.Impl
 
             return result;
         }
+
+        public async Task UpdateItemParentAsync(string itemId, string newParentId)
+        {
+            await Task.Run(() => _db.UpdateSourcePId(itemId, newParentId));
+        }
+
+        public async Task UpdateItemOrderAsync(string itemId, int newOrder)
+        {
+            await Task.Run(() => _db.UpdateSourceOrder(itemId, newOrder));
+        }
     }
 }

@@ -32,7 +32,7 @@
             <converters:ObjectToBoolConverter x:Key="ObjectToBoolConverter" />
 
             <ItemsPanelTemplate x:Key="ZoomedViewItemPanelTemplate">
-                <ItemsWrapGrid Orientation="Horizontal" Margin="0" GroupPadding="0" />
+                <ItemsWrapGrid Orientation="Horizontal" GroupPadding="0" />
             </ItemsPanelTemplate>
             <!-- Each item is an EmojiItem from the flattened Children -->
             <DataTemplate x:Key="ZoomedInTemplate">
@@ -62,11 +62,14 @@
                 </StackPanel>
             </DataTemplate>
 
-            <!-- Zoomed-out: DataContext is ICollectionViewGroup from CollectionGroups -->
+            <!--缩小视图模板: 显示分组名称，支持拖放-->
             <DataTemplate x:Key="ZoomedOutTemplate">
                 <TextBlock Text="{Binding Group.Group}"
                FontSize="18"
-               TextWrapping="Wrap" />
+               TextWrapping="Wrap"
+               AllowDrop="True"
+               DragOver="ZoomedOutItem_DragOver"
+               Drop="ZoomedOutItem_Drop" />
             </DataTemplate>
         </ResourceDictionary>
     </Page.Resources>
@@ -75,6 +78,7 @@
         <SemanticZoom x:Name="zoomView" RightTapped="zoomView_RightTapped" IsZoomedInViewActive="False">
             <SemanticZoom.ZoomedInView>
                 <ListView
+                    x:Name="EmojiListView"
                     ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
                     ItemTemplate="{StaticResource ZoomedInTemplate}"
                     ItemsPanel="{StaticResource ZoomedViewItemPanelTemplate}"
@@ -82,9 +86,11 @@
                     RightTapped="zoomViewItem_RightTapped"
                     CanReorderItems="True"
                     AllowDrop="True"
-                    SelectionMode="None">
+                    SelectionMode="None"
+                    DragItemsStarting="EmojiListView_DragItemsStarting"
+                    DragItemsCompleted="EmojiListView_DragItemsCompleted">
                     <ListView.GroupStyle>
-                        <GroupStyle HeaderTemplate="{StaticResource ZoomedInGroupHeaderTemplate}" />
+                        <GroupStyle HeaderTemplate="{StaticResource ZoomedInGroupHeaderTemplate}"  />
                     </ListView.GroupStyle>
                 </ListView>
             </SemanticZoom.ZoomedInView>
