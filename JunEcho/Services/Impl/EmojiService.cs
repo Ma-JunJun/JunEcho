@@ -1,4 +1,4 @@
-﻿using CommonModel.Entities;
+using CommonModel.Entities;
 
 using SqlClient;
 using SqlClient.Entity;
@@ -85,6 +85,21 @@ namespace JunEcho.Services.Impl
         public async Task UpdateItemOrderAsync(string itemId, int newOrder)
         {
             await Task.Run(() => _db.UpdateSourceOrder(itemId, newOrder));
+        }
+
+        public async Task InsertItemAsync(EmojiItem item)
+        {
+            var source = new Sources
+            {
+                Id = item.Id,
+                PId = item.PId,
+                Type = item.Type,
+                Source = item.Source,
+                Order = item.Order,
+                Tags = item.Tags
+            };
+
+            await Task.Run(() => _db.InsertSource(source));
         }
     }
 }

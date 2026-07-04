@@ -24,5 +24,10 @@ namespace JunEcho.Services
         /// 更新 Emoji 项的排序顺序。
         /// </summary>
         Task UpdateItemOrderAsync(string itemId, int newOrder);
+
+        /// <summary>
+        /// 插入新的 Emoji 项。
+        /// </summary>
+        Task InsertItemAsync(EmojiItem item);
     }
 }

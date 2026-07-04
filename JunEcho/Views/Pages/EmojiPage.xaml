@@ -90,7 +90,9 @@
                     CanReorderItems="True"
                     AllowDrop="True"
                     DragItemsStarting="EmojiListView_DragItemsStarting"
-                    DragItemsCompleted="EmojiListView_DragItemsCompleted">
+                    DragItemsCompleted="EmojiListView_DragItemsCompleted"
+                    DragOver="EmojiListView_DragOver"
+                    Drop="EmojiListView_Drop">
                     <ListView.GroupStyle>
                         <GroupStyle HeaderTemplate="{StaticResource ZoomedInGroupHeaderTemplate}"  />
                     </ListView.GroupStyle>

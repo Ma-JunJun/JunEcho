@@ -6,6 +6,7 @@ using JunEcho.Services;
 
 using Microsoft.UI.Xaml.Data;
 
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using System.Threading.Tasks;
@@ -128,6 +129,65 @@ namespace JunEcho.ViewModel.Pages
             {
                 sourceGroup.Children[i].Order = i;
                 await _emojiService.UpdateItemOrderAsync(sourceGroup.Children[i].Id, i);
+            }
+        }
+
+        /// <summary>
+        /// 导入外部文件到指定组
+        /// </summary>
+        public async Task ImportFilesAsync(IReadOnlyList<Windows.Storage.IStorageItem> files, string targetGroupId)
+        {
+            if (files == null || files.Count == 0 || string.IsNullOrEmpty(targetGroupId))
+                return;
+
+            var targetGroup = ItemGroups.FirstOrDefault(g => g.Id == targetGroupId);
+            if (targetGroup == null)
+                return;
+
+            // 获取支持的图片格式
+            var supportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg"
+            };
+
+            // 确保Emoji目录存在
+            CommonModel.Common.AppDataPaths.EnsureDirectories();
+
+            int order = targetGroup.Children.Count;
+
+            foreach (var file in files)
+            {
+                if (file is Windows.Storage.StorageFile storageFile)
+                {
+                    // 检查文件扩展名
+                    var ext = System.IO.Path.GetExtension(storageFile.Name);
+                    if (!supportedExtensions.Contains(ext))
+                        continue;
+
+                    // 复制文件到AppDataPaths.Emoji目录
+                    var destFileName = $"{Guid.NewGuid()}{ext}";
+                    var destPath = System.IO.Path.Combine(CommonModel.Common.AppDataPaths.Emoji, destFileName);
+                    
+                    // 使用File.Copy复制文件
+                    System.IO.File.Copy(storageFile.Path, destPath, true);
+
+                    // 创建EmojiItem
+                    var newItem = new EmojiItem
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        PId = targetGroupId,
+                        Type = "Emoji",
+                        Source = destPath,
+                        Order = order++,
+                        Tags = "拖入的表情"
+                    };
+
+                    // 添加到内存集合
+                    targetGroup.Children.Add(newItem);
+
+                    // 保存到数据库
+                    await _emojiService.InsertItemAsync(newItem);
+                }
             }
         }
     }
