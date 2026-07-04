@@ -168,6 +168,56 @@ namespace JunEcho.Views.Pages
             MessageBar.IsOpen = true;
         }
 
+        /// <summary>
+        /// 编辑标签：显示编辑对话框
+        /// </summary>
+        private async void EditItemTags_Click(object sender, RoutedEventArgs e)
+        {
+            var item = ViewModel.RightGroupChildItemData;
+            if (item == null || string.IsNullOrEmpty(item.Id))
+                return;
+
+            // 获取所属组名
+            var group = ViewModel.ItemGroups.FirstOrDefault(g => g.Children.Any(c => c.Id == item.Id));
+            var groupName = group?.Group ?? "未知组";
+
+            EditDialog.Title = "编辑标签";
+            EditTextBoxGroup.Text = groupName;
+            EditTextBoxGroup.IsEnabled = false; // 组名只读
+            EditTextBoxTags.Text = item.Tags ?? string.Empty;
+
+            var result = await EditDialog.ShowAsync();
+            if (result == ContentDialogResult.Primary)
+            {
+                var tags = EditTextBoxTags.Text?.Trim();
+                await ViewModel.UpdateItemTagsAsync(item.Id, tags);
+
+                MessageBar.Title = "操作成功";
+                MessageBar.Message = "已更新标签";
+                MessageBar.Severity = InfoBarSeverity.Success;
+                MessageBar.IsOpen = true;
+            }
+
+            EditTextBoxGroup.IsEnabled = true;
+        }
+
+        /// <summary>
+        /// 删除表情项：删除文件和记录
+        /// </summary>
+        private async void DeleteItem_Click(object sender, RoutedEventArgs e)
+        {
+            var item = ViewModel.RightGroupChildItemData;
+            if (item == null || string.IsNullOrEmpty(item.Id))
+                return;
+
+            await ViewModel.DeleteItemAsync(item.Id);
+
+            MessageBar.Title = "操作成功";
+            MessageBar.Message = "已删除表情";
+            MessageBar.Severity = InfoBarSeverity.Success;
+            MessageBar.IsOpen = true;
+        }
+
         private void ZoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             ((MenuFlyout)Resources["GroupItemFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });

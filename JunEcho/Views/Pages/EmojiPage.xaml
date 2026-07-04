@@ -24,8 +24,8 @@
             </MenuFlyout>
 
             <MenuFlyout x:Key="GroupItemFlyout">
-                <MenuFlyoutItem Text="编辑标签" IsEnabled="{Binding RightGroupChildItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
-                <MenuFlyoutItem Text="删除" IsEnabled="{Binding RightGroupChildItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
+                <MenuFlyoutItem Text="编辑标签" Click="EditItemTags_Click" IsEnabled="{Binding RightGroupChildItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
+                <MenuFlyoutItem Text="删除" Click="DeleteItem_Click" IsEnabled="{Binding RightGroupChildItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
             </MenuFlyout>
 
             <converters:PathToBitmapImageConverter x:Key="PathToBitmap" DecodePixelWidth="64" DecodePixelHeight="64" />

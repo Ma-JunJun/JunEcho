@@ -126,5 +126,15 @@ namespace JunEcho.Services.Impl
             await Task.Run(() => _db.DeleteSourcesByPId(groupId));
             await Task.Run(() => _db.DeleteSource(groupId));
         }
+
+        public async Task UpdateItemTagsAsync(string itemId, string tags)
+        {
+            await Task.Run(() => _db.UpdateSourceTags(itemId, tags));
+        }
+
+        public async Task DeleteItemAsync(string itemId)
+        {
+            await Task.Run(() => _db.DeleteSource(itemId));
+        }
     }
 }

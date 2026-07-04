@@ -44,5 +44,15 @@ namespace JunEcho.Services
         /// 删除 Emoji 分组及其所有子项。
         /// </summary>
         Task DeleteGroupAsync(string groupId);
+
+        /// <summary>
+        /// 更新 Emoji 项的标签。
+        /// </summary>
+        Task UpdateItemTagsAsync(string itemId, string tags);
+
+        /// <summary>
+        /// 删除 Emoji 项。
+        /// </summary>
+        Task DeleteItemAsync(string itemId);
     }
 }

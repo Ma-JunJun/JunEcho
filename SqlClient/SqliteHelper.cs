@@ -1102,6 +1102,15 @@ namespace SqlClient
                 new SqliteParameter("@pId", pId));
         }
 
+        /// <summary>更新 Sources 记录的 tags 字段。</summary>
+        public int UpdateSourceTags(string id, string? newTags)
+        {
+            return Update("Sources",
+                new Dictionary<string, object> { ["tags"] = (object?)newTags ?? DBNull.Value },
+                "id = @id",
+                new SqliteParameter("@id", id));
+        }
+
         #region IDisposable
 
         public void Dispose()

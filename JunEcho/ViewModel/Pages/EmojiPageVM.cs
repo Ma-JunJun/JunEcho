@@ -172,6 +172,64 @@ namespace JunEcho.ViewModel.Pages
         }
 
         /// <summary>
+        /// 更新表情项标签
+        /// </summary>
+        public async Task UpdateItemTagsAsync(string itemId, string tags)
+        {
+            if (string.IsNullOrEmpty(itemId))
+                return;
+
+            var item = FindEmojiItemById(itemId);
+            if (item == null)
+                return;
+
+            // 更新内存
+            item.Tags = tags;
+
+            // 更新数据库
+            await _emojiService.UpdateItemTagsAsync(itemId, tags);
+        }
+
+        /// <summary>
+        /// 删除表情项（删除文件+删除记录）
+        /// </summary>
+        public async Task DeleteItemAsync(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId))
+                return;
+
+            var item = FindEmojiItemById(itemId);
+            if (item == null)
+                return;
+
+            // 删除文件
+            if (!string.IsNullOrEmpty(item.Source) && System.IO.File.Exists(item.Source))
+            {
+                try
+                {
+                    System.IO.File.Delete(item.Source);
+                }
+                catch
+                {
+                    // 文件删除失败，忽略
+                }
+            }
+
+            // 从内存中移除
+            foreach (var group in ItemGroups)
+            {
+                if (group.Children.Contains(item))
+                {
+                    group.Children.Remove(item);
+                    break;
+                }
+            }
+
+            // 从数据库中删除
+            await _emojiService.DeleteItemAsync(itemId);
+        }
+
+        /// <summary>
         /// 将EmojiItem移动到目标组
         /// </summary>
         public async Task MoveItemToGroupAsync(EmojiItem draggedItem, string targetGroupId)
