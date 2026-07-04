@@ -37,7 +37,8 @@ namespace JunEcho.ViewModel.Pages
         /// GridView sees one group per EmojiItemGroup, with Children as items.
         /// </summary>
 
-        public CollectionViewSource GroupedView { get; }
+        [ObservableProperty]
+        private CollectionViewSource groupedView;
 
         public EmojiPageVM(IEmojiService ? emojiService)
         {

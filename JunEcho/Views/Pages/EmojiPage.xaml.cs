@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -28,7 +29,6 @@ namespace JunEcho.Views.Pages
             this.DataContext = ViewModel;
             this.Loaded += EmojiPage_Loaded;
             this.Unloaded += EmojiPage_Unloaded;
-
         }
 
         private async void EmojiPage_Loaded(object sender, RoutedEventArgs e)
@@ -42,17 +42,29 @@ namespace JunEcho.Views.Pages
         private void EmojiPage_Unloaded(object sender, RoutedEventArgs e)
         {
             if (ViewModel == null) return;
-
+            DataContext = null;
             foreach (var group in ViewModel.ItemGroups)
             {
                 foreach (var item in group.Children)
                 {
                     item.Source = null;
+                    item.Order = null;
+                    item.Id = String.Empty;
+                    item.Type = null;
+                    item.Tags = null;
+                    item.PId = null;
                 }
+                group.Children.Clear();
+                group.Order = null;
+                group.Id = String.Empty;
+                group.Tags = null;
+                group.Type = null;
             }
-
-            ViewModel.GroupedView.Source = null;
             ViewModel.ItemGroups.Clear();
+            ViewModel.GroupedView.Source = null;
+            this.Loaded -= EmojiPage_Loaded;
+            this.Unloaded -= EmojiPage_Unloaded;
+            GC.Collect();
         }
 
         private void ZoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)
