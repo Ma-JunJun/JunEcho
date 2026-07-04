@@ -6,17 +6,17 @@ using JunEcho.Services;
 
 using Microsoft.UI.Xaml.Data;
 
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using Microsoft.UI.Xaml;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.Input;
-using System.Diagnostics;
-using System.Timers;
-using CommonModel.Utility;
-using Microsoft.UI.Dispatching;
-using System;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+
+using CommunityToolkit.Mvvm.Input;
+using CommonModel.Utility;
+using Microsoft.UI.Xaml;
+using Windows.Storage;
 
 namespace JunEcho.ViewModel.Pages
 {
@@ -135,7 +135,7 @@ namespace JunEcho.ViewModel.Pages
         /// <summary>
         /// 导入外部文件到指定组
         /// </summary>
-        public async Task ImportFilesAsync(IReadOnlyList<Windows.Storage.IStorageItem> files, string targetGroupId)
+        public async Task ImportFilesAsync(IReadOnlyList<IStorageItem> files, string targetGroupId)
         {
             if (files == null || files.Count == 0 || string.IsNullOrEmpty(targetGroupId))
                 return;
@@ -147,7 +147,7 @@ namespace JunEcho.ViewModel.Pages
             // 获取支持的图片格式
             var supportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg"
+                ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp"
             };
 
             // 确保Emoji目录存在
@@ -157,19 +157,32 @@ namespace JunEcho.ViewModel.Pages
 
             foreach (var file in files)
             {
-                if (file is Windows.Storage.StorageFile storageFile)
+                if (file is StorageFile storageFile)
                 {
                     // 检查文件扩展名
                     var ext = System.IO.Path.GetExtension(storageFile.Name);
                     if (!supportedExtensions.Contains(ext))
                         continue;
 
-                    // 复制文件到AppDataPaths.Emoji目录
-                    var destFileName = $"{Guid.NewGuid()}{ext}";
-                    var destPath = System.IO.Path.Combine(CommonModel.Common.AppDataPaths.Emoji, destFileName);
-                    
-                    // 使用File.Copy复制文件
-                    System.IO.File.Copy(storageFile.Path, destPath, true);
+                    string destPath;
+
+                    // 使用Stream读取文件，不依赖文件路径
+                    using var stream = await storageFile.OpenStreamForReadAsync();
+
+                    // webp格式需要转换（静态->png，动画->gif）
+                    if (ext.Equals(".webp", StringComparison.OrdinalIgnoreCase))
+                    {
+                        destPath = await stream.ConvertWebpFromStreamAsync(CommonModel.Common.AppDataPaths.Emoji);
+                    }
+                    else
+                    {
+                        // 复制文件到AppDataPaths.Emoji目录
+                        var destFileName = $"{Guid.NewGuid()}{ext}";
+                        destPath = System.IO.Path.Combine(CommonModel.Common.AppDataPaths.Emoji, destFileName);
+                        
+                        using var destStream = System.IO.File.Create(destPath);
+                        await stream.CopyToAsync(destStream);
+                    }
 
                     // 创建EmojiItem
                     var newItem = new EmojiItem
