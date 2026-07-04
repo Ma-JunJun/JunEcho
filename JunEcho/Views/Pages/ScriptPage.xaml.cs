@@ -39,6 +39,7 @@ namespace JunEcho.Views.Pages
             treeView.ItemsSource = null;
             ViewModel.Titles.Clear();
             ViewModel.RootChats.Clear();
+            this.Bindings.StopTracking();
         }
 
         // ── Flyout Click handlers ──

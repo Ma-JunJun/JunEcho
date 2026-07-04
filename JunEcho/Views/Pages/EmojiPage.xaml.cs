@@ -50,23 +50,14 @@ namespace JunEcho.Views.Pages
                 foreach (var item in group.Children)
                 {
                     item.Source = null;
-                    item.Order = null;
-                    item.Id = String.Empty;
-                    item.Type = null;
-                    item.Tags = null;
-                    item.PId = null;
                 }
                 group.Children.Clear();
-                group.Order = null;
-                group.Id = String.Empty;
-                group.Tags = null;
-                group.Type = null;
             }
             ViewModel.ItemGroups.Clear();
             ViewModel.GroupedView.Source = null;
             this.Loaded -= EmojiPage_Loaded;
             this.Unloaded -= EmojiPage_Unloaded;
-            GC.Collect();
+            this.Bindings.StopTracking();
         }
 
         private void ZoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)

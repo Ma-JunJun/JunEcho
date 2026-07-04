@@ -62,12 +62,20 @@ namespace CommonModel.Entities
         private string? _cacheSource;
         private SynchronizationContext? _syncContext;
         /// <summary>
-        /// 缓存路径（懒加载）：没有缓存时先返回空串，后台异步压缩完成后通知更新
+        /// 缓存路径（懒加载）：初始值为Source改后缀为.jpg，不存在则后台压缩
         /// </summary>
         public string? CacheSource
         {
             get
             {
+                // 首次访问时，从Source推导缓存路径
+                if (string.IsNullOrEmpty(_cacheSource) && !string.IsNullOrEmpty(Source))
+                {
+                    var cacheDir = Path.Combine(CommonModel.Common.AppDataPaths.Emoji, "Cache");
+                    var fileName = Path.GetFileNameWithoutExtension(Path.GetFileName(Source)) + ".jpg";
+                    _cacheSource = Path.Combine(cacheDir, fileName);
+                }
+
                 // 如果已缓存且文件存在，直接返回
                 if (!string.IsNullOrEmpty(_cacheSource) && File.Exists(_cacheSource))
                     return _cacheSource;
@@ -79,40 +87,28 @@ namespace CommonModel.Entities
                 // 捕获UI线程的SynchronizationContext（首次访问时在UI线程）
                 _syncContext ??= SynchronizationContext.Current;
 
-                // 检查缓存目录
-                var cacheDir = Path.Combine(CommonModel.Common.AppDataPaths.Emoji, "Cache");
-                Directory.CreateDirectory(cacheDir);
-
-                // 缓存文件名：原文件名（不含扩展名）+.jpg
-                var fileName = Path.GetFileNameWithoutExtension(Path.GetFileName(Source)) + ".jpg";
-                var cachePath = Path.Combine(cacheDir, fileName);
-
-                // 如果缓存文件已存在，直接返回
-                if (File.Exists(cachePath))
-                {
-                    _cacheSource = cachePath;
-                    return _cacheSource;
-                }
+                // 确保Cache目录存在
+                Directory.CreateDirectory(Path.GetDirectoryName(_cacheSource)!);
 
                 // 没有缓存，先返回空串，后台异步压缩
                 _ = Task.Run(async () =>
                 {
                     try
                     {
-                        await ImageExtensions.ConvertToJpgAsync(Source, cachePath, 64, 64, 75);
-                        _cacheSource = cachePath;
+                        await ImageExtensions.ConvertToJpgAsync(Source, _cacheSource, 64, 64, 75);
                         // 回到UI线程触发通知
                         _syncContext?.Post(_ => OnPropertyChanged(nameof(CacheSource)), null);
                     }
                     catch
                     {
+                        // 压缩失败，设置为原路径
                         _cacheSource = Source;
                         _syncContext?.Post(_ => OnPropertyChanged(nameof(CacheSource)), null);
                     }
                 });
 
                 // 先返回空串，不阻塞UI
-                return string.Empty;
+                return "ms-appx:///Assets/Loading.gif";
             }
         }
 
