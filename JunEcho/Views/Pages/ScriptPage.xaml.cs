@@ -34,6 +34,10 @@ namespace JunEcho.Views.Pages
 
         private void ScriptPage_Unloaded(object sender, RoutedEventArgs e)
         {
+            this.Unloaded -= ScriptPage_Unloaded;
+            this.DataContext = null;
+            treeView.ItemsSource = null;
+            ViewModel.Titles.Clear();
             ViewModel.RootChats.Clear();
         }
 
