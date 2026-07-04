@@ -114,5 +114,6 @@
                 <TextBox x:Name="EditTextBoxTags" PlaceholderText="标签：" />
             </StackPanel>
         </ContentDialog>
+        <InfoBar x:Name="MessageBar" IsOpen="False" Message="" VerticalAlignment="Bottom" Severity="Success"/>
     </Grid>
 </Page>

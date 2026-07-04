@@ -101,6 +101,11 @@ namespace JunEcho.Views.Pages
                     return;
 
                 await ViewModel.AddGroupAsync(groupName, tags);
+
+                MessageBar.Title = "操作成功";
+                MessageBar.Message = $"已创建新组：{groupName}";
+                MessageBar.Severity = InfoBarSeverity.Success;
+                MessageBar.IsOpen = true;
             }
         }
 
