@@ -115,5 +115,16 @@ namespace JunEcho.Services.Impl
 
             await Task.Run(() => _db.InsertSource(source));
         }
+
+        public async Task UpdateGroupAsync(EmojiItemGroup group)
+        {
+            await Task.Run(() => _db.UpdateSourceGroupAndTags(group.Id, group.Group, group.Tags));
+        }
+
+        public async Task DeleteGroupAsync(string groupId)
+        {
+            await Task.Run(() => _db.DeleteSourcesByPId(groupId));
+            await Task.Run(() => _db.DeleteSource(groupId));
+        }
     }
 }

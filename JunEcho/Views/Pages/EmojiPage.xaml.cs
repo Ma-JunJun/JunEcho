@@ -109,6 +109,65 @@ namespace JunEcho.Views.Pages
             }
         }
 
+        /// <summary>
+        /// 修改组：显示编辑对话框
+        /// </summary>
+        private async void EditGroup_Click(object sender, RoutedEventArgs e)
+        {
+            var groupId = ViewModel.RightGroupItemData.Id;
+            if (string.IsNullOrEmpty(groupId))
+                return;
+
+            var group = ViewModel.ItemGroups.FirstOrDefault(g => g.Id == groupId);
+            if (group == null)
+                return;
+
+            EditDialog.Title = "修改组";
+            EditTextBoxGroup.Text = group.Group ?? string.Empty;
+            EditTextBoxTags.Text = group.Tags ?? string.Empty;
+
+            var result = await EditDialog.ShowAsync();
+            if (result == ContentDialogResult.Primary)
+            {
+                var groupName = EditTextBoxGroup.Text?.Trim();
+                var tags = EditTextBoxTags.Text?.Trim();
+
+                if (string.IsNullOrEmpty(groupName))
+                    return;
+
+                await ViewModel.UpdateGroupAsync(groupId, groupName, tags);
+
+                MessageBar.Title = "操作成功";
+                MessageBar.Message = $"已修改组：{groupName}";
+                MessageBar.Severity = InfoBarSeverity.Success;
+                MessageBar.IsOpen = true;
+            }
+        }
+
+        /// <summary>
+        /// 删除组：递归删除子项和文件
+        /// </summary>
+        private async void DeleteGroup_Click(object sender, RoutedEventArgs e)
+        {
+            var groupId = ViewModel.RightGroupItemData.Id;
+            if (string.IsNullOrEmpty(groupId))
+                return;
+
+            var group = ViewModel.ItemGroups.FirstOrDefault(g => g.Id == groupId);
+            if (group == null)
+                return;
+
+            var groupName = group.Group ?? "未知组";
+            var childCount = group.Children.Count;
+
+            await ViewModel.DeleteGroupAsync(groupId);
+
+            MessageBar.Title = "操作成功";
+            MessageBar.Message = $"已删除组：{groupName}，包含 {childCount} 个表情";
+            MessageBar.Severity = InfoBarSeverity.Success;
+            MessageBar.IsOpen = true;
+        }
+
         private void ZoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             ((MenuFlyout)Resources["GroupItemFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });

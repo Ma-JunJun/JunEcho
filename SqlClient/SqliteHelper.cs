@@ -1082,6 +1082,26 @@ namespace SqlClient
                 new SqliteParameter("@id", id));
         }
 
+        /// <summary>更新 Sources 记录的 group 和 tags 字段。</summary>
+        public int UpdateSourceGroupAndTags(string id, string? newGroup, string? newTags)
+        {
+            return Update("Sources",
+                new Dictionary<string, object>
+                {
+                    ["group"] = (object?)newGroup ?? DBNull.Value,
+                    ["tags"] = (object?)newTags ?? DBNull.Value
+                },
+                "id = @id",
+                new SqliteParameter("@id", id));
+        }
+
+        /// <summary>根据 p_id 删除所有子项 Sources 记录。</summary>
+        public int DeleteSourcesByPId(string pId)
+        {
+            return Delete("Sources", "p_id = @pId",
+                new SqliteParameter("@pId", pId));
+        }
+
         #region IDisposable
 
         public void Dispose()

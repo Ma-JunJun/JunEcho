@@ -19,8 +19,8 @@
 
             <MenuFlyout x:Key="GroupFlyout">
                 <MenuFlyoutItem Text="新建组" Click="AddGroup_Click" />
-                <MenuFlyoutItem Text="修改组" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
-                <MenuFlyoutItem Text="删除组" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
+                <MenuFlyoutItem Text="修改组" Click="EditGroup_Click" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
+                <MenuFlyoutItem Text="删除组" Click="DeleteGroup_Click" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
             </MenuFlyout>
 
             <MenuFlyout x:Key="GroupItemFlyout">

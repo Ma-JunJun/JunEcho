@@ -34,5 +34,15 @@ namespace JunEcho.Services
         /// 插入新的 Emoji 分组。
         /// </summary>
         Task InsertGroupAsync(EmojiItemGroup group);
+
+        /// <summary>
+        /// 更新 Emoji 分组。
+        /// </summary>
+        Task UpdateGroupAsync(EmojiItemGroup group);
+
+        /// <summary>
+        /// 删除 Emoji 分组及其所有子项。
+        /// </summary>
+        Task DeleteGroupAsync(string groupId);
     }
 }

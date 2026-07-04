@@ -117,6 +117,61 @@ namespace JunEcho.ViewModel.Pages
         }
 
         /// <summary>
+        /// 修改分组
+        /// </summary>
+        public async Task UpdateGroupAsync(string groupId, string groupName, string tags)
+        {
+            if (string.IsNullOrEmpty(groupId) || string.IsNullOrEmpty(groupName))
+                return;
+
+            var group = ItemGroups.FirstOrDefault(g => g.Id == groupId);
+            if (group == null)
+                return;
+
+            // 更新内存中的数据
+            group.Group = groupName;
+            group.Tags = tags;
+
+            // 更新数据库
+            await _emojiService.UpdateGroupAsync(group);
+        }
+
+        /// <summary>
+        /// 删除分组（递归删除子项+删除文件）
+        /// </summary>
+        public async Task DeleteGroupAsync(string groupId)
+        {
+            if (string.IsNullOrEmpty(groupId))
+                return;
+
+            var group = ItemGroups.FirstOrDefault(g => g.Id == groupId);
+            if (group == null)
+                return;
+
+            // 删除子项的文件
+            foreach (var child in group.Children)
+            {
+                if (!string.IsNullOrEmpty(child.Source) && System.IO.File.Exists(child.Source))
+                {
+                    try
+                    {
+                        System.IO.File.Delete(child.Source);
+                    }
+                    catch
+                    {
+                        // 文件删除失败，忽略
+                    }
+                }
+            }
+
+            // 从内存中移除
+            ItemGroups.Remove(group);
+
+            // 从数据库中删除（先删子项，再删组）
+            await _emojiService.DeleteGroupAsync(groupId);
+        }
+
+        /// <summary>
         /// 将EmojiItem移动到目标组
         /// </summary>
         public async Task MoveItemToGroupAsync(EmojiItem draggedItem, string targetGroupId)
