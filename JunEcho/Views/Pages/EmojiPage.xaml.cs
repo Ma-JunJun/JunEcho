@@ -14,6 +14,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
 
 namespace JunEcho.Views.Pages
 {
@@ -103,16 +104,23 @@ namespace JunEcho.Views.Pages
         // ========== ZoomedInView 内部拖动逻辑 ==========
 
         /// <summary>
-        /// 拖动开始：封装EmojiItem的ID + key标识
+        /// 拖动开始：封装EmojiItem的ID + key标识 + 文件路径（支持外部拖放）
         /// </summary>
-        private void EmojiListView_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
+        private async void EmojiListView_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
         {
             if (e.Items.Count > 0 && e.Items[0] is EmojiItem draggedItem)
             {
-                // 封装数据：key + item ID
+                // 封装数据：key + item ID（用于内部拖动）
                 e.Data.Properties.Add(DragDataKey, draggedItem.Id);
                 e.Data.SetText(draggedItem.Id); // 兼容默认拖放
-                e.Data.RequestedOperation = DataPackageOperation.Move;
+                e.Data.RequestedOperation = DataPackageOperation.Move | DataPackageOperation.Copy;
+
+                // 封装文件路径（用于外部拖动，如拖到Explorer）
+                if (!string.IsNullOrEmpty(draggedItem.Source) && System.IO.File.Exists(draggedItem.Source))
+                {
+                    var file = await StorageFile.GetFileFromPathAsync(draggedItem.Source);
+                    e.Data.SetStorageItems(new List<IStorageItem> { file });
+                }
 
                 // 切换到ZoomedOutView
                 zoomView.IsZoomedInViewActive = false;
