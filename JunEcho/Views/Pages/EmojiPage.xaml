@@ -42,6 +42,7 @@
                 Background="Transparent">
                     <!--后期不在使用Converter，将bind本地缓存目录位置。-->
                     <Image Source="{Binding Source, Converter={StaticResource PathToBitmap}}"
+                           Tapped="Image_Tapped"
                MaxHeight="64" MinHeight="32"
                MaxWidth="64" MinWidth="32"
                Stretch="Uniform"
@@ -114,6 +115,10 @@
                 <TextBox x:Name="EditTextBoxTags" PlaceholderText="标签：" />
             </StackPanel>
         </ContentDialog>
-        <InfoBar x:Name="MessageBar" IsOpen="False" Message="" VerticalAlignment="Bottom" Severity="Success"/>
+        <InfoBar Title="{Binding MessageTitle, Mode=OneWay}" 
+                 Message="{Binding MessageContent, Mode=OneWay}" 
+                 IsOpen="{Binding IsMessageOpen, Mode=TwoWay}" 
+                 Severity="{Binding MessageSeverity, Mode=OneWay}" 
+                 VerticalAlignment="Bottom"/>
     </Grid>
 </Page>

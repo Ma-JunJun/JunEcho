@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.Versioning;
 
@@ -166,7 +166,6 @@ namespace Win32Library.Window
                 if (hwnd != IntPtr.Zero)
                 {
                     PInvoke.SetForegroundWindow((HWND)hwnd);
-                    Thread.Sleep(50);
                 }
 
                 // 计算所需 INPUT 数量：每个字符一次按下+一次释放；appendEnter 时额外追加回车键的按下+释放
@@ -259,6 +258,81 @@ namespace Win32Library.Window
                 if (blocked)
                     PInvoke.BlockInput(false);
             }
+        }
+
+        /// <summary>
+        /// 向目标窗口发送快捷键组合，支持 Ctrl/Shift/Alt 修饰键与任意虚拟键码组合。
+        /// 发送前通过 BlockInput 阻塞用户物理输入（需管理员权限），发送完成后立即解除。
+        /// </summary>
+        /// <param name="hwnd">
+        /// 目标窗口句柄。传 IntPtr.Zero 时发送到当前前台窗口，
+        /// 否则会尝试将目标窗口拉到前台后再发送。
+        /// </param>
+        /// <param name="vk">主键的虚拟键码（如 0x43 表示 'C'，参见 VK_ 常量）</param>
+        /// <param name="modifiers">修饰键组合（可多选，如 ModifierKey.Ctrl | ModifierKey.Shift）</param>
+        public static unsafe void SendKey(IntPtr hwnd, ushort vk, ModifierKey modifiers = ModifierKey.None)
+        {
+            bool blocked = false;
+            try
+            {
+                blocked = PInvoke.BlockInput(true);
+
+                if (hwnd != IntPtr.Zero)
+                    PInvoke.SetForegroundWindow((HWND)hwnd);
+
+                var inputs = new List<INPUT>(6);
+
+                // 按下修饰键
+                if ((modifiers & ModifierKey.Ctrl) != 0)
+                    inputs.Add(CreateKeyInput(0x11, false)); // VK_CONTROL
+                if ((modifiers & ModifierKey.Shift) != 0)
+                    inputs.Add(CreateKeyInput(0x10, false)); // VK_SHIFT
+                if ((modifiers & ModifierKey.Alt) != 0)
+                    inputs.Add(CreateKeyInput(0x12, false)); // VK_MENU
+
+                // 按下主键
+                inputs.Add(CreateKeyInput(vk, false));
+                // 释放主键
+                inputs.Add(CreateKeyInput(vk, true));
+
+                // 释放修饰键（逆序）
+                if ((modifiers & ModifierKey.Alt) != 0)
+                    inputs.Add(CreateKeyInput(0x12, true));
+                if ((modifiers & ModifierKey.Shift) != 0)
+                    inputs.Add(CreateKeyInput(0x10, true));
+                if ((modifiers & ModifierKey.Ctrl) != 0)
+                    inputs.Add(CreateKeyInput(0x11, true));
+
+                var arr = inputs.ToArray();
+                fixed (INPUT* pInputs = arr)
+                {
+                    PInvoke.SendInput((uint)arr.Length, pInputs, sizeof(INPUT));
+                }
+            }
+            finally
+            {
+                if (blocked)
+                    PInvoke.BlockInput(false);
+            }
+        }
+
+        private static INPUT CreateKeyInput(ushort vk, bool keyUp)
+        {
+            return new INPUT
+            {
+                type = INPUT_TYPE.INPUT_KEYBOARD,
+                Anonymous = new INPUT._Anonymous_e__Union
+                {
+                    ki = new KEYBDINPUT
+                    {
+                        wVk = (VIRTUAL_KEY)vk,
+                        wScan = 0,
+                        dwFlags = keyUp ? KEYBD_EVENT_FLAGS.KEYEVENTF_KEYUP : 0,
+                        time = 0,
+                        dwExtraInfo = UIntPtr.Zero
+                    }
+                }
+            };
         }
 
         /// <summary>获取窗口所属进程的 PID</summary>

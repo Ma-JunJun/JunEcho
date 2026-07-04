@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Input;
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -102,10 +103,7 @@ namespace JunEcho.Views.Pages
 
                 await ViewModel.AddGroupAsync(groupName, tags);
 
-                MessageBar.Title = "操作成功";
-                MessageBar.Message = $"已创建新组：{groupName}";
-                MessageBar.Severity = InfoBarSeverity.Success;
-                MessageBar.IsOpen = true;
+                ViewModel.ShowMessage("操作成功", $"已创建新组：{groupName}");
             }
         }
 
@@ -137,10 +135,7 @@ namespace JunEcho.Views.Pages
 
                 await ViewModel.UpdateGroupAsync(groupId, groupName, tags);
 
-                MessageBar.Title = "操作成功";
-                MessageBar.Message = $"已修改组：{groupName}";
-                MessageBar.Severity = InfoBarSeverity.Success;
-                MessageBar.IsOpen = true;
+                ViewModel.ShowMessage("操作成功", $"已修改组：{groupName}");
             }
         }
 
@@ -162,10 +157,7 @@ namespace JunEcho.Views.Pages
 
             await ViewModel.DeleteGroupAsync(groupId);
 
-            MessageBar.Title = "操作成功";
-            MessageBar.Message = $"已删除组：{groupName}，包含 {childCount} 个表情";
-            MessageBar.Severity = InfoBarSeverity.Success;
-            MessageBar.IsOpen = true;
+            ViewModel.ShowMessage("操作成功", $"已删除组：{groupName}，包含 {childCount} 个表情");
         }
 
         /// <summary>
@@ -192,10 +184,7 @@ namespace JunEcho.Views.Pages
                 var tags = EditTextBoxTags.Text?.Trim();
                 await ViewModel.UpdateItemTagsAsync(item.Id, tags);
 
-                MessageBar.Title = "操作成功";
-                MessageBar.Message = "已更新标签";
-                MessageBar.Severity = InfoBarSeverity.Success;
-                MessageBar.IsOpen = true;
+                ViewModel.ShowMessage("操作成功", "已更新标签");
             }
 
             EditTextBoxGroup.IsEnabled = true;
@@ -212,10 +201,18 @@ namespace JunEcho.Views.Pages
 
             await ViewModel.DeleteItemAsync(item.Id);
 
-            MessageBar.Title = "操作成功";
-            MessageBar.Message = "已删除表情";
-            MessageBar.Severity = InfoBarSeverity.Success;
-            MessageBar.IsOpen = true;
+            ViewModel.ShowMessage("操作成功", "已删除表情");
+        }
+
+        /// <summary>
+        /// 点击Image：调用VM发送表情
+        /// </summary>
+        private async void Image_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            if (sender is Image image && image.DataContext is EmojiItem item)
+            {
+                await ViewModel.SendMessageAsync(item);
+            }
         }
 
         private void ZoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)

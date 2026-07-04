@@ -15,6 +15,7 @@ using System.Diagnostics;
 using Win32Library.Window;
 
 using WinUIEx;
+using Microsoft.UI.Dispatching;
 
 namespace JunEcho
 {
@@ -39,6 +40,7 @@ namespace JunEcho
                 var services = new ServiceCollection();
                 // Infrastructure
                 services.AddSingleton<SqliteHelper>();
+                services.AddSingleton<DispatcherQueue>(DispatcherQueue.GetForCurrentThread());
                 services.AddSingleton<IAdsorptionSettings, AdsorptionSettings>();
                 services.AddTransient<IDispatcherService, DispatcherService>();
                 // Services

@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Data;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,13 +17,22 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using CommonModel.Utility;
 using Microsoft.UI.Xaml;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
+using Microsoft.UI.Xaml.Controls;
+using Win32Library.Window;
+using Win32Library.Common.Core;
+using Microsoft.UI.Dispatching;
+using System.Threading;
 
 namespace JunEcho.ViewModel.Pages
 {
     internal partial class EmojiPageVM : ObservableObject
     {
         private readonly IEmojiService _emojiService;
+        private readonly IWindowAdsorptionService _adsorptionService;
+        private readonly IAdsorptionSettings _adsorptionSettings;
+        private readonly DispatcherQueue _dispatcherQueue;
 
         [ObservableProperty]
         private ObservableCollection<EmojiItemGroup> _itemGroups = [];
@@ -33,6 +43,18 @@ namespace JunEcho.ViewModel.Pages
         [ObservableProperty]
         private EmojiItem rightGroupChildItemData = new();
 
+        [ObservableProperty]
+        private string messageTitle = string.Empty;
+
+        [ObservableProperty]
+        private string messageContent = string.Empty;
+
+        [ObservableProperty]
+        private bool isMessageOpen;
+
+        [ObservableProperty]
+        private InfoBarSeverity messageSeverity = InfoBarSeverity.Success;
+
         /// <summary>
         /// Grouped view for SemanticZoom. Source is set to ItemGroups so the
         /// GridView sees one group per EmojiItemGroup, with Children as items.
@@ -41,9 +63,12 @@ namespace JunEcho.ViewModel.Pages
         [ObservableProperty]
         private CollectionViewSource groupedView;
 
-        public EmojiPageVM(IEmojiService ? emojiService)
+        public EmojiPageVM(IEmojiService? emojiService, IWindowAdsorptionService? adsorptionService, IAdsorptionSettings? adsorptionSettings, DispatcherQueue? dispatcherQueue)
         {
             _emojiService = emojiService is null ? throw new ArgumentNullException(nameof(emojiService)) : emojiService;
+            _adsorptionService = adsorptionService ?? throw new ArgumentNullException(nameof(adsorptionService));
+            _adsorptionSettings = adsorptionSettings ?? throw new ArgumentNullException(nameof(adsorptionSettings));
+            _dispatcherQueue = dispatcherQueue ?? throw new ArgumentNullException(nameof(dispatcherQueue));
 
             GroupedView = new CollectionViewSource
             {
@@ -51,6 +76,17 @@ namespace JunEcho.ViewModel.Pages
                 ItemsPath = new PropertyPath(nameof(EmojiItemGroup.Children)),
                 Source = _itemGroups
             };
+        }
+
+        /// <summary>
+        /// 显示消息提示
+        /// </summary>
+        public void ShowMessage(string title, string message, InfoBarSeverity severity = InfoBarSeverity.Success)
+        {
+            MessageTitle = title;
+            MessageContent = message;
+            MessageSeverity = severity;
+            IsMessageOpen = true;
         }
 
         /// <summary>
@@ -70,6 +106,74 @@ namespace JunEcho.ViewModel.Pages
             foreach (var g in groups)
             {
                 ItemGroups.Add(g);
+            }
+        }
+
+        /// <summary>
+        /// 发送表情：复制文件到剪贴板，然后粘贴到目标窗口
+        /// </summary>
+        public async Task SendMessageAsync(EmojiItem item)
+        {
+            if (item == null)
+                return;
+
+            // 检查吸附状态
+            if (!_adsorptionSettings.AdsorptionState)
+            {
+                ShowMessage("发送失败", "请先开启吸附功能", InfoBarSeverity.Warning);
+                return;
+            }
+
+            if (string.IsNullOrEmpty(item.Source))
+                return;
+
+            // 检查本地文件是否存在
+            if (!File.Exists(item.Source))
+            {
+                ShowMessage("发送失败", "文件不存在", InfoBarSeverity.Error);
+                return;
+            }
+
+            var file = await StorageFile.GetFileFromPathAsync(item.Source);
+
+            // 备份原始剪贴板内容
+            var backupContent = Clipboard.GetContent();
+            var backupText = backupContent.Contains(StandardDataFormats.Text)
+                ? await backupContent.GetTextAsync()
+                : null;
+
+            try
+            {
+                // 设置文件到剪贴板
+                var dataPackage = new DataPackage();
+                dataPackage.SetStorageItems(new List<IStorageItem> { file });
+                Clipboard.SetContent(dataPackage);
+
+                // 模拟Ctrl+V粘贴到目标窗口
+                // TODO: 需要调用Win32 API模拟键盘输入
+                if (_adsorptionService.ActiveTarget.CaretHwnd != IntPtr.Zero)
+                {
+                    WindowHelper.SendKey(_adsorptionService.ActiveTarget.CaretHwnd, VK.V, ModifierKey.Ctrl);
+                    WindowHelper.SendKey(_adsorptionService.ActiveTarget.CaretHwnd, VK.RETURN, ModifierKey.None);
+                }
+
+                ShowMessage("发送成功", "表情已发送");
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("发送失败", ex.Message, InfoBarSeverity.Error);
+            }
+            finally
+            {
+                // 延迟后恢复原始剪贴板
+                await Task.Delay(100);
+                Clipboard.Clear();
+                if (backupText != null)
+                {
+                    var restorePackage = new DataPackage();
+                    restorePackage.SetText(backupText);
+                    Clipboard.SetContent(restorePackage);
+                }
             }
         }
 
