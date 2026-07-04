@@ -82,6 +82,28 @@ namespace JunEcho.Views.Pages
             }
         }
 
+        /// <summary>
+        /// 新建组：显示编辑对话框
+        /// </summary>
+        private async void AddGroup_Click(object sender, RoutedEventArgs e)
+        {
+            EditDialog.Title = "新建组";
+            EditTextBoxGroup.Text = string.Empty;
+            EditTextBoxTags.Text = string.Empty;
+
+            var result = await EditDialog.ShowAsync();
+            if (result == ContentDialogResult.Primary)
+            {
+                var groupName = EditTextBoxGroup.Text?.Trim();
+                var tags = EditTextBoxTags.Text?.Trim();
+
+                if (string.IsNullOrEmpty(groupName))
+                    return;
+
+                await ViewModel.AddGroupAsync(groupName, tags);
+            }
+        }
+
         private void ZoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             ((MenuFlyout)Resources["GroupItemFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });

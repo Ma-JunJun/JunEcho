@@ -29,5 +29,10 @@ namespace JunEcho.Services
         /// 插入新的 Emoji 项。
         /// </summary>
         Task InsertItemAsync(EmojiItem item);
+
+        /// <summary>
+        /// 插入新的 Emoji 分组。
+        /// </summary>
+        Task InsertGroupAsync(EmojiItemGroup group);
     }
 }

@@ -18,7 +18,7 @@
             <!--内部组件资源不可以通过资源字典引用！！！-->
 
             <MenuFlyout x:Key="GroupFlyout">
-                <MenuFlyoutItem Text="新建组"  />
+                <MenuFlyoutItem Text="新建组" Click="AddGroup_Click" />
                 <MenuFlyoutItem Text="修改组" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
                 <MenuFlyoutItem Text="删除组" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
             </MenuFlyout>
@@ -92,6 +92,7 @@
                     DragItemsStarting="EmojiListView_DragItemsStarting"
                     DragItemsCompleted="EmojiListView_DragItemsCompleted"
                     DragOver="EmojiListView_DragOver"
+                    SelectionMode="None"
                     Drop="EmojiListView_Drop">
                     <ListView.GroupStyle>
                         <GroupStyle HeaderTemplate="{StaticResource ZoomedInGroupHeaderTemplate}"  />
@@ -105,5 +106,13 @@
                 </ListView>
             </SemanticZoom.ZoomedOutView>
         </SemanticZoom>
+        <ContentDialog x:Name="EditDialog" Title="编辑框"
+               PrimaryButtonText="提交" SecondaryButtonText="取消"
+               DefaultButton="Primary">
+            <StackPanel>
+                <TextBox x:Name="EditTextBoxGroup" PlaceholderText="组名：" />
+                <TextBox x:Name="EditTextBoxTags" PlaceholderText="标签：" />
+            </StackPanel>
+        </ContentDialog>
     </Grid>
 </Page>

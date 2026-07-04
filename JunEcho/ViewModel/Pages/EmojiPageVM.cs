@@ -88,6 +88,35 @@ namespace JunEcho.ViewModel.Pages
         }
 
         /// <summary>
+        /// 新建分组
+        /// </summary>
+        public async Task AddGroupAsync(string groupName, string tags)
+        {
+            if (string.IsNullOrEmpty(groupName))
+                return;
+
+            // 生成不重复的Order值
+            int order = ItemGroups.Count > 0
+                ? ItemGroups.Max(g => g.Order ?? 0) + 1
+                : 0;
+
+            var newGroup = new EmojiItemGroup
+            {
+                Id = Guid.NewGuid().ToString(),
+                Group = groupName,
+                Type = "Emoji",
+                Order = order,
+                Tags = tags
+            };
+
+            // 添加到内存集合
+            ItemGroups.Add(newGroup);
+
+            // 保存到数据库
+            await _emojiService.InsertGroupAsync(newGroup);
+        }
+
+        /// <summary>
         /// 将EmojiItem移动到目标组
         /// </summary>
         public async Task MoveItemToGroupAsync(EmojiItem draggedItem, string targetGroupId)

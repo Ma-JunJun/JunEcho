@@ -101,5 +101,19 @@ namespace JunEcho.Services.Impl
 
             await Task.Run(() => _db.InsertSource(source));
         }
+
+        public async Task InsertGroupAsync(EmojiItemGroup group)
+        {
+            var source = new Sources
+            {
+                Id = group.Id,
+                Group = group.Group,
+                Type = group.Type,
+                Order = group.Order,
+                Tags = group.Tags
+            };
+
+            await Task.Run(() => _db.InsertSource(source));
+        }
     }
 }
