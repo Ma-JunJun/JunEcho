@@ -276,7 +276,7 @@ namespace JunEcho.Views.Pages
         // ========== ZoomedInView 外部拖动逻辑 ==========
 
         // 记录待导入的外部文件
-        private IReadOnlyList<Windows.Storage.IStorageItem> _pendingImportFiles;
+        private IReadOnlyList<IStorageItem> _pendingImportFiles;
 
         /// <summary>
         /// 外部文件拖入：切换到组视图，让用户选择目标组

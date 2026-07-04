@@ -24,6 +24,7 @@ using Win32Library.Window;
 using Win32Library.Common.Core;
 using Microsoft.UI.Dispatching;
 using System.Threading;
+using CommonModel.Common;
 
 namespace JunEcho.ViewModel.Pages
 {
@@ -406,7 +407,7 @@ namespace JunEcho.ViewModel.Pages
                 if (file is StorageFile storageFile)
                 {
                     // 检查文件扩展名
-                    var ext = System.IO.Path.GetExtension(storageFile.Name);
+                    var ext = Path.GetExtension(storageFile.Name);
                     if (!supportedExtensions.Contains(ext))
                         continue;
 
@@ -426,7 +427,7 @@ namespace JunEcho.ViewModel.Pages
                         var destFileName = $"{Guid.NewGuid()}{ext}";
                         destPath = System.IO.Path.Combine(CommonModel.Common.AppDataPaths.Emoji, destFileName);
                         
-                        using var destStream = System.IO.File.Create(destPath);
+                        using var destStream = File.Create(destPath);
                         await stream.CopyToAsync(destStream);
                     }
 

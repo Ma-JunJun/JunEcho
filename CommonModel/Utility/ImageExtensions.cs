@@ -1,5 +1,7 @@
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats;
+using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.Processing;
 
 using System;
 using System.IO;
@@ -18,7 +20,7 @@ namespace CommonModel.Utility
         /// <param name="webpFilePath">webp文件路径</param>
         /// <param name="outputDir">输出目录，如果为空则输出到同目录</param>
         /// <returns>转换后的文件路径</returns>
-        public static async Task<string> ConvertWebpAsync(this string webpFilePath, string outputDir = null)
+        public static async Task<string> ConvertWebpAsync(this string webpFilePath, string ? outputDir = null)
         {
             if (string.IsNullOrEmpty(webpFilePath) || !File.Exists(webpFilePath))
                 throw new FileNotFoundException("webp文件不存在", webpFilePath);
@@ -215,6 +217,43 @@ namespace CommonModel.Utility
 
             var ext = Path.GetExtension(filePath).ToLowerInvariant();
             return ext is ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp";
+        }
+
+        /// <summary>
+        /// 转换图片为JPG格式，按比例缩放并压缩
+        /// </summary>
+        /// <param name="inputPath">输入图片路径</param>
+        /// <param name="outputPath">输出保存路径</param>
+        /// <param name="width">目标宽度</param>
+        /// <param name="height">目标高度</param>
+        /// <param name="quality">压缩率1-100</param>
+        public static async Task ConvertToJpgAsync(this string inputPath, string outputPath, int width, int height, int quality)
+        {
+            if (string.IsNullOrEmpty(inputPath) || !File.Exists(inputPath))
+                throw new FileNotFoundException("输入文件不存在", inputPath);
+
+            if (string.IsNullOrEmpty(outputPath))
+                throw new ArgumentException("输出路径不能为空", nameof(outputPath));
+
+            if (width <= 0 || height <= 0)
+                throw new ArgumentException("宽高必须大于0");
+
+            if (quality < 1 || quality > 100)
+                throw new ArgumentException("压缩率必须在1-100之间", nameof(quality));
+
+            // 使用ImageSharp读取图片
+            using var image = await Image.LoadAsync(inputPath);
+
+            // 按比例缩放
+            image.Mutate(x => x.Resize(width, height));
+
+            // 保存为JPG格式，设置压缩率
+            var encoder = new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder
+            {
+                Quality = quality
+            };
+
+            await image.SaveAsync(outputPath, encoder);
         }
     }
 }
