@@ -5,7 +5,9 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:Behavios="using:Microsoft.Xaml.Interactivity"
     xmlns:converters="using:JunEcho.Converters"
+    x:Name="RootPage"
     mc:Ignorable="d">
 
     <Page.Resources>
@@ -40,9 +42,7 @@
                 <StackPanel CornerRadius="5"
                 Margin="0,10,0,0"
                 Background="Transparent">
-                    <!--后期不在使用Converter，将bind本地缓存目录位置。-->
                     <Image Source="{Binding CacheSource}"
-                           Tapped="Image_Tapped"
                MaxHeight="64" MinHeight="32"
                MaxWidth="64" MinWidth="32"
                Stretch="Uniform"
@@ -53,6 +53,11 @@
                                 <Image Width="128" Height="128" Source="{Binding Source}" Stretch="Uniform" />
                             </StackPanel>
                         </ToolTipService.ToolTip>
+                        <Behavios:Interaction.Behaviors>
+                            <Behavios:EventTriggerBehavior EventName="Tapped">
+                                <Behavios:InvokeCommandAction Command="{Binding ViewModel.ItemImageClickCommand,ElementName=RootPage}" CommandParameter="{Binding}"/>
+                            </Behavios:EventTriggerBehavior>
+                        </Behavios:Interaction.Behaviors>
                     </Image>
                 </StackPanel>
             </DataTemplate>
@@ -71,9 +76,14 @@
                            Tag="{Binding Group.Id}"
                FontSize="18"
                TextWrapping="Wrap"
-               AllowDrop="True"
-               DragOver="ZoomedOutItem_DragOver"
-               Drop="ZoomedOutItem_Drop" />
+               Drop="ZoomedOutItem_Drop"
+               AllowDrop="True">
+                    <Behavios:Interaction.Behaviors>
+                        <Behavios:EventTriggerBehavior EventName="DragOver">
+                            <Behavios:InvokeCommandAction Command="{Binding ViewModel.ZoomOutItem_DragOverCommand,ElementName=RootPage}"/>
+                        </Behavios:EventTriggerBehavior>
+                    </Behavios:Interaction.Behaviors>
+                </TextBlock>
             </DataTemplate>
         </ResourceDictionary>
     </Page.Resources>

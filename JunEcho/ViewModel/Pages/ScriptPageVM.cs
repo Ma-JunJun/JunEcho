@@ -16,7 +16,7 @@ using CommonModel.Common.Enums;
 
 namespace JunEcho.ViewModel.Pages;
 
-partial class ScriptPageVM : ObservableObject
+public partial class ScriptPageVM : ObservableObject
 {
     private readonly IScriptService _scriptService;
     private readonly IDispatcherService _dispatcher;

@@ -28,12 +28,15 @@ using CommonModel.Common;
 
 namespace JunEcho.ViewModel.Pages
 {
-    internal partial class EmojiPageVM : ObservableObject
+    public partial class EmojiPageVM : ObservableObject
     {
         private readonly IEmojiService _emojiService;
         private readonly IWindowAdsorptionService _adsorptionService;
         private readonly IAdsorptionSettings _adsorptionSettings;
         private readonly DispatcherQueue _dispatcherQueue;
+
+        // 拖动数据的key，用于区分来自ZoomedInView还是Explorer
+        public  string DragDataKey  = "EmojiItem_FromZoomedInView";
 
         [ObservableProperty]
         private ObservableCollection<EmojiItemGroup> _itemGroups = [];
@@ -55,6 +58,11 @@ namespace JunEcho.ViewModel.Pages
 
         [ObservableProperty]
         private InfoBarSeverity messageSeverity = InfoBarSeverity.Success;
+
+
+        // 记录待导入的外部文件
+        [ObservableProperty]
+        private IReadOnlyList<IStorageItem> _pendingImportFiles ;
 
         /// <summary>
         /// Grouped view for SemanticZoom. Source is set to ItemGroups so the
@@ -448,6 +456,31 @@ namespace JunEcho.ViewModel.Pages
                     // 保存到数据库
                     await _emojiService.InsertItemAsync(newItem);
                 }
+            }
+        }
+
+        [RelayCommand]
+        private async Task ItemImageClick(EmojiItem item)
+        {
+            await SendMessageAsync(item);
+        }
+
+        [RelayCommand]
+        private void ZoomOutItem_DragOver(DragEventArgs e)
+        {
+            bool isFromZoomedInView = e.DataView.Properties.ContainsKey(DragDataKey);
+            // 检查是否包含外部文件
+            bool hasStorageItems = e.DataView.Contains(StandardDataFormats.StorageItems);
+
+            if (isFromZoomedInView || hasStorageItems)
+            {
+                e.AcceptedOperation = isFromZoomedInView ? DataPackageOperation.Move : DataPackageOperation.Copy;
+                e.DragUIOverride.Caption = isFromZoomedInView ? "移动到此组" : "导入到此组";
+                e.DragUIOverride.IsCaptionVisible = true;
+            }
+            else
+            {
+                e.AcceptedOperation = DataPackageOperation.None;
             }
         }
     }

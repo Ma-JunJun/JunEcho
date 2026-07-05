@@ -22,7 +22,7 @@ namespace JunEcho.Views.Pages
 {
     public sealed partial class ScriptPage : Page
     {
-        private readonly ScriptPageVM ViewModel = App.Current.Services.GetService<ScriptPageVM>();
+        public  ScriptPageVM ViewModel { get; set; } = App.Current.Services.GetService<ScriptPageVM>();
 
         public ScriptPage()
         {
@@ -35,11 +35,21 @@ namespace JunEcho.Views.Pages
         private void ScriptPage_Unloaded(object sender, RoutedEventArgs e)
         {
             this.Unloaded -= ScriptPage_Unloaded;
+            scriptNavigation.RightTapped -= scriptNavigation_RightTapped;
+            treeViewHost.DragOver-= treeView_DragOver;
+            treeViewHost.Drop -= treeView_Drop;
+            treeViewHost.RightTapped += treeView_RightTapped;
+            treeView.DragOver -= treeView_DragOver;
+            treeView.Drop -= treeView_Drop;
+            treeView.SelectionChanged -= treeView_SelectionChanged;
+            treeView.DragItemsCompleted -= treeView_DragItemsCompleted;
+            treeView.RightTapped-= treeView_RightTapped;
             this.DataContext = null;
             treeView.ItemsSource = null;
             ViewModel.Titles.Clear();
             ViewModel.RootChats.Clear();
             this.Bindings.StopTracking();
+            ViewModel = null;
         }
 
         // ── Flyout Click handlers ──

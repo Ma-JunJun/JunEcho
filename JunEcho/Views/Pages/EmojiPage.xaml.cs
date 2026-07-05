@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 
 using System;
@@ -21,9 +22,8 @@ namespace JunEcho.Views.Pages
 {
     public sealed partial class EmojiPage : Page
     {
-        private readonly EmojiPageVM ViewModel = App.Current.Services.GetService<EmojiPageVM>();
-        // 拖动数据的key，用于区分来自ZoomedInView还是Explorer
-        private const string DragDataKey = "EmojiItem_FromZoomedInView";
+        public  EmojiPageVM ViewModel { get; set; } = App.Current.Services.GetService<EmojiPageVM>();
+        
 
         public EmojiPage()
         {
@@ -55,6 +55,7 @@ namespace JunEcho.Views.Pages
             }
             ViewModel.ItemGroups.Clear();
             ViewModel.GroupedView.Source = null;
+            ViewModel = null;
             this.Loaded -= EmojiPage_Loaded;
             this.Unloaded -= EmojiPage_Unloaded;
             this.Bindings.StopTracking();
@@ -195,16 +196,6 @@ namespace JunEcho.Views.Pages
             ViewModel.ShowMessage("操作成功", "已删除表情");
         }
 
-        /// <summary>
-        /// 点击Image：调用VM发送表情
-        /// </summary>
-        private async void Image_Tapped(object sender, TappedRoutedEventArgs e)
-        {
-            if (sender is Image image && image.DataContext is EmojiItem item)
-            {
-                await ViewModel.SendMessageAsync(item);
-            }
-        }
 
         private void ZoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
@@ -235,7 +226,7 @@ namespace JunEcho.Views.Pages
             if (e.Items.Count > 0 && e.Items[0] is EmojiItem draggedItem)
             {
                 // 封装数据：key + item ID（用于内部拖动）
-                e.Data.Properties.Add(DragDataKey, draggedItem.Id);
+                e.Data.Properties.Add(ViewModel.DragDataKey, draggedItem.Id);
                 e.Data.SetText(draggedItem.Id); // 兼容默认拖放
                 e.Data.RequestedOperation = DataPackageOperation.Move | DataPackageOperation.Copy;
 
@@ -243,7 +234,7 @@ namespace JunEcho.Views.Pages
                 if (!string.IsNullOrEmpty(draggedItem.Source) && System.IO.File.Exists(draggedItem.Source))
                 {
                     var file = await StorageFile.GetFileFromPathAsync(draggedItem.Source);
-                    e.Data.SetStorageItems(new List<IStorageItem> { file });
+                    e.Data.SetStorageItems([file]);
                 }
 
                 // 切换到ZoomedOutView
@@ -266,8 +257,6 @@ namespace JunEcho.Views.Pages
 
         // ========== ZoomedInView 外部拖动逻辑 ==========
 
-        // 记录待导入的外部文件
-        private IReadOnlyList<IStorageItem> _pendingImportFiles;
 
         /// <summary>
         /// 外部文件拖入：切换到组视图，让用户选择目标组
@@ -318,7 +307,7 @@ namespace JunEcho.Views.Pages
                     return;
 
                 // 记录待导入的文件
-                _pendingImportFiles = items;
+                ViewModel.PendingImportFiles = items;
             }
             finally
             {
@@ -329,32 +318,11 @@ namespace JunEcho.Views.Pages
         // ========== ZoomedOutView 拖放逻辑 ==========
 
         /// <summary>
-        /// 组标题DragOver：接受内部拖动或外部文件拖入
-        /// </summary>
-        private void ZoomedOutItem_DragOver(object sender, DragEventArgs e)
-        {
-            // 检查是否来自ZoomedInView（内部拖动）
-            bool isFromZoomedInView = e.DataView.Properties.ContainsKey(DragDataKey);
-            // 检查是否包含外部文件
-            bool hasStorageItems = e.DataView.Contains(StandardDataFormats.StorageItems);
-
-            if (isFromZoomedInView || hasStorageItems)
-            {
-                e.AcceptedOperation = isFromZoomedInView ? DataPackageOperation.Move : DataPackageOperation.Copy;
-                e.DragUIOverride.Caption = isFromZoomedInView ? "移动到此组" : "导入到此组";
-                e.DragUIOverride.IsCaptionVisible = true;
-            }
-            else
-            {
-                e.AcceptedOperation = DataPackageOperation.None;
-            }
-        }
-
-        /// <summary>
         /// 组标题Drop：处理内部拖动或外部文件导入
         /// </summary>
         private async void ZoomedOutItem_Drop(object sender, DragEventArgs e)
         {
+
             e.Handled = true;
 
             var deferral = e.GetDeferral();
@@ -362,8 +330,8 @@ namespace JunEcho.Views.Pages
             {
                 // 从DataContext获取目标组
                 EmojiItemGroup targetGroup = null;
-                if (sender is TextBlock textBlock &&
-                    textBlock.DataContext is Microsoft.UI.Xaml.Data.ICollectionViewGroup collectionGroup &&
+                if (e.OriginalSource is TextBlock textBlock &&
+                    textBlock.DataContext is ICollectionViewGroup collectionGroup &&
                     collectionGroup.Group is EmojiItemGroup group)
                 {
                     targetGroup = group;
@@ -373,13 +341,13 @@ namespace JunEcho.Views.Pages
                     return;
 
                 // 处理内部拖动（来自ZoomedInView）
-                bool isInternalDrag = e.DataView.Properties.ContainsKey(DragDataKey);
+                bool isInternalDrag = e.DataView.Properties.ContainsKey(ViewModel.DragDataKey);
                 bool hasStorageItems = e.DataView.Contains(StandardDataFormats.StorageItems);
-                bool hasPendingFiles = _pendingImportFiles != null && _pendingImportFiles.Count > 0;
+                bool hasPendingFiles = ViewModel.PendingImportFiles != null && ViewModel.PendingImportFiles.Count > 0;
 
                 if (isInternalDrag)
                 {
-                    var itemId = e.DataView.Properties[DragDataKey] as string;
+                    var itemId = e.DataView.Properties[ViewModel.DragDataKey] as string;
                     if (string.IsNullOrEmpty(itemId))
                         return;
 
@@ -400,8 +368,8 @@ namespace JunEcho.Views.Pages
                 }
                 else if (hasPendingFiles)
                 {
-                    await ViewModel.ImportFilesAsync(_pendingImportFiles, targetGroup.Id);
-                    _pendingImportFiles = null;
+                    await ViewModel.ImportFilesAsync(ViewModel.PendingImportFiles, targetGroup.Id);
+                    ViewModel.PendingImportFiles = null;
                 }
             }
             finally
