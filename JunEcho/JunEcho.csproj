@@ -12,6 +12,12 @@
     <Nullable>enable</Nullable>
 	 <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
 	  <ApplicationIcon>Assets\icon\appicon.ico</ApplicationIcon>
+	  
+	  
+	  
+	 
+	  
+	  
   </PropertyGroup>
   <ItemGroup>
     <None Remove="Styles\Base\BaseWindowStyle.xaml" />
@@ -110,6 +116,11 @@
 
     <!-- Publish Properties -->
   <PropertyGroup>
+	  <!--发布配置-->
+	  <EnableMsixTooling>true</EnableMsixTooling>
+	  <PublishSingleFile>true</PublishSingleFile>
+	  <SelfContained>true</SelfContained>
+	  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>

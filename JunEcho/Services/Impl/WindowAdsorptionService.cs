@@ -159,12 +159,11 @@ namespace JunEcho.Services.Impl
 
             var oldRect = Interlocked.Exchange(ref _rectWatcher, null);
 
-            _rectWatcher = new WindowRectWatcher(rootHwnd);
-            SubscribeRectWatcher();
-            _rectWatcher.Start();
-
             _dispatcher?.TryEnqueue(() =>
             {
+                _rectWatcher = new WindowRectWatcher(rootHwnd);
+                SubscribeRectWatcher();
+                _rectWatcher.Start();
                 if (_appWindow is not null && !_appWindow.IsVisible)
                 {
                     VisibilityChanged?.Invoke(true);
@@ -190,6 +189,7 @@ namespace JunEcho.Services.Impl
 
         private void OnTargetNormalized(nint hwnd, WindowRECT target)
         {
+            if (target == null) return;
             _dispatcher?.TryEnqueue(() =>
             {
                 VisibilityChanged?.Invoke(true);
@@ -199,6 +199,7 @@ namespace JunEcho.Services.Impl
 
         private void OnTargetRestored(nint hwnd, WindowRECT target)
         {
+            if (target == null) return;
             _dispatcher?.TryEnqueue(() =>
             {
                 VisibilityChanged?.Invoke(true);
@@ -208,16 +209,19 @@ namespace JunEcho.Services.Impl
 
         private void OnTargetMaximized(nint hwnd, WindowRECT target)
         {
+
             _dispatcher?.TryEnqueue(() => VisibilityChanged?.Invoke(false));
         }
 
         private void OnTargetMinimized(nint hwnd, WindowRECT target)
         {
+            
             _dispatcher?.TryEnqueue(() => VisibilityChanged?.Invoke(false));
         }
 
         private void OnTargetClosed(nint hwnd)
         {
+
             _dispatcher?.TryEnqueue(() => VisibilityChanged?.Invoke(false));
         }
 
