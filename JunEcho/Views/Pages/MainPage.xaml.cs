@@ -11,6 +11,7 @@ using JunEcho.ViewModel.Pages;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 
 namespace JunEcho.Views.Pages
 {
@@ -28,8 +29,19 @@ namespace JunEcho.Views.Pages
 
             mainNavigation.DisplayModeChanged += OnNavigationDisplayModeChanged;
             mainNavigation.SelectionChanged += MainNavigation_SelectionChanged;
-
             this.Loaded += MainPage_Loaded;
+            this.Unloaded += MainPage_Unloaded;
+        }
+
+
+        private void MainPage_Unloaded(object sender, RoutedEventArgs e)
+        {
+            mainNavigation.DisplayModeChanged -= OnNavigationDisplayModeChanged;
+            mainNavigation.SelectionChanged -= MainNavigation_SelectionChanged;
+            mainNavigation.PaneOpening -= OnNavigationPaneOpening;
+            mainNavigation.PaneClosing -= OnNavigationPaneClosing;
+            this.Loaded -= MainPage_Loaded;
+            this.Unloaded -= MainPage_Unloaded;
         }
 
         private void MainPage_Loaded(object sender, RoutedEventArgs e)

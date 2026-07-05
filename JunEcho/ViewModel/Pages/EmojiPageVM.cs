@@ -155,7 +155,7 @@ namespace JunEcho.ViewModel.Pages
             {
                 // 设置文件到剪贴板
                 var dataPackage = new DataPackage();
-                dataPackage.SetStorageItems(new List<IStorageItem> { file });
+                dataPackage.SetStorageItems([file]);
                 Clipboard.SetContent(dataPackage);
 
                 // 模拟Ctrl+V粘贴到目标窗口

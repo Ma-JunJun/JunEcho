@@ -22,12 +22,11 @@
                         MenuItemTemplateSelector="{StaticResource NavigationItemSelector}"
                         MenuItemsSource="{x:Bind ViewModel.NavigationContentList}"
                         FooterMenuItemsSource="{x:Bind ViewModel.NavigationFooterList}"
-                        
                         PaneOpening="OnNavigationPaneOpening"
                         PaneClosing="OnNavigationPaneClosing">
 
             <NavigationView.Content>
-                <Frame x:Name="mainNavigationFrame" IsNavigationStackEnabled="False"/>
+                <Frame x:Name="mainNavigationFrame" IsNavigationStackEnabled="False" CacheSize="0"/>
             </NavigationView.Content>
         </NavigationView>
     </Grid>

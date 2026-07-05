@@ -28,6 +28,18 @@
                                 Command="{Binding DeleteChatCommand}"
                                 CommandParameter="{Binding SelectedChat}"/>
             </MenuFlyout>
+            
+            
+            <DataTemplate x:Key="ChatTreeItemTemplate">
+                <TreeViewItem ItemsSource="{Binding Children}">
+                    <TreeViewItem.Content>
+                        <TextBlock
+                    Text="{Binding CContent}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTipService.ToolTip="{Binding CContent}"/>
+                    </TreeViewItem.Content>
+                </TreeViewItem>
+            </DataTemplate>
         </ResourceDictionary>
     </Page.Resources>
 
