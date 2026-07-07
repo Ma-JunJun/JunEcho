@@ -483,5 +483,64 @@ namespace JunEcho.ViewModel.Pages
                 e.AcceptedOperation = DataPackageOperation.None;
             }
         }
+
+        [RelayCommand]
+        private async void ZoomedOutItem_Drop(DragEventArgs e)
+        {
+
+            e.Handled = true;
+
+            var deferral = e.GetDeferral();
+            try
+            {
+                // 从DataContext获取目标组
+                EmojiItemGroup targetGroup = null;
+                if (e.OriginalSource is TextBlock textBlock &&
+                    textBlock.DataContext is ICollectionViewGroup collectionGroup &&
+                    collectionGroup.Group is EmojiItemGroup group)
+                {
+                    targetGroup = group;
+                }
+
+                if (targetGroup == null)
+                    return;
+
+                // 处理内部拖动（来自ZoomedInView）
+                bool isInternalDrag = e.DataView.Properties.ContainsKey(DragDataKey);
+                bool hasStorageItems = e.DataView.Contains(StandardDataFormats.StorageItems);
+                bool hasPendingFiles = PendingImportFiles != null && PendingImportFiles.Count > 0;
+
+                if (isInternalDrag)
+                {
+                    var itemId = e.DataView.Properties[DragDataKey] as string;
+                    if (string.IsNullOrEmpty(itemId))
+                        return;
+
+                    var draggedItem = FindEmojiItemById(itemId);
+                    if (draggedItem == null)
+                        return;
+
+                    await MoveItemToGroupAsync(draggedItem, targetGroup.Id);
+                }
+                // 处理外部文件导入
+                else if (hasStorageItems)
+                {
+                    var items = await e.DataView.GetStorageItemsAsync();
+                    if (items.Count > 0)
+                    {
+                        await ImportFilesAsync(items, targetGroup.Id);
+                    }
+                }
+                else if (hasPendingFiles)
+                {
+                    await ImportFilesAsync(PendingImportFiles, targetGroup.Id);
+                    PendingImportFiles = null;
+                }
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        }
     }
 }

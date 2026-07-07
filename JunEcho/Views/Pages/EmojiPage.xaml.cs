@@ -58,7 +58,6 @@ namespace JunEcho.Views.Pages
             ViewModel = null;
             this.Loaded -= EmojiPage_Loaded;
             this.Unloaded -= EmojiPage_Unloaded;
-            this.Bindings.StopTracking();
         }
 
         private void ZoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -308,69 +307,6 @@ namespace JunEcho.Views.Pages
 
                 // 记录待导入的文件
                 ViewModel.PendingImportFiles = items;
-            }
-            finally
-            {
-                deferral.Complete();
-            }
-        }
-
-        // ========== ZoomedOutView 拖放逻辑 ==========
-
-        /// <summary>
-        /// 组标题Drop：处理内部拖动或外部文件导入
-        /// </summary>
-        private async void ZoomedOutItem_Drop(object sender, DragEventArgs e)
-        {
-
-            e.Handled = true;
-
-            var deferral = e.GetDeferral();
-            try
-            {
-                // 从DataContext获取目标组
-                EmojiItemGroup targetGroup = null;
-                if (e.OriginalSource is TextBlock textBlock &&
-                    textBlock.DataContext is ICollectionViewGroup collectionGroup &&
-                    collectionGroup.Group is EmojiItemGroup group)
-                {
-                    targetGroup = group;
-                }
-
-                if (targetGroup == null)
-                    return;
-
-                // 处理内部拖动（来自ZoomedInView）
-                bool isInternalDrag = e.DataView.Properties.ContainsKey(ViewModel.DragDataKey);
-                bool hasStorageItems = e.DataView.Contains(StandardDataFormats.StorageItems);
-                bool hasPendingFiles = ViewModel.PendingImportFiles != null && ViewModel.PendingImportFiles.Count > 0;
-
-                if (isInternalDrag)
-                {
-                    var itemId = e.DataView.Properties[ViewModel.DragDataKey] as string;
-                    if (string.IsNullOrEmpty(itemId))
-                        return;
-
-                    var draggedItem = ViewModel.FindEmojiItemById(itemId);
-                    if (draggedItem == null)
-                        return;
-
-                    await ViewModel.MoveItemToGroupAsync(draggedItem, targetGroup.Id);
-                }
-                // 处理外部文件导入
-                else if (hasStorageItems)
-                {
-                    var items = await e.DataView.GetStorageItemsAsync();
-                    if (items.Count > 0)
-                    {
-                        await ViewModel.ImportFilesAsync(items, targetGroup.Id);
-                    }
-                }
-                else if (hasPendingFiles)
-                {
-                    await ViewModel.ImportFilesAsync(ViewModel.PendingImportFiles, targetGroup.Id);
-                    ViewModel.PendingImportFiles = null;
-                }
             }
             finally
             {

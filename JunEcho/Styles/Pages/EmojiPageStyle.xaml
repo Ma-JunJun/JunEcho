@@ -1,7 +1,46 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ResourceDictionary
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style x:Name="ZoomedOutViewItemStyle" TargetType="ListViewItem">
+        <!--  设置默认背景为透明  -->
+        <Setter Property="Background" Value="Transparent" />
+        <!--  设置内边距，让内容不贴边  -->
+        <Setter Property="Padding" Value="8,4" />
+        <!--  定义控件模板  -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListViewItem">
+                    <!--  根容器，用于承载视觉状态  -->
+                    <Grid
+                        x:Name="RootGrid"
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}">
+                        <!--  内容呈现器，用于显示 DataTemplate 中的内容  -->
+                        <ContentPresenter />
 
-    
+                        <!--  视觉状态组  -->
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <!--  普通状态  -->
+                                <VisualState x:Name="Normal" />
+                                <!--  鼠标悬停状态  -->
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="#0EA5E97D" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <!--  选中状态（如果你需要，可以保留或移除）  -->
+                                <VisualState x:Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Target="RootGrid.Background" Value="#1A0EA5E9" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <!--  禁用状态（可省略）  -->
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

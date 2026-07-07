@@ -1,134 +1,173 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="JunEcho.Views.Pages.EmojiPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:Behavios="using:Microsoft.Xaml.Interactivity"
     xmlns:converters="using:JunEcho.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Name="RootPage"
     mc:Ignorable="d">
 
     <Page.Resources>
         <ResourceDictionary>
-            <!--依赖外部样式文件-->
+            <!--  依赖外部样式文件  -->
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Styles/Pages/EmojiPageStyle.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!--内部组件资源不可以通过资源字典引用！！！-->
+            <!--  内部组件资源不可以通过资源字典引用！！！  -->
 
             <MenuFlyout x:Key="GroupFlyout">
-                <MenuFlyoutItem Text="新建组" Click="AddGroup_Click" />
-                <MenuFlyoutItem Text="修改组" Click="EditGroup_Click" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
-                <MenuFlyoutItem Text="删除组" Click="DeleteGroup_Click" IsEnabled="{Binding RightGroupItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
+                <MenuFlyoutItem Click="AddGroup_Click" Text="新建组" />
+                <MenuFlyoutItem
+                    Click="EditGroup_Click"
+                    IsEnabled="{Binding RightGroupItemData.Id, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
+                    Text="修改组" />
+                <MenuFlyoutItem
+                    Click="DeleteGroup_Click"
+                    IsEnabled="{Binding RightGroupItemData.Id, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
+                    Text="删除组" />
             </MenuFlyout>
 
             <MenuFlyout x:Key="GroupItemFlyout">
-                <MenuFlyoutItem Text="编辑标签" Click="EditItemTags_Click" IsEnabled="{Binding RightGroupChildItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
-                <MenuFlyoutItem Text="删除" Click="DeleteItem_Click" IsEnabled="{Binding RightGroupChildItemData.Id,Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"/>
+                <MenuFlyoutItem
+                    Click="EditItemTags_Click"
+                    IsEnabled="{Binding RightGroupChildItemData.Id, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
+                    Text="编辑标签" />
+                <MenuFlyoutItem
+                    Click="DeleteItem_Click"
+                    IsEnabled="{Binding RightGroupChildItemData.Id, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
+                    Text="删除" />
             </MenuFlyout>
 
-            <converters:PathToBitmapImageConverter x:Key="PathToBitmap" DecodePixelWidth="64" DecodePixelHeight="64" />
+            <converters:PathToBitmapImageConverter
+                x:Key="PathToBitmap"
+                DecodePixelHeight="64"
+                DecodePixelWidth="64" />
             <converters:ObjectToBoolConverter x:Key="ObjectToBoolConverter" />
             <converters:StringToBoolConverter x:Key="StringToBoolConverter" />
 
             <ItemsPanelTemplate x:Key="ZoomedViewItemPanelTemplate">
-                <ItemsWrapGrid Orientation="Horizontal" GroupPadding="0" />
+                <ItemsWrapGrid GroupPadding="0" Orientation="Horizontal" />
             </ItemsPanelTemplate>
-            <!-- Each item is an EmojiItem from the flattened Children -->
+            <!--  Each item is an EmojiItem from the flattened Children  -->
             <DataTemplate x:Key="ZoomedInTemplate">
-                <StackPanel CornerRadius="5"
-                Margin="0,10,0,0"
-                Background="Transparent">
-                    <Image Source="{Binding CacheSource}"
-               MaxHeight="64" MinHeight="32"
-               MaxWidth="64" MinWidth="32"
-               Stretch="Uniform"
-               HorizontalAlignment="Center">
+                <StackPanel
+                    Margin="0,10,0,0"
+                    Background="Transparent"
+                    CornerRadius="5">
+                    <Image
+                        MinWidth="32"
+                        MinHeight="32"
+                        MaxWidth="64"
+                        MaxHeight="64"
+                        HorizontalAlignment="Center"
+                        Source="{Binding CacheSource}"
+                        Stretch="Uniform">
                         <ToolTipService.ToolTip>
                             <StackPanel Width="128" Height="160">
-                                <TextBlock Text="{Binding Tags}" FontSize="12" FontWeight="Normal" TextWrapping="NoWrap" TextAlignment="Center" Margin="0,0,0,8" />
-                                <Image Width="128" Height="128" Source="{Binding Source}" Stretch="Uniform" />
+                                <TextBlock
+                                    Margin="0,0,0,8"
+                                    FontSize="12"
+                                    FontWeight="Normal"
+                                    Text="{Binding Tags}"
+                                    TextAlignment="Center"
+                                    TextWrapping="NoWrap" />
+                                <Image
+                                    Width="128"
+                                    Height="128"
+                                    Source="{Binding Source}"
+                                    Stretch="Uniform" />
                             </StackPanel>
                         </ToolTipService.ToolTip>
                         <Behavios:Interaction.Behaviors>
                             <Behavios:EventTriggerBehavior EventName="Tapped">
-                                <Behavios:InvokeCommandAction Command="{Binding ViewModel.ItemImageClickCommand,ElementName=RootPage}" CommandParameter="{Binding}"/>
+                                <Behavios:InvokeCommandAction Command="{Binding ViewModel.ItemImageClickCommand, ElementName=RootPage}" CommandParameter="{Binding}" />
                             </Behavios:EventTriggerBehavior>
                         </Behavios:Interaction.Behaviors>
                     </Image>
                 </StackPanel>
             </DataTemplate>
 
-            <!-- Group header: DataContext is EmojiItemGroup -->
+            <!--  Group header: DataContext is EmojiItemGroup  -->
             <DataTemplate x:Key="ZoomedInGroupHeaderTemplate">
                 <StackPanel>
-                    <TextBlock Text="{Binding Group}"
-        FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock
+                        FontSize="16"
+                        FontWeight="SemiBold"
+                        Text="{Binding Group}" />
                 </StackPanel>
             </DataTemplate>
 
-            <!--缩小视图模板: 显示分组名称，支持拖放-->
+            <!--  缩小视图模板: 显示分组名称，支持拖放  -->
             <DataTemplate x:Key="ZoomedOutTemplate">
-                <TextBlock Text="{Binding Group.Group}"
-                           Tag="{Binding Group.Id}"
-               FontSize="18"
-               TextWrapping="Wrap"
-               Drop="ZoomedOutItem_Drop"
-               AllowDrop="True">
+                <TextBlock
+                    AllowDrop="True"
+                    FontSize="18"
+                    Tag="{Binding Group.Id}"
+                    Text="{Binding Group.Group}"
+                    TextWrapping="Wrap">
                     <Behavios:Interaction.Behaviors>
                         <Behavios:EventTriggerBehavior EventName="DragOver">
-                            <Behavios:InvokeCommandAction Command="{Binding ViewModel.ZoomOutItem_DragOverCommand,ElementName=RootPage}"/>
+                            <Behavios:InvokeCommandAction Command="{Binding ViewModel.ZoomOutItem_DragOverCommand, ElementName=RootPage}" />
+                        </Behavios:EventTriggerBehavior>
+                        <Behavios:EventTriggerBehavior EventName="Drop">
+                            <Behavios:InvokeCommandAction Command="{Binding ViewModel.ZoomedOutItem_DropCommand, ElementName=RootPage}" />
                         </Behavios:EventTriggerBehavior>
                     </Behavios:Interaction.Behaviors>
                 </TextBlock>
+
             </DataTemplate>
         </ResourceDictionary>
     </Page.Resources>
 
     <Grid Margin="0,30,0,0">
-        <SemanticZoom x:Name="zoomView" RightTapped="ZoomView_RightTapped" IsZoomedInViewActive="False">
+        <SemanticZoom
+            x:Name="zoomView"
+            IsZoomedInViewActive="False"
+            RightTapped="ZoomView_RightTapped">
             <SemanticZoom.ZoomedInView>
                 <ListView
                     x:Name="EmojiListView"
-                    ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
+                    AllowDrop="True"
+                    CanDragItems="True"
+                    CanReorderItems="True"
+                    DragItemsCompleted="EmojiListView_DragItemsCompleted"
+                    DragItemsStarting="EmojiListView_DragItemsStarting"
+                    DragOver="EmojiListView_DragOver"
+                    Drop="EmojiListView_Drop"
                     ItemTemplate="{StaticResource ZoomedInTemplate}"
                     ItemsPanel="{StaticResource ZoomedViewItemPanelTemplate}"
-                    CanDragItems="True"
+                    ItemsSource="{x:Bind ViewModel.GroupedView.View, Mode=OneWay}"
                     RightTapped="ZoomViewItem_RightTapped"
-                    CanReorderItems="True"
-                    AllowDrop="True"
-                    DragItemsStarting="EmojiListView_DragItemsStarting"
-                    DragItemsCompleted="EmojiListView_DragItemsCompleted"
-                    DragOver="EmojiListView_DragOver"
-                    SelectionMode="None"
-                    Drop="EmojiListView_Drop">
+                    SelectionMode="None">
                     <ListView.GroupStyle>
-                        <GroupStyle HeaderTemplate="{StaticResource ZoomedInGroupHeaderTemplate}"  />
+                        <GroupStyle HeaderTemplate="{StaticResource ZoomedInGroupHeaderTemplate}" />
                     </ListView.GroupStyle>
                 </ListView>
             </SemanticZoom.ZoomedInView>
             <SemanticZoom.ZoomedOutView>
-                <ListView
-                    ItemsSource="{x:Bind ViewModel.GroupedView.View.CollectionGroups, Mode=OneWay}"
-                    ItemTemplate="{StaticResource ZoomedOutTemplate}">
-                </ListView>
+                <ListView ItemTemplate="{StaticResource ZoomedOutTemplate}" ItemsSource="{x:Bind ViewModel.GroupedView.View.CollectionGroups, Mode=OneWay}" />
             </SemanticZoom.ZoomedOutView>
         </SemanticZoom>
-        <ContentDialog x:Name="EditDialog" Title="编辑框"
-               PrimaryButtonText="提交" SecondaryButtonText="取消"
-               DefaultButton="Primary">
+        <ContentDialog
+            x:Name="EditDialog"
+            Title="编辑框"
+            DefaultButton="Primary"
+            PrimaryButtonText="提交"
+            SecondaryButtonText="取消">
             <StackPanel>
                 <TextBox x:Name="EditTextBoxGroup" PlaceholderText="组名：" />
                 <TextBox x:Name="EditTextBoxTags" PlaceholderText="标签：" />
             </StackPanel>
         </ContentDialog>
-        <InfoBar Title="{Binding MessageTitle, Mode=OneWay}" 
-                 Message="{Binding MessageContent, Mode=OneWay}" 
-                 IsOpen="{Binding IsMessageOpen, Mode=TwoWay}" 
-                 Severity="{Binding MessageSeverity, Mode=OneWay}" 
-                 VerticalAlignment="Bottom"/>
+        <InfoBar
+            Title="{Binding MessageTitle, Mode=OneWay}"
+            VerticalAlignment="Bottom"
+            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding MessageContent, Mode=OneWay}"
+            Severity="{Binding MessageSeverity, Mode=OneWay}" />
     </Grid>
 </Page>
