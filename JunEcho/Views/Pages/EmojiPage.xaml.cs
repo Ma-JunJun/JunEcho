@@ -94,7 +94,7 @@ namespace JunEcho.Views.Pages
 
                 await ViewModel.AddGroupAsync(groupName, tags);
 
-                ViewModel.ShowMessage("操作成功", $"已创建新组：{groupName}");
+                ViewModel.MessageInfo.ShowMessage("操作成功", $"已创建新组：{groupName}");
             }
         }
 
@@ -126,7 +126,7 @@ namespace JunEcho.Views.Pages
 
                 await ViewModel.UpdateGroupAsync(groupId, groupName, tags);
 
-                ViewModel.ShowMessage("操作成功", $"已修改组：{groupName}");
+                ViewModel.MessageInfo.ShowMessage("操作成功", $"已修改组：{groupName}");
             }
         }
 
@@ -148,7 +148,7 @@ namespace JunEcho.Views.Pages
 
             await ViewModel.DeleteGroupAsync(groupId);
 
-            ViewModel.ShowMessage("操作成功", $"已删除组：{groupName}，包含 {childCount} 个表情");
+            ViewModel.MessageInfo.ShowMessage("操作成功", $"已删除组：{groupName}，包含 {childCount} 个表情");
         }
 
         /// <summary>
@@ -175,7 +175,7 @@ namespace JunEcho.Views.Pages
                 var tags = EditTextBoxTags.Text?.Trim();
                 await ViewModel.UpdateItemTagsAsync(item.Id, tags);
 
-                ViewModel.ShowMessage("操作成功", "已更新标签");
+                ViewModel.MessageInfo.ShowMessage("操作成功", "已更新标签");
             }
 
             EditTextBoxGroup.IsEnabled = true;
@@ -192,7 +192,7 @@ namespace JunEcho.Views.Pages
 
             await ViewModel.DeleteItemAsync(item.Id);
 
-            ViewModel.ShowMessage("操作成功", "已删除表情");
+            ViewModel.MessageInfo.ShowMessage("操作成功", "已删除表情");
         }
 
 

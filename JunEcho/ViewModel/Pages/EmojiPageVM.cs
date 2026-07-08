@@ -25,6 +25,7 @@ using Microsoft.UI.Dispatching;
 using System.Threading;
 using CommonModel.Common;
 using JunEcho.Model.Utility;
+using JunEcho.Model.Entities;
 
 namespace JunEcho.ViewModel.Pages
 {
@@ -46,18 +47,10 @@ namespace JunEcho.ViewModel.Pages
 
         [ObservableProperty]
         private EmojiItem rightGroupChildItemData = new();
-
         [ObservableProperty]
-        private string messageTitle = string.Empty;
+        private ResultMessage messageInfo = new();
 
-        [ObservableProperty]
-        private string messageContent = string.Empty;
-
-        [ObservableProperty]
-        private bool isMessageOpen;
-
-        [ObservableProperty]
-        private InfoBarSeverity messageSeverity = InfoBarSeverity.Success;
+        
 
 
         // 记录待导入的外部文件
@@ -87,16 +80,6 @@ namespace JunEcho.ViewModel.Pages
             };
         }
 
-        /// <summary>
-        /// 显示消息提示
-        /// </summary>
-        public void ShowMessage(string title, string message, InfoBarSeverity severity = InfoBarSeverity.Success)
-        {
-            MessageTitle = title;
-            MessageContent = message;
-            MessageSeverity = severity;
-            IsMessageOpen = true;
-        }
 
         /// <summary>
         /// 从数据库异步加载 Emoji 分组数据，页面 Loaded 事件触发。
@@ -129,7 +112,7 @@ namespace JunEcho.ViewModel.Pages
             // 检查吸附状态
             if (!_adsorptionSettings.AdsorptionState)
             {
-                ShowMessage("发送失败", "请先开启吸附功能", InfoBarSeverity.Warning);
+                MessageInfo.ShowMessage("发送失败", "请先开启吸附功能", InfoBarSeverity.Warning);
                 return;
             }
 
@@ -139,7 +122,7 @@ namespace JunEcho.ViewModel.Pages
             // 检查本地文件是否存在
             if (!File.Exists(item.Source))
             {
-                ShowMessage("发送失败", "文件不存在", InfoBarSeverity.Error);
+                MessageInfo.ShowMessage("发送失败", "文件不存在", InfoBarSeverity.Error);
                 return;
             }
 
@@ -151,11 +134,11 @@ namespace JunEcho.ViewModel.Pages
 
             if (success)
             {
-                ShowMessage("发送成功", "表情已发送");
+                MessageInfo.ShowMessage("发送成功", "表情已发送");
             }
             else
             {
-                ShowMessage("发送失败", "发送过程中出现错误", InfoBarSeverity.Error);
+                MessageInfo.ShowMessage("发送失败", "发送过程中出现错误", InfoBarSeverity.Error);
             }
         }
 

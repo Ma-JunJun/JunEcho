@@ -13,6 +13,7 @@ using SqlClient.Entity;
 using Win32Library.Window;
 
 using CommonModel.Common.Enums;
+using JunEcho.Model.Entities;
 
 namespace JunEcho.ViewModel.Pages;
 
@@ -30,6 +31,12 @@ public partial class ScriptPageVM : ObservableObject
     [ObservableProperty]
     Chat? selectedChat;
 
+    [ObservableProperty]
+    private bool isLoading;
+    [ObservableProperty]
+    private ResultMessage messageInfo = new ();
+
+
     public ObservableCollection<Chat> RootChats { get; } = [];
 
     public bool CanDeleteScript => titles.Count > 1;
@@ -40,11 +47,11 @@ public partial class ScriptPageVM : ObservableObject
 
     public ScriptPageVM(IScriptService scriptService, IDispatcherService dispatcher, IAdsorptionSettings adsorption, IWindowAdsorptionService windowAdsorption)
     {
+        IsLoading = true;
         _scriptService = scriptService;
         _dispatcher = dispatcher;
         _adsorption = adsorption;
         _windowAdsorption = windowAdsorption;
-
         foreach (var item in _scriptService.GetTitles())
         {
             titles.Add(new NavigationItem
@@ -59,6 +66,7 @@ public partial class ScriptPageVM : ObservableObject
         if (titles.Count > 0)
             SelectdItem = titles[0];
         OnPropertyChanged(nameof(CanDeleteScript));
+        IsLoading = false;
     }
 
     // ── CRUD: Script ──
@@ -77,6 +85,7 @@ public partial class ScriptPageVM : ObservableObject
             RootChats.Clear();
             if (titles.Count > 0) SelectdItem = titles[0];
         }
+        MessageInfo.ShowMessage("警告", $"您已经成功删除页：{script.DisplayName}", InfoBarSeverity.Success);
     }
 
     /// <summary>Called from code-behind after dialog returns text.</summary>
@@ -92,6 +101,7 @@ public partial class ScriptPageVM : ObservableObject
             PShow = 1,
             PType = ""
         });
+        MessageInfo.ShowMessage("警告", $"成功修改：{script.DisplayName} 为:{newName}", InfoBarSeverity.Success);
     }
 
     public async Task AddScriptAsync(string name, string type = "", string iconPath = "Message")
@@ -110,6 +120,7 @@ public partial class ScriptPageVM : ObservableObject
             Icon = Enum.Parse<NavigationIcon>(iconPath),
             TagName = id
         });
+        MessageInfo.ShowMessage("成功~", $"您已经成功添加：{name}", InfoBarSeverity.Success);
     }
 
     // ── CRUD: Chat ──
@@ -128,6 +139,7 @@ public partial class ScriptPageVM : ObservableObject
             p?.NotifyChildrenChanged();
         }
         if (SelectedChat == chat) SelectedChat = null;
+        MessageInfo.ShowMessage("警告", $"您已经成功删除啦~", InfoBarSeverity.Success);
     }
 
     public async Task EditChatAsync(Chat chat, string newContent)
@@ -135,6 +147,7 @@ public partial class ScriptPageVM : ObservableObject
         if (chat?.CId == null) return;
         chat.CContent = newContent;
         await _scriptService.UpdateChatContentAsync(chat.CId, newContent);
+        MessageInfo.ShowMessage("警告", $"您已经成功修改啦~", InfoBarSeverity.Success);
     }
 
     public async Task<Chat> AddChatAsync(string content, Chat? parentChat = null)
@@ -149,6 +162,7 @@ public partial class ScriptPageVM : ObservableObject
         if (parentChat != null) parentChat.Children.Add(chat);
         else RootChats.Add(chat);
         parentChat?.NotifyChildrenChanged();
+        MessageInfo.ShowMessage("警告", $"您已经成功添加啦~", InfoBarSeverity.Success);
         return chat;
     }
 
@@ -240,12 +254,19 @@ public partial class ScriptPageVM : ObservableObject
     public void OnChatTapped(Chat chat)
     {
         var leaf = FindRandomLeaf(chat);
-        if (leaf == null) return;
+        if (leaf == null)
+        {
+            MessageInfo.ShowMessage("错误", $"额哦~ 没选中哦~", InfoBarSeverity.Error);
+            return;
+        }
         if (_adsorption.AdsorptionState)
         {
             var hwnd = _windowAdsorption?.ActiveTarget?.CaretHwnd;
             if (hwnd != null) WindowHelper.SendText((nint)hwnd, leaf.CContent, true);
+            MessageInfo.ShowMessage("成功", $"您已经成功发送啦~", InfoBarSeverity.Success);
+            return;
         }
+        MessageInfo.ShowMessage("警告", $"嗯... 没打开吸附模式呢~", InfoBarSeverity.Warning);
     }
 
     public async Task OnNodeDroppedAsync(Chat dragged)

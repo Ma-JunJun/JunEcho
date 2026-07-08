@@ -1,10 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="JunEcho.Views.Pages.ScriptPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:JunEcho.Views.Pages"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:JunEcho.Views.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     AllowDrop="True"
     NavigationCacheMode="Disabled"
@@ -12,31 +12,46 @@
     <Page.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml"/>
+                <ResourceDictionary Source="/Styles/Pages/ScriptPageStyle.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <MenuFlyout x:Key="NavContextFlyout">
-                <MenuFlyoutItem x:Name="NavEditBtn" Text="编辑" Click="NavEditBtn_Click"/>
-                <MenuFlyoutItem x:Name="NavAddBtn"  Text="添加"  Click="NavAddBtn_Click"/>
-                <MenuFlyoutItem Text="删除" IsEnabled="{Binding CanDeleteScript}"
-                                Command="{Binding DeleteScriptCommand}"
-                                CommandParameter="{Binding SelectdItem}"/>
+                <MenuFlyoutItem
+                    x:Name="NavEditBtn"
+                    Click="NavEditBtn_Click"
+                    Text="编辑" />
+                <MenuFlyoutItem
+                    x:Name="NavAddBtn"
+                    Click="NavAddBtn_Click"
+                    Text="添加" />
+                <MenuFlyoutItem
+                    Command="{Binding DeleteScriptCommand}"
+                    CommandParameter="{Binding SelectdItem}"
+                    IsEnabled="{Binding CanDeleteScript}"
+                    Text="删除" />
             </MenuFlyout>
             <MenuFlyout x:Key="ChatContextFlyout">
-                <MenuFlyoutItem x:Name="ChatEditBtn" Text="编辑" Click="ChatEditBtn_Click"/>
-                <MenuFlyoutItem x:Name="ChatAddBtn"  Text="添加"  Click="ChatAddBtn_Click"/>
-                <MenuFlyoutItem Text="删除"
-                                Command="{Binding DeleteChatCommand}"
-                                CommandParameter="{Binding SelectedChat}"/>
+                <MenuFlyoutItem
+                    x:Name="ChatEditBtn"
+                    Click="ChatEditBtn_Click"
+                    Text="编辑" />
+                <MenuFlyoutItem
+                    x:Name="ChatAddBtn"
+                    Click="ChatAddBtn_Click"
+                    Text="添加" />
+                <MenuFlyoutItem
+                    Command="{Binding DeleteChatCommand}"
+                    CommandParameter="{Binding SelectedChat}"
+                    Text="删除" />
             </MenuFlyout>
-            
-            
+
+
             <DataTemplate x:Key="ChatTreeItemTemplate">
                 <TreeViewItem ItemsSource="{Binding Children}">
                     <TreeViewItem.Content>
                         <TextBlock
-                    Text="{Binding CContent}"
-                    TextTrimming="CharacterEllipsis"
-                    ToolTipService.ToolTip="{Binding CContent}"/>
+                            Text="{Binding CContent}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTipService.ToolTip="{Binding CContent}" />
                     </TreeViewItem.Content>
                 </TreeViewItem>
             </DataTemplate>
@@ -44,43 +59,58 @@
     </Page.Resources>
 
     <Grid Margin="0,30,0,0">
-        <NavigationView x:Name="scriptNavigation"
-                 PaneDisplayMode="Top"
-                 IsBackButtonVisible="Collapsed"
-                 IsPaneToggleButtonVisible="True"
-                 IsSettingsVisible="False"
-                 MenuItemTemplate="{StaticResource NavigationItemContentDTNoIcon}"
-                 MenuItemsSource="{x:Bind ViewModel.Titles,Mode=OneWay}"
-                 SelectedItem="{x:Bind ViewModel.SelectdItem,Mode=TwoWay}"
-                 RightTapped="scriptNavigation_RightTapped">
+        <NavigationView
+            x:Name="scriptNavigation"
+            IsBackButtonVisible="Collapsed"
+            IsPaneToggleButtonVisible="True"
+            IsSettingsVisible="False"
+            MenuItemTemplate="{StaticResource NavigationItemContentDTNoIcon}"
+            MenuItemsSource="{x:Bind ViewModel.Titles, Mode=OneWay}"
+            PaneDisplayMode="Top"
+            RightTapped="scriptNavigation_RightTapped"
+            SelectedItem="{x:Bind ViewModel.SelectdItem, Mode=TwoWay}">
 
             <NavigationView.Content>
-                <Grid x:Name="treeViewHost"
-                      AllowDrop="True"
-                      DragOver="treeView_DragOver"
-                      Drop="treeView_Drop"
-                      RightTapped="treeViewHost_RightTapped">
+                <Grid
+                    x:Name="treeViewHost"
+                    AllowDrop="True"
+                    DragOver="treeView_DragOver"
+                    Drop="treeView_Drop"
+                    RightTapped="treeViewHost_RightTapped">
                     <TreeView
-                        SelectionMode="None"
                         x:Name="treeView"
-                        CanDragItems="True"
                         AllowDrop="True"
+                        CanDragItems="True"
+                        DragItemsCompleted="treeView_DragItemsCompleted"
                         DragOver="treeView_DragOver"
                         Drop="treeView_Drop"
-                        ItemsSource="{x:Bind ViewModel.RootChats,Mode=OneWay}"
-                        SelectionChanged="treeView_SelectionChanged"
-                        DragItemsCompleted="treeView_DragItemsCompleted"
-                        RightTapped="treeView_RightTapped"
+                        ItemContainerStyle="{StaticResource ScriptTreeViewItemStyle}"
                         ItemTemplate="{StaticResource ChatTreeItemTemplate}"
-                        ItemContainerStyle="{StaticResource ScriptTreeViewItemStyle}"/>
+                        ItemsSource="{x:Bind ViewModel.RootChats, Mode=OneWay}"
+                        RightTapped="treeView_RightTapped"
+                        SelectionChanged="treeView_SelectionChanged"
+                        SelectionMode="None" />
                 </Grid>
             </NavigationView.Content>
         </NavigationView>
-        <ContentDialog x:Name="EditDialog" Title="编辑框"
-               PrimaryButtonText="提交" SecondaryButtonText="取消"
-               DefaultButton="Primary">
+        <ContentDialog
+            x:Name="EditDialog"
+            Title="编辑框"
+            DefaultButton="Primary"
+            PrimaryButtonText="提交"
+            SecondaryButtonText="取消">
             <TextBox x:Name="EditTextBox" PlaceholderText="请输入文本..." />
         </ContentDialog>
+        <ProgressRing
+            Width="60"
+            Height="60"
+            IsActive="{x:Bind ViewModel.IsLoading}" />
+        <InfoBar
+            Title="{x:Bind ViewModel.MessageInfo.MessageTitle, Mode=OneWay}"
+            VerticalAlignment="Bottom"
+            Content="{x:Bind ViewModel.MessageInfo.MessageContent, Mode=OneWay}"
+            IsOpen="{x:Bind ViewModel.MessageInfo.IsMessageOpen, Mode=TwoWay}"
+            Severity="{x:Bind ViewModel.MessageInfo.MessageSeverity, Mode=OneWay}" />
     </Grid>
 </Page>
 

@@ -164,10 +164,10 @@
             </StackPanel>
         </ContentDialog>
         <InfoBar
-            Title="{Binding MessageTitle, Mode=OneWay}"
+            Title="{Binding MessageInfo.MessageTitle, Mode=OneWay}"
             VerticalAlignment="Bottom"
-            IsOpen="{Binding IsMessageOpen, Mode=TwoWay}"
-            Message="{Binding MessageContent, Mode=OneWay}"
-            Severity="{Binding MessageSeverity, Mode=OneWay}" />
+            IsOpen="{Binding MessageInfo.IsMessageOpen, Mode=TwoWay}"
+            Message="{Binding MessageInfo.MessageContent, Mode=OneWay}"
+            Severity="{Binding MessageInfo.MessageSeverity, Mode=OneWay}" />
     </Grid>
 </Page>
