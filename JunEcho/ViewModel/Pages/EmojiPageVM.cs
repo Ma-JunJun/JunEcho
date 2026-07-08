@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
 using CommonModel.Entities;
-
 using JunEcho.Services;
 
 using Microsoft.UI.Xaml.Data;
@@ -25,6 +24,7 @@ using Win32Library.Common.Core;
 using Microsoft.UI.Dispatching;
 using System.Threading;
 using CommonModel.Common;
+using JunEcho.Model.Utility;
 
 namespace JunEcho.ViewModel.Pages
 {
@@ -143,46 +143,19 @@ namespace JunEcho.ViewModel.Pages
                 return;
             }
 
-            var file = await StorageFile.GetFileFromPathAsync(item.Source);
+            // 获取目标窗口句柄
+            var targetHwnd = _adsorptionService.ActiveTarget?.CaretHwnd ?? IntPtr.Zero;
 
-            // 备份原始剪贴板内容
-            var backupContent = Clipboard.GetContent();
-            var backupText = backupContent.Contains(StandardDataFormats.Text)
-                ? await backupContent.GetTextAsync()
-                : null;
+            // 调用ClipboardSender发送文件
+            var success = await ClipboardSender.SendFileAsync(item.Source, targetHwnd);
 
-            try
+            if (success)
             {
-                // 设置文件到剪贴板
-                var dataPackage = new DataPackage();
-                dataPackage.SetStorageItems([file]);
-                Clipboard.SetContent(dataPackage);
-
-                // 模拟Ctrl+V粘贴到目标窗口
-                // TODO: 需要调用Win32 API模拟键盘输入
-                if (_adsorptionService.ActiveTarget.CaretHwnd != IntPtr.Zero)
-                {
-                    WindowHelper.SendKey(_adsorptionService.ActiveTarget.CaretHwnd, VK.V, ModifierKey.Ctrl);
-                    WindowHelper.SendKey(_adsorptionService.ActiveTarget.CaretHwnd, VK.RETURN, ModifierKey.None);
-                }
-
                 ShowMessage("发送成功", "表情已发送");
             }
-            catch (Exception ex)
+            else
             {
-                ShowMessage("发送失败", ex.Message, InfoBarSeverity.Error);
-            }
-            finally
-            {
-                // 延迟后恢复原始剪贴板
-                await Task.Delay(100);
-                Clipboard.Clear();
-                if (backupText != null)
-                {
-                    var restorePackage = new DataPackage();
-                    restorePackage.SetText(backupText);
-                    Clipboard.SetContent(restorePackage);
-                }
+                ShowMessage("发送失败", "发送过程中出现错误", InfoBarSeverity.Error);
             }
         }
 
