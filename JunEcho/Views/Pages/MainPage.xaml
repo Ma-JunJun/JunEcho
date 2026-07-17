@@ -1,32 +1,37 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="JunEcho.Views.Pages.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:JunEcho.Views.Pages"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:JunEcho.Views.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:selector="using:JunEcho.Model.Selector"
     NavigationCacheMode="Disabled"
     mc:Ignorable="d">
 
     <Page.Resources>
-        <ResourceDictionary/>
+        <ResourceDictionary />
     </Page.Resources>
 
     <Grid>
-        <NavigationView x:Name="mainNavigation"
-                        PaneDisplayMode="Auto"
-                        IsBackButtonVisible="Collapsed"
-                        IsPaneToggleButtonVisible="True"
-                        MenuItemTemplateSelector="{StaticResource NavigationItemSelector}"
-                        MenuItemsSource="{x:Bind ViewModel.NavigationContentList}"
-                        FooterMenuItemsSource="{x:Bind ViewModel.NavigationFooterList}"
-                        PaneOpening="OnNavigationPaneOpening"
-                        PaneClosing="OnNavigationPaneClosing">
+        <NavigationView
+            x:Name="mainNavigation"
+            FooterMenuItemsSource="{x:Bind ViewModel.NavigationFooterList}"
+            IsBackButtonVisible="Collapsed"
+            IsPaneToggleButtonVisible="True"
+            ItemInvoked="mainNavigation_ItemInvoked"
+            MenuItemTemplateSelector="{StaticResource NavigationItemSelector}"
+            MenuItemsSource="{x:Bind ViewModel.NavigationContentList}"
+            PaneClosing="OnNavigationPaneClosing"
+            PaneDisplayMode="Auto"
+            PaneOpening="OnNavigationPaneOpening">
 
             <NavigationView.Content>
-                <Frame x:Name="mainNavigationFrame" IsNavigationStackEnabled="False" CacheSize="0"/>
+                <Frame
+                    x:Name="mainNavigationFrame"
+                    CacheSize="0"
+                    IsNavigationStackEnabled="False" />
             </NavigationView.Content>
         </NavigationView>
     </Grid>

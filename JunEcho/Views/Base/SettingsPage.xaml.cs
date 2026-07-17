@@ -18,14 +18,14 @@ using Windows.Foundation.Collections;
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
 
-namespace JunEcho.Views.Pages
+namespace JunEcho.Views.Base
 {
     /// <summary>
     /// An empty page that can be used on its own or navigated to within a Frame.
     /// </summary>
-    public sealed partial class FilePage : Page
+    public sealed partial class SettingsPage : Page
     {
-        public FilePage()
+        public SettingsPage()
         {
             InitializeComponent();
         }

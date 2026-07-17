@@ -5,6 +5,7 @@ Windows 桌面效率工具，基于 WinUI 3 + .NET 10 构建。
 ## 现有功能
 
 ### 脚本页面 (ScriptPage)
+
 - 多脚本标题管理，支持新增、编辑、删除
 - 树形聊天节点，无限层级嵌套
 - 外部文本拖入自动创建聊天节点
@@ -15,6 +16,7 @@ Windows 桌面效率工具，基于 WinUI 3 + .NET 10 构建。
 - SQLite 持久化存储
 
 ### 表情页面 (EmojiPage)
+
 - 分组管理：新建组、编辑标签、删除组（含递归清理）
 - SemanticZoom 分组视图（缩略视图 / 详细视图）
 - 从 Explorer 拖入导入图片（支持 jpg / png / gif / bmp / webp / svg）
@@ -27,6 +29,7 @@ Windows 桌面效率工具，基于 WinUI 3 + .NET 10 构建。
 - 悬浮预览（Tags 文本 + 原图大图）
 
 ### 其他页面
+
 - **File 页面**: 文件浏览
 - **Photo 页面**: 图片管理
 - **Video 页面**: 视频管理
@@ -35,6 +38,7 @@ Windows 桌面效率工具，基于 WinUI 3 + .NET 10 构建。
 > File / Photo / Video / Translate 当前为占位状态，功能开发中。
 
 ### 窗口吸附
+
 - 监听输入焦点 -> 自动吸附到目标窗口边缘
 - 跟踪目标窗口移动 / 缩放 / 最大化 / 最小化 / 关闭事件
 - 支持白名单 / 黑名单进程过滤
@@ -55,36 +59,61 @@ Windows 桌面效率工具，基于 WinUI 3 + .NET 10 构建。
 ## 架构设计
 
 `
+
 JunEcho/              <- 主程序 (Views + ViewModels + Services)
+
   Views/              <- XAML 页面 & 样式资源
+
   ViewModel/          <- CommunityToolkit.Mvvm 源码生成 VM
+
   Services/           <- 接口 + 实现
+
     IWindowAdsorptionService / WindowAdsorptionService
+
     INavigationService / NavigationService
+
     IScriptService / ScriptService
+
     IEmojiService / EmojiService
+
     IAdsorptionSettings / AdsorptionSettings
+
     IDispatcherService / DispatcherService
+
   Model/
+
     Entities/         <- ResultMessage, AdsorptionTargetInfo
+
     Utility/          <- ClipboardSender（剪贴板发送 / 恢复）
+
   Converters/         <- 数据转换器（Bitmap / StringToBool / ObjectToBool）
+
 CommonModel/          <- 共享实体 / 枚举 / 导航模型
+
   Common/             <- Enums, AppDataPaths, Messages, Tokens
+
   Entities/           <- EmojiItem, EmojiItemGroup, User, NavigationItem
+
   Utility/            <- ImageExtensions (ImageSharp), DebounceTimer
+
 SqlClient/            <- SQLite 数据访问层 (SqliteHelper CRUD)
+
 Win32Library/         <- Win32 P/Invoke 封装
+
   Window/             <- WindowHelper (SendText / SendKey / GetWindowRECT)
+
   WindowTools/        <- InputWindowWatcher, WindowRectWatcher
+
 PageModel/            <- 页面级模型 & NavigationDataTemplateSelector
+
 Test/                 <- 测试项目
+
 `
 
 ## 关键模块
 
 | 模块 | 说明 |
-|------|------|
+| --- | --- |
 | WindowAdsorptionService | 单例吸附服务，InputWindowWatcher + WindowRectWatcher 双监听器 |
 | ClipboardSender | 剪贴板发送工具：备份原内容 -> 写文件 -> 模拟粘贴 -> 自动恢复 |
 | SqliteHelper | SQLite CRUD，WAL 模式，SemaphoreSlim 异步锁 |
@@ -103,3 +132,5 @@ Test/                 <- 测试项目
 - [ ] 云端同步
 - [ ] 插件系统
 
+
+注：本软件大部分需要拖拽来进行添加。如果您无法启用拖拽功能，请访问：https://zhuanlan.zhihu.com/p/1954947216935481346查看最新教程。

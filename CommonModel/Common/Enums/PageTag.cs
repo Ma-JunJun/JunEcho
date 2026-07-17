@@ -4,10 +4,6 @@
     {
         CUSTOM,
         EMOJI,
-        FILE,
-        PHOTO,
-        VIDEO,
-        TRANSLATE,
         SETTINGS
     }
 }

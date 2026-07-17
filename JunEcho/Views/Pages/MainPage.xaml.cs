@@ -12,6 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using System.Diagnostics;
+using JunEcho.Views.Base;
 
 namespace JunEcho.Views.Pages
 {
@@ -30,7 +32,7 @@ namespace JunEcho.Views.Pages
             mainNavigation.DisplayModeChanged += OnNavigationDisplayModeChanged;
             mainNavigation.SelectionChanged += MainNavigation_SelectionChanged;
             this.Loaded += MainPage_Loaded;
-            this.Unloaded += MainPage_Unloaded;
+            this.Unloaded += MainPage_Unloaded; 
         }
 
 
@@ -80,6 +82,14 @@ namespace JunEcho.Views.Pages
         private void OnNavigationPaneClosing(NavigationView sender, NavigationViewPaneClosingEventArgs args)
         {
             ViewModel.UpdateFooterPanelVisibility(false);
+        }
+
+        private void mainNavigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+        {
+            if(args.IsSettingsInvoked)
+            {
+                _navigation.NavigateTo(mainNavigationFrame, PageTag.SETTINGS);
+            }
         }
     }
 }

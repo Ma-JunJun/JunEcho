@@ -1,5 +1,6 @@
 ﻿using CommonModel.Common.Enums;
 using JunEcho.Services;
+using JunEcho.Views.Base;
 using JunEcho.Views.Pages;
 
 using Microsoft.UI.Xaml.Controls;
@@ -19,10 +20,7 @@ namespace JunEcho.Services.Impl
         {
             ["custom"]    = typeof(ScriptPage),
             ["emoji"]     = typeof(EmojiPage),
-            ["file"]      = typeof(FilePage),
-            ["video"]     = typeof(VideoPage),
-            ["photo"]     = typeof(PhotoPage),
-            ["translate"] = typeof(TranslatePage),
+            ["settings"]  = typeof(SettingsPage)
         };
 
         public void NavigateTo(Frame frame, string tagName)
