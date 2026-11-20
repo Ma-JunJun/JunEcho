@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 
+using CommonModel.Common.Enums;
 using CommonModel.Theming;
 using CommonModel.Settings;
 using CommonModel.Utility;
@@ -11,7 +12,6 @@ using CommonModel.Utility;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using JunEcho.Model.Entities;
 using JunEcho.Services;
 using JunEcho.Theming;
 
@@ -33,6 +33,91 @@ namespace JunEcho.ViewModel.Pages
 
     /// <summary>设置页中可编辑的作用域（全局/窗口/区域/控件）。</summary>
     public sealed record SettingsScopeOption(string Key, string DisplayName, bool IsRegion);
+
+    /// <summary>窗口绑定里可选的话术页。</summary>
+    public sealed record SettingsScriptPageOption(string Id, string Name);
+
+    /// <summary>
+    /// 窗口绑定列表中的一行：匹配文字与目标话术页。
+    /// 选中项为空表示原话术页已不存在，用户可在行内直接重新选页。
+    /// </summary>
+    public sealed partial class SettingsScriptPageBindingRow : ObservableObject
+    {
+        private readonly Action<SettingsScriptPageBindingRow, SettingsScriptPageOption> _replace;
+        private bool _suppress;
+
+        public SettingsScriptPageBindingRow(
+            string match,
+            string scriptPageId,
+            IReadOnlyList<SettingsScriptPageOption> options,
+            Action<SettingsScriptPageBindingRow, SettingsScriptPageOption> replace)
+        {
+            Match = match;
+            ScriptPageId = scriptPageId;
+            Options = options;
+            _replace = replace;
+
+            _suppress = true;
+            SelectedPage = FindOption(scriptPageId);
+            _suppress = false;
+        }
+
+        /// <summary>匹配文字（进程名或窗口标题的一部分）。</summary>
+        public string Match { get; }
+
+        /// <summary>当前绑定的话术页标识。</summary>
+        public string ScriptPageId { get; private set; }
+
+        /// <summary>可选话术页。</summary>
+        public IReadOnlyList<SettingsScriptPageOption> Options { get; }
+
+        /// <summary>当前话术页；为空表示已失效。</summary>
+        [ObservableProperty]
+        private SettingsScriptPageOption? _selectedPage;
+
+        /// <summary>原话术页是否已不存在。</summary>
+        public bool IsMissing => SelectedPage is null;
+
+        /// <summary>失效提示是否显示。</summary>
+        public Visibility MissingVisibility => IsMissing ? Visibility.Visible : Visibility.Collapsed;
+
+        partial void OnSelectedPageChanged(SettingsScriptPageOption? value)
+        {
+            OnPropertyChanged(nameof(IsMissing));
+            OnPropertyChanged(nameof(MissingVisibility));
+
+            if (_suppress || value is null)
+            {
+                return;
+            }
+
+            _replace(this, value);
+        }
+
+        /// <summary>换页成功后同步行内记录（不再回调）。</summary>
+        internal void ApplyPage(SettingsScriptPageOption page)
+        {
+            _suppress = true;
+            SelectedPage = page;
+            _suppress = false;
+            ScriptPageId = page.Id;
+            OnPropertyChanged(nameof(IsMissing));
+            OnPropertyChanged(nameof(MissingVisibility));
+        }
+
+        /// <summary>换页失败时回到已保存的选择。</summary>
+        internal void RestoreSavedSelection()
+        {
+            _suppress = true;
+            SelectedPage = FindOption(ScriptPageId);
+            _suppress = false;
+            OnPropertyChanged(nameof(IsMissing));
+            OnPropertyChanged(nameof(MissingVisibility));
+        }
+
+        private SettingsScriptPageOption? FindOption(string id)
+            => Options.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>
     /// 单个颜色槽位的编辑模型。直接读写所属作用域的 ThemeStyleOverride：
@@ -263,7 +348,10 @@ namespace JunEcho.ViewModel.Pages
         private readonly IFontCatalogService _fontCatalog;
         private readonly IAppSettingsService? _settings;
         private readonly IWindowAdsorptionService? _adsorption;
+        private readonly INotificationService? _notifications;
+        private readonly IScriptService? _scripts;
         private readonly DispatcherQueue? _dispatcher;
+        private readonly DispatcherQueueTimer? _noticeTimer;
         private readonly DebounceTimer _previewTimer;
 
         private ThemeProfile _profile = ThemeCatalog.CreateDefaultProfile();
@@ -277,19 +365,27 @@ namespace JunEcho.ViewModel.Pages
             IThemeBackgroundLibrary backgrounds,
             IFontCatalogService fontCatalog,
             IAppSettingsService? settings = null,
-            IWindowAdsorptionService? adsorption = null)
+            IWindowAdsorptionService? adsorption = null,
+            INotificationService? notifications = null,
+            IScriptService? scripts = null)
         {
             _theme = theme ?? throw new ArgumentNullException(nameof(theme));
             _backgrounds = backgrounds ?? throw new ArgumentNullException(nameof(backgrounds));
             _fontCatalog = fontCatalog ?? throw new ArgumentNullException(nameof(fontCatalog));
             _settings = settings;
             _adsorption = adsorption;
+            _notifications = notifications;
+            _scripts = scripts;
 
             _syncing = true;
             try
             {
                 _settings?.Reload();
                 AdsorptionEnabled = _settings?.AdsorptionEnabled ?? true;
+                SuperInputEnabled = _settings?.SuperInputEnabled ?? false;
+                SuperInputBottomOffset = _settings?.SuperInputBottomOffset ?? SuperInputLimits.DefaultBottomOffset;
+                SuperInputMaxCandidates = _settings?.SuperInputMaxCandidates ?? SuperInputLimits.DefaultCandidates;
+                SuperInputAutoSend = _settings?.SuperInputAutoSend ?? false;
             }
             catch
             {
@@ -304,6 +400,13 @@ namespace JunEcho.ViewModel.Pages
             LoadAdsorptionFilters();
             _dispatcher = DispatcherQueue.GetForCurrentThread();
             _previewTimer = new DebounceTimer(80, ApplyPreview);
+
+            if (_dispatcher is not null)
+            {
+                _noticeTimer = _dispatcher.CreateTimer();
+                _noticeTimer.IsRepeating = false;
+                _noticeTimer.Tick += (_, _) => CloseNotice();
+            }
 
             foreach (var kind in Enum.GetValues<ThemeSurfaceKind>())
             {
@@ -356,8 +459,105 @@ namespace JunEcho.ViewModel.Pages
         /// <summary>预置配色方案（主流程选择项）。</summary>
         public ObservableCollection<PalettePresetOption> PalettePresets { get; } = new();
 
-        /// <summary>页面消息。</summary>
-        public ResultMessage MessageInfo { get; } = new();
+        /// <summary>当前皮肤最近一次导出的位置（仅页面内展示）。</summary>
+        [ObservableProperty]
+        private string _lastExportPath = string.Empty;
+
+        /// <summary>页面内就地提示标题。</summary>
+        [ObservableProperty]
+        private string _noticeTitle = string.Empty;
+
+        /// <summary>页面内就地提示正文。</summary>
+        [ObservableProperty]
+        private string _noticeMessage = string.Empty;
+
+        /// <summary>页面内就地提示是否展开。</summary>
+        [ObservableProperty]
+        private bool _isNoticeOpen;
+
+        /// <summary>页面内就地提示级别。</summary>
+        [ObservableProperty]
+        private InfoBarSeverity _noticeSeverity = InfoBarSeverity.Warning;
+
+        /// <summary>是否已有导出位置可展示。</summary>
+        public bool HasLastExportPath => !string.IsNullOrEmpty(LastExportPath);
+
+        /// <summary>是否显示导出位置一行。</summary>
+        public Visibility LastExportPathVisibility
+            => HasLastExportPath ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>页面内展示的导出位置文本。</summary>
+        public string LastExportPathText
+            => HasLastExportPath ? "上次导出位置：" + LastExportPath : string.Empty;
+
+        /// <summary>
+        /// 页面内就地提示：信息 4 秒、警告 5 秒自动收起，错误常驻；
+        /// 连续触发会重置计时，不叠加。
+        /// </summary>
+        public void ShowInline(string title, string message, InfoBarSeverity severity)
+        {
+            NoticeTitle = title;
+            NoticeMessage = message;
+            NoticeSeverity = severity;
+            IsNoticeOpen = true;
+
+            if (_noticeTimer is null)
+            {
+                return;
+            }
+
+            _noticeTimer.Stop();
+            if (severity == InfoBarSeverity.Error)
+            {
+                return;
+            }
+
+            _noticeTimer.Interval = TimeSpan.FromSeconds(severity == InfoBarSeverity.Warning ? 5 : 4);
+            _noticeTimer.Start();
+        }
+
+        /// <summary>关闭就地提示并取消计时（页面卸载/导航离开时调用）。</summary>
+        public void DismissNotice()
+        {
+            _noticeTimer?.Stop();
+            IsNoticeOpen = false;
+        }
+
+        private void CloseNotice()
+        {
+            _noticeTimer?.Stop();
+            IsNoticeOpen = false;
+        }
+
+        partial void OnLastExportPathChanged(string value)
+        {
+            OnPropertyChanged(nameof(HasLastExportPath));
+            OnPropertyChanged(nameof(LastExportPathVisibility));
+            OnPropertyChanged(nameof(LastExportPathText));
+        }
+
+        /// <summary>操作结果统一走全局通知；服务不可用时退回就地提示。</summary>
+        private void Notify(NoticeLevel level, string title, string message, string dedupeKey)
+        {
+            if (_notifications is not null)
+            {
+                _notifications.Show(new NoticeRequest(
+                    level,
+                    message,
+                    title,
+                    dedupeKey,
+                    DedupeMode.Merge,
+                    Scope: ThemeKeys.Page(PageTag.SETTINGS)));
+                return;
+            }
+
+            ShowInline(title, message, level switch
+            {
+                NoticeLevel.Error => InfoBarSeverity.Error,
+                NoticeLevel.Warning => InfoBarSeverity.Warning,
+                _ => InfoBarSeverity.Success
+            });
+        }
 
         /// <summary>当前过滤后的字体建议（供 AutoSuggestBox 使用）。</summary>
         public ObservableCollection<FontFamilyOption> FontSuggestions { get; } = new();
@@ -423,6 +623,29 @@ namespace JunEcho.ViewModel.Pages
         /// <summary>窗口自动吸附开关；即时写服务并保存，不参与主题脏标记。</summary>
         [ObservableProperty]
         private bool _adsorptionEnabled = true;
+
+        /// <summary>超级输入框总开关。</summary>
+        [ObservableProperty]
+        private bool _superInputEnabled;
+
+        /// <summary>浮窗相对目标窗口底部的距离，负数向上。</summary>
+        [ObservableProperty]
+        private double _superInputBottomOffset = SuperInputLimits.DefaultBottomOffset;
+
+        /// <summary>候选条数（3–10）。</summary>
+        [ObservableProperty]
+        private double _superInputMaxCandidates = SuperInputLimits.DefaultCandidates;
+
+        /// <summary>选中话术上屏后是否立即发送。</summary>
+        [ObservableProperty]
+        private bool _superInputAutoSend;
+
+        /// <summary>超级输入框板块是否展开（仅界面状态，总开关关闭时强制收起）。</summary>
+        [ObservableProperty]
+        private bool _superInputExpanded;
+
+        /// <summary>关闭总开关时标题区变淡，提示当前不可展开（开关本身仍可点击）。</summary>
+        public double SuperInputHeaderOpacity => SuperInputEnabled ? 1 : 0.6;
 
         /// <summary>不吸附的窗口过滤项（黑名单）。</summary>
         public ObservableCollection<string> BlacklistEntries { get; } = new();
@@ -561,6 +784,191 @@ namespace JunEcho.ViewModel.Pages
             {
                 // 吸附服务未就绪时静默忽略，下次启动会重新应用。
             }
+        }
+
+        /// <summary>窗口绑定里可选的话术页。</summary>
+        public ObservableCollection<SettingsScriptPageOption> ScriptPageOptions { get; } = new();
+
+        /// <summary>窗口绑定行。</summary>
+        public ObservableCollection<SettingsScriptPageBindingRow> ScriptPageBindingRows { get; } = new();
+
+        [ObservableProperty]
+        private SettingsScriptPageOption? _newBindingPage;
+
+        [ObservableProperty]
+        private string _newBindingMatch = string.Empty;
+
+        /// <summary>设置服务可用时可编辑绑定。</summary>
+        public bool CanEditBindings => _settings is not null;
+
+        /// <summary>没有任何绑定时显示空状态。</summary>
+        public Visibility BindingEmptyVisibility
+            => ScriptPageBindingRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>还没有话术页时显示提示。</summary>
+        public Visibility NoScriptPagesVisibility
+            => ScriptPageOptions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>加载话术页清单与窗口绑定（进入设置页时调用）。</summary>
+        public void LoadScriptPageBindings()
+        {
+            ScriptPageOptions.Clear();
+            if (_scripts is not null)
+            {
+                try
+                {
+                    foreach (var title in _scripts.GetTitles())
+                    {
+                        ScriptPageOptions.Add(new SettingsScriptPageOption(title.PId, title.PDisplayName));
+                    }
+                }
+                catch
+                {
+                    // 话术页读取失败时按“没有可选页”展示，不影响其他设置。
+                }
+            }
+
+            if (NewBindingPage is not null &&
+                !ScriptPageOptions.Any(o => string.Equals(o.Id, NewBindingPage.Id, StringComparison.OrdinalIgnoreCase)))
+            {
+                NewBindingPage = null;
+            }
+
+            ReloadScriptPageBindingRows();
+        }
+
+        /// <summary>新增一条窗口绑定；不标脏、不触发主题预览。</summary>
+        [RelayCommand]
+        private void AddScriptPageBinding()
+        {
+            if (_settings is null)
+            {
+                return;
+            }
+
+            var page = NewBindingPage;
+            if (page is null)
+            {
+                ShowInline("还没有选页", "请先在左边选择要绑定的话术页。", InfoBarSeverity.Warning);
+                return;
+            }
+
+            var match = NewBindingMatch?.Trim() ?? string.Empty;
+            if (match.Length == 0)
+            {
+                ShowInline(
+                    "还没有填匹配文字",
+                    "请填写窗口标题或程序名的一部分，例如「微信」或「WeChat.exe」。",
+                    InfoBarSeverity.Warning);
+                return;
+            }
+
+            bool added;
+            try
+            {
+                added = _settings.AddScriptPageBinding(match, page.Id);
+            }
+            catch
+            {
+                added = false;
+            }
+
+            if (!added)
+            {
+                ShowInline(
+                    "没有添加",
+                    "这条匹配可能已经绑定过，或绑定数量已达上限。",
+                    InfoBarSeverity.Warning);
+                return;
+            }
+
+            NewBindingMatch = string.Empty;
+            NewBindingPage = null;
+            ReloadScriptPageBindingRows();
+        }
+
+        /// <summary>删除一条窗口绑定。</summary>
+        public void RemoveScriptPageBinding(SettingsScriptPageBindingRow? row)
+        {
+            if (row is null || _settings is null)
+            {
+                return;
+            }
+
+            bool removed;
+            try
+            {
+                removed = _settings.RemoveScriptPageBinding(row.Match);
+            }
+            catch
+            {
+                removed = false;
+            }
+
+            if (!removed)
+            {
+                ShowInline("没有删除", "没有找到这条绑定，可能已经被删除了。", InfoBarSeverity.Warning);
+            }
+
+            ReloadScriptPageBindingRows();
+        }
+
+        /// <summary>行内改绑：把某条匹配换到另一个话术页。</summary>
+        private void TryReplaceScriptPageBinding(
+            SettingsScriptPageBindingRow row,
+            SettingsScriptPageOption page)
+        {
+            if (_settings is null)
+            {
+                row.RestoreSavedSelection();
+                return;
+            }
+
+            bool replaced;
+            try
+            {
+                replaced = _settings.ReplaceScriptPageBinding(row.Match, page.Id);
+            }
+            catch
+            {
+                replaced = false;
+            }
+
+            if (!replaced)
+            {
+                row.RestoreSavedSelection();
+                ShowInline("没有改绑", "没有找到这条绑定，可能已经被删除了。", InfoBarSeverity.Warning);
+                return;
+            }
+
+            row.ApplyPage(page);
+        }
+
+        private void ReloadScriptPageBindingRows()
+        {
+            ScriptPageBindingRows.Clear();
+
+            IReadOnlyList<WindowScriptBinding> bindings;
+            try
+            {
+                bindings = _settings?.ScriptPageBindings ?? Array.Empty<WindowScriptBinding>();
+            }
+            catch
+            {
+                bindings = Array.Empty<WindowScriptBinding>();
+            }
+
+            foreach (var binding in bindings)
+            {
+                ScriptPageBindingRows.Add(new SettingsScriptPageBindingRow(
+                    binding.Match,
+                    binding.ScriptPageId,
+                    ScriptPageOptions,
+                    TryReplaceScriptPageBinding));
+            }
+
+            OnPropertyChanged(nameof(BindingEmptyVisibility));
+            OnPropertyChanged(nameof(NoScriptPagesVisibility));
         }
 
         [ObservableProperty]
@@ -1202,6 +1610,91 @@ namespace JunEcho.ViewModel.Pages
             }
         }
 
+        partial void OnSuperInputEnabledChanged(bool value)
+        {
+            OnPropertyChanged(nameof(SuperInputHeaderOpacity));
+
+            if (_syncing)
+            {
+                return;
+            }
+
+            // 关闭总开关时强制收起，收起状态下不能展开。
+            if (!value)
+            {
+                SuperInputExpanded = false;
+            }
+
+            try
+            {
+                _settings?.SetSuperInput(enabled: value);
+            }
+            catch
+            {
+                // 持久化失败不影响开关本身。
+            }
+        }
+
+        partial void OnSuperInputExpandedChanged(bool value)
+        {
+            if (value && !SuperInputEnabled)
+            {
+                // 总开关关闭时不允许展开，立即回弹为收起。
+                SuperInputExpanded = false;
+            }
+        }
+
+        partial void OnSuperInputBottomOffsetChanged(double value)
+        {
+            if (_syncing)
+            {
+                return;
+            }
+
+            try
+            {
+                _settings?.SetSuperInput(bottomOffset: (int)Math.Round(value));
+            }
+            catch
+            {
+                // 持久化失败不影响输入框本身。
+            }
+        }
+
+        partial void OnSuperInputMaxCandidatesChanged(double value)
+        {
+            if (_syncing)
+            {
+                return;
+            }
+
+            try
+            {
+                _settings?.SetSuperInput(maxCandidates: (int)Math.Round(value));
+            }
+            catch
+            {
+                // 持久化失败不影响输入框本身。
+            }
+        }
+
+        partial void OnSuperInputAutoSendChanged(bool value)
+        {
+            if (_syncing)
+            {
+                return;
+            }
+
+            try
+            {
+                _settings?.SetSuperInputAutoSend(value);
+            }
+            catch
+            {
+                // 持久化失败不影响开关本身。
+            }
+        }
+
         partial void OnBackgroundImageOpacityChanged(double value) => MarkEdited();
 
         partial void OnGradientStartColorChanged(Color value) => MarkEdited();
@@ -1237,7 +1730,7 @@ namespace JunEcho.ViewModel.Pages
                 SelectedProfile = Profiles.FirstOrDefault(
                     p => string.Equals(p.Id, _profile.Id, StringComparison.OrdinalIgnoreCase));
                 _syncing = false;
-                MessageInfo.ShowMessage(
+                ShowInline(
                     "有未保存的修改",
                     "请先保存并应用或撤销修改，再切换皮肤。",
                     InfoBarSeverity.Warning);
@@ -1286,7 +1779,7 @@ namespace JunEcho.ViewModel.Pages
             }
 
             _theme.Commit(_profile);
-            MessageInfo.ShowMessage("已保存", $"皮肤「{_profile.Name}」已应用并写入配置。");
+            Notify(NoticeLevel.Success, "已保存", $"皮肤「{_profile.Name}」已应用并写入配置。", "settings.commit");
             LoadFromSaved();
         }
 
@@ -1294,7 +1787,7 @@ namespace JunEcho.ViewModel.Pages
         private void Revert()
         {
             LoadFromSaved();
-            MessageInfo.ShowMessage("已撤销", "未保存的修改已还原为已保存皮肤。");
+            Notify(NoticeLevel.Info, "已撤销", "未保存的修改已还原为已保存皮肤。", "settings.revert");
         }
 
         [RelayCommand]
@@ -1304,7 +1797,7 @@ namespace JunEcho.ViewModel.Pages
             profile.Variant = _theme.ActiveProfile.Variant;
             _theme.Commit(profile);
             LoadFromSaved();
-            MessageInfo.ShowMessage("已创建", "已新建空白皮肤，可直接编辑并保存。");
+            Notify(NoticeLevel.Success, "已创建", "已新建空白皮肤，可直接编辑并保存。", "settings.profile-create");
         }
 
         [RelayCommand]
@@ -1315,7 +1808,7 @@ namespace JunEcho.ViewModel.Pages
             clone.Name = _profile.Name + " 副本";
             _theme.Commit(clone);
             LoadFromSaved();
-            MessageInfo.ShowMessage("已复制", $"已基于「{_profile.Name}」创建副本。");
+            Notify(NoticeLevel.Success, "已复制", $"已基于「{_profile.Name}」创建副本。", "settings.profile-clone");
         }
 
         /// <summary>恢复内置默认皮肤（由页面确认后调用）。</summary>
@@ -1323,7 +1816,7 @@ namespace JunEcho.ViewModel.Pages
         {
             _theme.RestoreDefaults();
             LoadFromSaved();
-            MessageInfo.ShowMessage("已恢复默认", "已恢复内置皮肤。");
+            Notify(NoticeLevel.Success, "已恢复默认", "已恢复内置皮肤。", "settings.restore-defaults");
         }
 
         [RelayCommand]
@@ -1331,26 +1824,26 @@ namespace JunEcho.ViewModel.Pages
         {
             if (_theme.Document.Profiles.Count <= 1)
             {
-                MessageInfo.ShowMessage("无法删除", "至少需要保留一套皮肤。", InfoBarSeverity.Warning);
+                ShowInline("无法删除", "至少需要保留一套皮肤。", InfoBarSeverity.Warning);
                 return;
             }
 
             var name = _profile.Name;
             if (!_theme.DeleteProfile(_profile.Id))
             {
-                MessageInfo.ShowMessage("删除失败", $"皮肤「{name}」不存在或已被删除。", InfoBarSeverity.Error);
+                ShowInline("删除失败", $"皮肤「{name}」不存在或已被删除。", InfoBarSeverity.Error);
                 return;
             }
 
             LoadFromSaved();
-            MessageInfo.ShowMessage("已删除", $"皮肤「{name}」已删除。");
+            Notify(NoticeLevel.Success, "已删除", $"皮肤「{name}」已删除。", "settings.profile-delete");
         }
 
         /// <summary>导出当前皮肤（已保存版本）到指定路径。</summary>
         public void ExportProfile(string targetFilePath)
         {
-            var path = _theme.ExportProfile(_profile.Id, targetFilePath);
-            MessageInfo.ShowMessage("已导出", "皮肤已导出到：" + path + "（不含未保存修改）。");
+            LastExportPath = _theme.ExportProfile(_profile.Id, targetFilePath);
+            Notify(NoticeLevel.Success, "已导出", "已导出到所选位置。", "settings.export");
         }
 
         /// <summary>从皮肤文件导入并应用。</summary>
@@ -1358,7 +1851,7 @@ namespace JunEcho.ViewModel.Pages
         {
             var imported = _theme.ImportProfile(sourceFilePath);
             LoadFromSaved();
-            MessageInfo.ShowMessage("已导入", $"已导入并应用皮肤「{imported.Name}」。");
+            Notify(NoticeLevel.Success, "已导入", $"已导入并应用皮肤「{imported.Name}」。", "settings.import");
         }
 
         [RelayCommand]
@@ -1378,7 +1871,7 @@ namespace JunEcho.ViewModel.Pages
             var key = CustomScopeKey?.Trim() ?? string.Empty;
             if (!key.StartsWith(CustomScopePrefix, StringComparison.OrdinalIgnoreCase))
             {
-                MessageInfo.ShowMessage(
+                ShowInline(
                     "键名无效",
                     "自定义控件键需以 control. 开头，例如 control.button.primary。",
                     InfoBarSeverity.Warning);

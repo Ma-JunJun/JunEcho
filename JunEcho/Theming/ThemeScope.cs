@@ -31,8 +31,13 @@ namespace JunEcho.Theming
 
         /// <summary>
         /// 显式挂载主题作用域。幂等：同一元素重复调用返回同一句柄并更新作用域键。
+        /// 独立窗口（不在主窗口根树内）传 reapplyOnThemeChanged = true。
         /// </summary>
-        public static ThemeScopeHost Attach(FrameworkElement root, IThemeService theme, string? regionKey = null)
+        public static ThemeScopeHost Attach(
+            FrameworkElement root,
+            IThemeService theme,
+            string? regionKey = null,
+            bool reapplyOnThemeChanged = false)
         {
             ArgumentNullException.ThrowIfNull(root);
             ArgumentNullException.ThrowIfNull(theme);
@@ -40,10 +45,17 @@ namespace JunEcho.Theming
             if (_hosts.TryGetValue(root, out var existing) && !existing.IsDisposed)
             {
                 existing.UpdateRegion(regionKey);
+                if (reapplyOnThemeChanged)
+                {
+                    existing.ReapplyOnThemeChanged = true;
+                }
                 return existing;
             }
 
-            var host = new ThemeScopeHost(root, theme, regionKey);
+            var host = new ThemeScopeHost(root, theme, regionKey)
+            {
+                ReapplyOnThemeChanged = reapplyOnThemeChanged
+            };
             _hosts.Remove(root);
             _hosts.Add(root, host);
             root.Loaded += host.OnRootLoaded;

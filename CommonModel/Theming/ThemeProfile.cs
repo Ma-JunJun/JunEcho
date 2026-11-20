@@ -1,5 +1,8 @@
 namespace CommonModel.Theming
 {
+    using System.Text.Json;
+    using System.Text.Json.Serialization;
+
     /// <summary>
     /// 一套命名皮肤（Profile）。一份文档中可以保存多套皮肤，
     /// 通过 <see cref="ThemeProfileDocument.ActiveProfileId"/> 指定当前生效的皮肤。
@@ -26,6 +29,10 @@ namespace CommonModel.Theming
 
         /// <summary>控件层样式集合（支持控件类型键与实例键）。</summary>
         public List<ThemeScopeEntry> Controls { get; set; } = new();
+
+        /// <summary>保留未知字段，避免旧版本程序回写时丢字段。</summary>
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? Extensions { get; set; }
 
         /// <summary>按 key 查找区域/页面条目。</summary>
         public ThemeScopeEntry? FindRegion(string? key)
@@ -73,7 +80,10 @@ namespace CommonModel.Theming
                 Global = Global.Clone(),
                 Window = Window.Clone(),
                 Regions = Regions.Select(r => r.Clone()).ToList(),
-                Controls = Controls.Select(c => c.Clone()).ToList()
+                Controls = Controls.Select(c => c.Clone()).ToList(),
+                Extensions = Extensions is null
+                    ? null
+                    : new Dictionary<string, JsonElement>(Extensions)
             };
             return clone;
         }

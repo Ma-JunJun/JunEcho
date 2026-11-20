@@ -45,6 +45,7 @@ namespace JunEcho.Views.Pages
         private void ScriptPage_Unloaded(object sender, RoutedEventArgs e)
         {
             this.Unloaded -= ScriptPage_Unloaded;
+            ViewModel.Detach();
             _scope?.Dispose();
             scriptNavigation.RightTapped -= scriptNavigation_RightTapped;
             treeViewHost.DragOver-= treeView_DragOver;

@@ -11,6 +11,8 @@ SetWinEventHook
 UnhookWinEvent
 ImmGetContext
 ImmReleaseContext
+ImmNotifyIME
+GetAsyncKeyState
 GetParent
 GetGUIThreadInfo
 GetClassName
@@ -58,6 +60,7 @@ GET_ANCESTOR_FLAGS
 ShowWindow
 SHOW_WINDOW_CMD
 SendInput
+SendMessageTimeout
 BlockInput
 SetForegroundWindow
 SetLayeredWindowAttributes

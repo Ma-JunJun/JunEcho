@@ -1,10 +1,12 @@
 ﻿using CommonModel.Common.Enums;
 using CommonModel.Common.Messages;
 using CommonModel.Common.Tokens;
+using CommonModel.Settings;
 using CommonModel.Theming;
 
 using CommunityToolkit.Mvvm.Messaging;
 
+using JunEcho.Model.Entities;
 using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.ViewModel.Base;
@@ -35,6 +37,9 @@ namespace JunEcho.Views.Base
         private readonly IWindowAdsorptionService _adsorptionService;
         private readonly IThemeService? _themeService;
         private readonly IWindowAppearanceApplier _windowAppearance = new WindowAppearanceHelper();
+        private readonly IAppSettingsService? _appSettings;
+        private SuperInputWindow? _superInputWindow;
+        private bool _adsorptionActive;
         private bool _disposed;
         private bool _leaveApproved;
         private bool _leavePrompting;
@@ -48,6 +53,15 @@ namespace JunEcho.Views.Base
 
             _adsorptionService = App.Current.Services.GetService<IWindowAdsorptionService>()!;
             _adsorptionService.VisibilityChanged += OnAdsorptionVisibilityChanged;
+            _adsorptionService.TargetEntered += OnAdsorptionTargetEntered;
+            _adsorptionService.TargetGeometryChanged += OnAdsorptionTargetGeometryChanged;
+
+            // 超级输入浮窗只由外壳按“吸附状态 + 设置开关”协调创建/销毁。
+            _appSettings = App.Current.Services.GetService<IAppSettingsService>();
+            if (_appSettings is not null)
+            {
+                _appSettings.Changed += OnAppSettingsChanged;
+            }
 
             ExtendsContentIntoTitleBar = true;
 
@@ -58,6 +72,7 @@ namespace JunEcho.Views.Base
 
             // Intercept close → hide instead
             AppWindow.Closing += OnAppWindowClosing;
+            AppWindow.Changed += OnAppWindowChanged;
 
             // 宽度上限由 WindowManager 在 WM_GETMINMAXINFO 中按 DPI 换算；
             // 最大化会绕过拖拽约束，因此禁用最大化并保留最小化/关闭。
@@ -220,6 +235,11 @@ namespace JunEcho.Views.Base
         }
 
         private const int WmGetMinMaxInfo = 0x0024;
+        private const int WmActivate = 0x0006;
+        private const int WmMouseActivate = 0x0021;
+        private const int WaInactive = 0;
+        private const int HtClient = 1;
+        private const int MaActivate = 1;
         private const int GwlWndProc = -4;
         private const int DwmwaCloak = 13;
 
@@ -248,6 +268,12 @@ namespace JunEcho.Views.Base
 
         private void ShowFromTray(bool requestSettings)
         {
+            // 吸附不可选中状态下，托盘唤出要临时放开激活，否则窗口无法前置/聚焦。
+            EnableInteraction();
+
+            // 托盘唤出只显示主窗口：抑制并收起浮窗，两条唤出路径都不带出超级输入。
+            SuppressSuperInputForTray();
+
             if (AppWindow.Presenter is OverlappedPresenter presenter &&
                 presenter.State == OverlappedPresenterState.Minimized)
             {
@@ -324,6 +350,20 @@ namespace JunEcho.Views.Base
         /// </summary>
         private nint OnWindowSubclassProc(nint hWnd, uint msg, nint wParam, nint lParam)
         {
+            // 吸附期间窗口默认 NOACTIVATE；用户点到客户区时临时允许激活，
+            // 并在同一击内放开，让这次点击既能激活窗口也能落到输入控件上。
+            if (msg == WmMouseActivate && _adsorptionNoActivate && ((long)lParam & 0xFFFF) == HtClient)
+            {
+                EnableInteraction();
+                return (nint)MaActivate;
+            }
+
+            // 窗口失去激活（点到别的窗口 / 本窗口被收起）：立刻收回临时激活，恢复“不可选中”。
+            if (msg == WmActivate && ((long)wParam & 0xFFFF) == WaInactive)
+            {
+                ExitInteraction();
+            }
+
             // 最大化在标题栏按钮/快捷键等路径上都会被阻断；宽度上限本身也由下方 ptMaxSize 兜底。
             if (msg == 0x0112 && ((long)wParam & 0xFFF0) == 0xF030)
             {
@@ -362,11 +402,52 @@ namespace JunEcho.Views.Base
             return CallWindowProc(_oldWindowProc, hWnd, msg, wParam, lParam);
         }
 
+        /// <summary>
+        /// 吸附期间临时解除 WS_EX_NOACTIVATE，让本窗口能被点击激活并拿到键盘焦点。
+        /// 只切换扩展样式位，不动 Z 序、不调用 SWP_FRAMECHANGED，所以不会闪烁、
+        /// 不改尺寸/位置，也不会重新触发吸附。UI 线程调用，幂等。
+        /// </summary>
+        private void EnableInteraction()
+        {
+            if (!_adsorptionNoActivate || _interactionOverride)
+            {
+                return;
+            }
+
+            _interactionOverride = true;
+            WindowHelper.SetNoActivate(this.GetWindowHandle(), false);
+
+            // 交互期间目标窗口失焦不立即隐藏，交互结束后再按需补隐藏。
+            _adsorptionService.BeginInteraction();
+        }
+
+        /// <summary>
+        /// 收回临时激活，恢复 WS_EX_NOACTIVATE，继续保持“吸附时不抢焦点”。
+        /// 只改样式位，不激活任何窗口，不会把目标窗口挤掉前台。
+        /// </summary>
+        private void ExitInteraction()
+        {
+            if (!_interactionOverride)
+            {
+                return;
+            }
+
+            _interactionOverride = false;
+            if (_adsorptionNoActivate)
+            {
+                WindowHelper.SetNoActivate(this.GetWindowHandle(), true);
+            }
+
+            _adsorptionService.EndInteraction();
+        }
+
         private bool _clampingWidth;
         private bool _startupVeilVisible = true;
         private bool _revealed;
         private bool _revealQueued;
         private bool _opacityUnlocked;
+        private bool _adsorptionNoActivate;
+        private bool _interactionOverride;
         private int _renderedFrames;
         private DispatcherQueueTimer? _revealTimer;
         private DispatcherQueueTimer? _revealDelayTimer;
@@ -384,6 +465,12 @@ namespace JunEcho.Views.Base
 
             var scale = windowBackgroundHost.XamlRoot?.RasterizationScale ?? GetWindowScale();
             var size = AppWindow.Size;
+            // 未完成首次布局时尺寸可能为 0，此时不能按 0 去夹取，否则会把高度一起写成 0。
+            if (size.Width <= 0 || size.Height <= 0 || scale <= 0)
+            {
+                return;
+            }
+
             var widthDip = size.Width / scale;
             if (widthDip >= WindowShellLimits.MinWidthDip && widthDip <= WindowShellLimits.MaxWidthDip)
             {
@@ -508,6 +595,14 @@ namespace JunEcho.Views.Base
                 _themeService.ThemeChanged -= OnThemeChanged;
             }
             _adsorptionService.VisibilityChanged -= OnAdsorptionVisibilityChanged;
+            _adsorptionService.TargetEntered -= OnAdsorptionTargetEntered;
+            _adsorptionService.TargetGeometryChanged -= OnAdsorptionTargetGeometryChanged;
+            AppWindow.Changed -= OnAppWindowChanged;
+            if (_appSettings is not null)
+            {
+                _appSettings.Changed -= OnAppSettingsChanged;
+            }
+            CloseSuperInputWindow();
         }
 
         private void MessageListenerProc(object recipient, WindowMessage<object> message)
@@ -517,6 +612,8 @@ namespace JunEcho.Views.Base
                 switch (message.action)
                 {
                     case WindowEventType.SHOW:
+                        // 吸附不可选中状态下，显示并前置需要临时放开激活。
+                        EnableInteraction();
                         AppWindow.Show(true);
                         ViewModel.IsVisiblity = true;
                         break;
@@ -526,6 +623,7 @@ namespace JunEcho.Views.Base
                         {
                             return;
                         }
+                        ExitInteraction();
                         AppWindow.Hide();
                         ViewModel.IsVisiblity = false;
                         _leaveApproved = false;
@@ -536,25 +634,38 @@ namespace JunEcho.Views.Base
                         {
                             return;
                         }
+                        ExitInteraction();
                         _disposed = true;
                         _forceClose = true;
                         Close();
                         break;
 
                     case WindowEventType.ADSORPTION:
+                        _adsorptionService.EndInteraction(false);
+                        _adsorptionNoActivate = true;
+                        _interactionOverride = false;
+                        _adsorptionActive = true;
                         _adsorptionService.Start();
-                        Task.Run(() =>
+                        // 改扩展样式位、创建浮窗这类副作用一律延后到当前布局周期之外，
+                        // 不插在吸附几何通知之间，避免瞬态尺寸被采样后回写。
+                        var adsorptionHwnd = this.GetWindowHandle();
+                        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
                         {
-                            WindowHelper.NoActivateWindow(this.GetWindowHandle());
+                            WindowHelper.NoActivateWindow(adsorptionHwnd);
+                            SyncSuperInputWindow();
                         });
                         break;
 
                     case WindowEventType.UNADSORPTION:
+                        CloseSuperInputWindow();
+                        _adsorptionActive = false;
                         _adsorptionService.Stop();
-                        Task.Run(() =>
-                        {
-                            WindowHelper.ActivateWindow(this.GetWindowHandle());
-                        });
+                        _adsorptionService.EndInteraction(false);
+                        _adsorptionNoActivate = false;
+                        _interactionOverride = false;
+                        var unadsorptionHwnd = this.GetWindowHandle();
+                        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low,
+                            () => WindowHelper.ActivateWindow(unadsorptionHwnd));
                         break;
                 }
             });
@@ -580,6 +691,7 @@ namespace JunEcho.Views.Base
                 return;
             }
 
+            ExitInteraction();
             sender.Hide();
             ViewModel.IsVisiblity = false;
             _leaveApproved = false;
@@ -603,6 +715,10 @@ namespace JunEcho.Views.Base
             if (visible)
             {
                 AppWindow.Show(true);
+                if (_adsorptionActive && _appSettings?.SuperInputEnabled == true)
+                {
+                    _superInputWindow?.Present();
+                }
             }
             else
             {
@@ -610,10 +726,188 @@ namespace JunEcho.Views.Base
                 {
                     return;
                 }
+                _superInputWindow?.Dismiss();
+                ExitInteraction();
                 AppWindow.Hide();
                 _leaveApproved = false;
             }
             ViewModel.IsVisiblity = visible;
+        }
+
+        /// <summary>
+        /// 主窗口可见性变化（含吸附服务直接隐藏的路径）同步到浮窗：
+        /// 主窗口收起时浮窗一并隐藏，重新显示时再贴回目标底部。
+        /// </summary>
+        private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+        {
+            if (!args.DidVisibilityChange || _superInputWindow is null)
+            {
+                return;
+            }
+
+            if (!sender.IsVisible)
+            {
+                _superInputWindow.Dismiss();
+                return;
+            }
+
+            // 托盘唤出主窗口不是"吸附进入目标"，此时不跟随显示浮窗。
+            if (IsSuperInputSuppressed())
+            {
+                _superInputWindow.Dismiss();
+                return;
+            }
+
+            if (_adsorptionActive && _appSettings?.SuperInputEnabled == true)
+            {
+                _superInputWindow.Present();
+            }
+        }
+
+        private DateTime _superInputSuppressedUntil = DateTime.MinValue;
+
+        /// <summary>托盘唤出期间（短窗口内）抑制浮窗跟随显示，避免被"显示主窗口"顺带带出来。</summary>
+        private bool IsSuperInputSuppressed() => DateTime.UtcNow < _superInputSuppressedUntil;
+
+        private void SuppressSuperInputForTray()
+        {
+            _superInputSuppressedUntil = DateTime.UtcNow.AddMilliseconds(800);
+            _superInputWindow?.Dismiss();
+        }
+
+        /// <summary>
+        /// 超级输入浮窗的协调入口：只有“吸附进行中 + 设置打开 + 有明确目标窗口”时才存在，
+        /// 输入、候选、上屏与定位都在浮窗自己的文件里。
+        /// </summary>
+        private void OnAppSettingsChanged(object? sender, AppSettingsChangedEventArgs e)
+        {
+            var isSuperInputChange = false;
+            foreach (var key in e.Keys)
+            {
+                if (key.StartsWith("superInput", StringComparison.Ordinal))
+                {
+                    isSuperInputChange = true;
+                    break;
+                }
+            }
+
+            if (!isSuperInputChange)
+            {
+                return;
+            }
+
+            DispatcherQueue.TryEnqueue(SyncSuperInputWindow);
+        }
+
+        private void OnAdsorptionTargetEntered(AdsorptionTargetInfo info)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (_appSettings?.SuperInputEnabled != true || !_adsorptionActive)
+                {
+                    return;
+                }
+
+                EnsureSuperInputWindow();
+                _superInputWindow?.AttachTarget(info.RootHwnd, _appSettings.SuperInputBottomOffset);
+                _superInputWindow?.UpdateTargetGeometry(info.TargetRect);
+                _superInputWindow?.Present();
+            });
+        }
+
+        /// <summary>吸附服务是目标几何的唯一发布方，这里只转发给浮窗。</summary>
+        private void OnAdsorptionTargetGeometryChanged(Win32Library.Common.Core.WindowRECT rect)
+        {
+            if (_superInputWindow is null)
+            {
+                return;
+            }
+
+            var overlay = _superInputWindow;
+            var geometry = rect;
+            DispatcherQueue.TryEnqueue(() => overlay.UpdateTargetGeometry(geometry));
+        }
+
+        private void SyncSuperInputWindow()
+        {
+            if (_appSettings is null || !_appSettings.SuperInputEnabled || !_adsorptionActive)
+            {
+                CloseSuperInputWindow();
+                return;
+            }
+
+            var target = _adsorptionService.ActiveTarget;
+            if (target is null || target.RootHwnd == 0)
+            {
+                return;
+            }
+
+            EnsureSuperInputWindow();
+            _superInputWindow?.AttachTarget(target.RootHwnd, _appSettings.SuperInputBottomOffset);
+            _superInputWindow?.UpdateTargetGeometry(target.TargetRect);
+            _superInputWindow?.Present();
+        }
+
+        private void EnsureSuperInputWindow()
+        {
+            if (_superInputWindow is not null || _appSettings is null)
+            {
+                return;
+            }
+
+            var search = App.Current.Services.GetService<IScriptSearchService>();
+            if (search is null)
+            {
+                return;
+            }
+
+            _superInputWindow = new SuperInputWindow(_appSettings, _themeService, search);
+            _superInputWindow.BoundsChanged += OnSuperInputBoundsChanged;
+        }
+
+        /// <summary>
+        /// 通知服务是通知窗口几何的唯一持有方：这里只把浮窗当前矩形（物理像素）转成 DIP 推过去。
+        /// 浮窗隐藏时收到 null，必须清空排除区，否则通知会被永久顶高。
+        /// </summary>
+        private void OnSuperInputBoundsChanged(Windows.Graphics.RectInt32? bounds)
+        {
+            var notification = App.Current?.Services.GetService<INotificationService>();
+            if (notification is null)
+            {
+                return;
+            }
+
+            if (bounds is not { } rect)
+            {
+                notification.SetExclusions(null);
+                return;
+            }
+
+            var scale = GetWindowScale();
+            if (scale <= 0)
+            {
+                scale = 1d;
+            }
+
+            notification.SetExclusions(new[]
+            {
+                new JunEcho.Services.Impl.NoticeRect(
+                    rect.X / scale,
+                    rect.Y / scale,
+                    rect.Width / scale,
+                    rect.Height / scale)
+            });
+        }
+
+        private void CloseSuperInputWindow()
+        {
+            var window = _superInputWindow;
+            _superInputWindow = null;
+            if (window is not null)
+            {
+                window.BoundsChanged -= OnSuperInputBoundsChanged;
+                window.Shutdown();
+            }
         }
 
         /// <summary>向当前导航页询问是否允许离开；未实现守卫的页面直接放行。</summary>

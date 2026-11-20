@@ -62,7 +62,9 @@ namespace JunEcho.Views.Base
                 App.Current.Services.GetRequiredService<IThemeBackgroundLibrary>(),
                 App.Current.Services.GetRequiredService<IFontCatalogService>(),
                 App.Current.Services.GetService<CommonModel.Settings.IAppSettingsService>(),
-                App.Current.Services.GetService<IWindowAdsorptionService>());
+                App.Current.Services.GetService<IWindowAdsorptionService>(),
+                App.Current.Services.GetService<INotificationService>(),
+                App.Current.Services.GetService<IScriptService>());
 
             InitializeComponent();
             DataContext = ViewModel;
@@ -89,6 +91,9 @@ namespace JunEcho.Views.Base
 
             // 字体目录异步加载：不阻塞首屏，加载完成后自动填充下拉。
             _ = ViewModel.LoadFontCatalogAsync();
+
+            // 窗口绑定：话术页名称按当前数据解析，失效页在行内直接重选。
+            ViewModel.LoadScriptPageBindings();
 
             if (LayoutDiagEnabled)
             {
@@ -389,6 +394,18 @@ namespace JunEcho.Views.Base
             }
 
             ViewModel.DiscardUnsavedPreview();
+            ViewModel.DismissNotice();
+        }
+
+        private void Notice_Closed(InfoBar sender, InfoBarClosedEventArgs args) => ViewModel.DismissNotice();
+
+        /// <summary>删除一条窗口绑定。</summary>
+        private void RemoveScriptPageBinding_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement { Tag: SettingsScriptPageBindingRow row })
+            {
+                ViewModel.RemoveScriptPageBinding(row);
+            }
         }
 
         /// <summary>点选预置配色方案：整套写入当前皮肤并立即预览。</summary>
@@ -492,15 +509,15 @@ namespace JunEcho.Views.Base
             }
             catch (FileNotFoundException)
             {
-                ViewModel.MessageInfo.ShowMessage("导入失败", "皮肤文件不存在。", InfoBarSeverity.Error);
+                ViewModel.ShowInline("导入失败", "皮肤文件不存在。", InfoBarSeverity.Error);
             }
             catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
             {
-                ViewModel.MessageInfo.ShowMessage("导入失败", "皮肤文件内容无效（JSON 解析失败）。", InfoBarSeverity.Error);
+                ViewModel.ShowInline("导入失败", "皮肤文件内容无效（JSON 解析失败）。", InfoBarSeverity.Error);
             }
             catch (Exception ex)
             {
-                ViewModel.MessageInfo.ShowMessage("导入失败", ex.Message, InfoBarSeverity.Error);
+                ViewModel.ShowInline("导入失败", ex.Message, InfoBarSeverity.Error);
             }
         }
 
@@ -524,15 +541,15 @@ namespace JunEcho.Views.Base
             }
             catch (ArgumentException)
             {
-                ViewModel.MessageInfo.ShowMessage("导出失败", "要导出的皮肤不存在。", InfoBarSeverity.Error);
+                ViewModel.ShowInline("导出失败", "要导出的皮肤不存在。", InfoBarSeverity.Error);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                ViewModel.MessageInfo.ShowMessage("导出失败", "无法写入目标文件：" + ex.Message, InfoBarSeverity.Error);
+                ViewModel.ShowInline("导出失败", "无法写入目标文件：" + ex.Message, InfoBarSeverity.Error);
             }
             catch (Exception ex)
             {
-                ViewModel.MessageInfo.ShowMessage("导出失败", ex.Message, InfoBarSeverity.Error);
+                ViewModel.ShowInline("导出失败", ex.Message, InfoBarSeverity.Error);
             }
         }
 
@@ -556,7 +573,7 @@ namespace JunEcho.Views.Base
             }
             catch (Exception ex)
             {
-                ViewModel.MessageInfo.ShowMessage("导入失败", ex.Message, InfoBarSeverity.Error);
+                ViewModel.ShowInline("导入失败", ex.Message, InfoBarSeverity.Error);
             }
         }
 

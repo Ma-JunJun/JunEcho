@@ -55,6 +55,19 @@ namespace CommonModel.Theming
                 {
                     BorderThickness = new ResolvedValue<double>(style.BorderThickness.Value, layer);
                 }
+
+                // 度量只对控件条目生效，区域/页面条目忽略。
+                if (layer == ThemeLayer.Control)
+                {
+                    if (style.ItemHeight.HasValue)
+                    {
+                        ItemHeight = new ResolvedValue<double>(style.ItemHeight.Value, layer);
+                    }
+                    if (style.ContentPadding.HasValue)
+                    {
+                        ContentPadding = new ResolvedValue<double>(style.ContentPadding.Value, layer);
+                    }
+                }
             }
         }
 
@@ -77,6 +90,12 @@ namespace CommonModel.Theming
         public ResolvedValue<double>? Opacity { get; }
 
         public ResolvedValue<double>? BorderThickness { get; }
+
+        /// <summary>行高（仅控件条目可覆盖）。</summary>
+        public ResolvedValue<double>? ItemHeight { get; }
+
+        /// <summary>内容内边距（仅控件条目可覆盖）。</summary>
+        public ResolvedValue<double>? ContentPadding { get; }
 
         /// <summary>按槽位取解析结果。</summary>
         public ResolvedValue<string>? ResolveColor(ThemeColorSlot slot)

@@ -12,6 +12,7 @@ namespace Test.Testing
     public sealed class TestRunner
     {
         private readonly List<TestCase> _cases = new();
+        private readonly List<PendingCase> _pending = new();
         private readonly List<string> _errors = new();
 
         /// <summary>注册一个用例。<paramref name="group"/> 用于分类，<paramref name="name"/> 需在组内唯一。</summary>
@@ -20,6 +21,13 @@ namespace Test.Testing
             if (_cases.Any(c => c.Group == group && c.Name == name))
                 throw new InvalidOperationException($"重复注册用例：{group} / {name}");
             _cases.Add(new TestCase(group, name, body));
+            return this;
+        }
+
+        /// <summary>登记一个暂不执行的用例（依赖尚未具备），只展示不计入失败。</summary>
+        public TestRunner AddPending(string group, string name, string reason)
+        {
+            _pending.Add(new PendingCase(group, name, reason));
             return this;
         }
 
@@ -34,16 +42,23 @@ namespace Test.Testing
                 : _cases.Where(c => c.Group.Contains(filter, StringComparison.OrdinalIgnoreCase)
                                     || c.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))
                         .ToList();
+            var pending = string.IsNullOrWhiteSpace(filter)
+                ? _pending
+                : _pending.Where(c => c.Group.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                                      || c.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                          .ToList();
 
             if (listOnly)
             {
                 foreach (var c in selected)
                     Console.WriteLine($"{c.Group} :: {c.Name}");
-                Console.WriteLine($"共 {selected.Count} 个用例。");
+                foreach (var c in pending)
+                    Console.WriteLine($"{c.Group} :: {c.Name}  [PENDING] {c.Reason}");
+                Console.WriteLine($"共 {selected.Count} 个用例，{pending.Count} 个待启用。");
                 return 0;
             }
 
-            if (selected.Count == 0)
+            if (selected.Count == 0 && pending.Count == 0)
             {
                 Console.WriteLine("没有已注册的用例（或过滤条件未匹配）。使用 --list 查看全部用例。");
                 return 0;
@@ -79,6 +94,12 @@ namespace Test.Testing
 
             Console.WriteLine();
             Console.WriteLine($"通过 {selected.Count - failed} / {selected.Count}，失败 {failed}。");
+            if (pending.Count > 0)
+            {
+                Console.WriteLine($"待启用 {pending.Count} 个：");
+                foreach (var p in pending)
+                    Console.WriteLine($"  PENDING  {p.Group} :: {p.Name} —— {p.Reason}");
+            }
             if (_errors.Count > 0)
             {
                 Console.WriteLine("运行器错误：");
@@ -109,5 +130,7 @@ namespace Test.Testing
         }
 
         private sealed record TestCase(string Group, string Name, Action Body);
+
+        private sealed record PendingCase(string Group, string Name, string Reason);
     }
 }

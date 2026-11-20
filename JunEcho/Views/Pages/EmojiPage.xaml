@@ -172,11 +172,13 @@
             DefaultButton="Primary"
             PrimaryButtonText="删除"
             CloseButtonText="取消" />
+        <!--  仅保留需要用户就地处理的提示；其余结果提示走全局通知  -->
         <InfoBar
-            Title="{Binding MessageInfo.MessageTitle, Mode=OneWay}"
+            Title="发送失败"
             VerticalAlignment="Bottom"
-            IsOpen="{Binding MessageInfo.IsMessageOpen, Mode=TwoWay}"
-            Message="{Binding MessageInfo.MessageContent, Mode=OneWay}"
-            Severity="{Binding MessageInfo.MessageSeverity, Mode=OneWay}" />
+            IsClosable="True"
+            IsOpen="{x:Bind ViewModel.IsAdsorptionWarningOpen, Mode=TwoWay}"
+            Message="请先开启吸附功能"
+            Severity="Warning" />
     </Grid>
 </Page>

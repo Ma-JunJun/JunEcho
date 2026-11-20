@@ -41,8 +41,15 @@ namespace JunEcho.Services.Impl
         private bool _requestedActive;
         private bool _settingsEnabled = true;
         private bool _isAdsorbed;
+        // 交互锁会被 UI 线程（Begin/EndInteraction）与钩子线程（OnTextInputLeave）共同读写。
+        private volatile bool _interactionLocked;
+        private volatile bool _pendingHide;
+        // 最近一次成为吸附目标的顶层窗口句柄。交互结束时用它判断用户是否回到了目标窗口。
+        private long _lastTargetRoot;
         private WindowRECT? _anchorRect;
         private Windows.Graphics.SizeInt32? _anchorSize;
+        // 用户自己设定的主窗口宽度（物理像素）。吸附期间宽度只取这个值，绝不按目标窗口宽度回写。
+        private int _userWidthPx;
 
         public WindowAdsorptionService(IAppSettingsService? settings = null)
         {
@@ -121,6 +128,8 @@ namespace JunEcho.Services.Impl
 
         public event Action<AdsorptionTargetInfo>? TargetEntered;
         public event Action? TargetLeft;
+
+        public event Action<WindowRECT>? TargetGeometryChanged;
 
         public event Action<bool>? VisibilityChanged;
 
@@ -260,10 +269,30 @@ namespace JunEcho.Services.Impl
                 return;
             }
 
-            _anchorRect = WindowHelper.GetWindowRECT(_window.GetWindowHandle());
-            _anchorSize = _appWindow.Size;
+            var anchorRect = WindowHelper.GetWindowRECT(_window.GetWindowHandle());
+            var anchorSize = _appWindow.Size;
+
+            // 只接受可用的锚点：最小化/瞬态矩形不能成为后续吸附尺寸的来源。
+            if (!IsUsableWindowRect(anchorRect) || anchorSize.Width <= 0 || anchorSize.Height <= 0)
+            {
+                return;
+            }
+
+            _anchorRect = anchorRect;
+            _anchorSize = anchorSize;
+            if (_userWidthPx <= 0)
+            {
+                _userWidthPx = anchorSize.Width;
+            }
+
             _isAdsorbed = true;
         }
+
+        /// <summary>
+        /// 吸附期间主窗口的宽度只取用户设定值。
+        /// 高度跟随目标窗口，但宽度不参与目标窗口的几何计算。
+        /// </summary>
+        private int AnchorWidth => _userWidthPx > 0 ? _userWidthPx : 0;
 
         /// <summary>关闭吸附时把窗口恢复到吸附前的位置与尺寸，避免卡在半吸附状态。</summary>
         private void RestoreAnchor()
@@ -314,10 +343,73 @@ namespace JunEcho.Services.Impl
             _anchorSize = null;
         }
 
+        public void BeginInteraction()
+        {
+            _interactionLocked = true;
+            _pendingHide = false;
+        }
+
+        public void EndInteraction(bool hideIfPending = true)
+        {
+            if (!_interactionLocked)
+            {
+                return;
+            }
+
+            _interactionLocked = false;
+            if (!hideIfPending)
+            {
+                _pendingHide = false;
+                return;
+            }
+
+            // 交互期间目标窗口已经失焦，或用户从本窗口转到了目标窗口以外的位置：按原语义隐藏。
+            bool hide = _pendingHide || LeftToOutsideTarget();
+            _pendingHide = false;
+            if (!hide)
+            {
+                return;
+            }
+
+            _dispatcher?.TryEnqueue(() => _appWindow?.Hide());
+        }
+
+        /// <summary>交互结束时的前台既不是本窗口也不是吸附目标，说明用户已经离开吸附场景。</summary>
+        private bool LeftToOutsideTarget()
+        {
+            var foreground = WindowHelper.GetForegroundWindowHandle();
+            if (foreground == 0)
+            {
+                return false;
+            }
+
+            if (_window is not null && foreground == _window.GetWindowHandle())
+            {
+                return false;
+            }
+
+            return _lastTargetRoot == 0 || (long)foreground != _lastTargetRoot;
+        }
+
         public void UpdateWindowRect()
         {
             if (_window is null) return;
-            _windowRect = WindowHelper.GetWindowRECT(_window.GetWindowHandle());
+
+            var rect = WindowHelper.GetWindowRECT(_window.GetWindowHandle());
+            // 最小化窗口会给出 -32000 附近的占位矩形，瞬态也可能为 0；这类值一律不采信。
+            if (!IsUsableWindowRect(rect)) return;
+
+            _windowRect = rect;
+
+            // 尺寸变化里的宽度就是用户当前设定值；吸附期间我们只按这个宽度回写，
+            // 因此这里更新不会引入目标窗口宽度。
+            _userWidthPx = rect.Width;
+        }
+
+        private static bool IsUsableWindowRect(WindowRECT rect)
+        {
+            return rect.Width > 0 && rect.Height > 0
+                   && rect.Left > -30000 && rect.Top > -30000;
         }
 
         private void StopInternal()
@@ -352,19 +444,24 @@ namespace JunEcho.Services.Impl
         {
             if (!IsActive) return;
 
-            // Clear the exposed target info
-            ActiveTarget = null;
-            TargetLeft?.Invoke();
+            var foreground = WindowHelper.GetForegroundWindowHandle();
 
-            var oldRect = Interlocked.Exchange(ref _rectWatcher, null);
-            if (oldRect != null)
+            // 新前台是本进程自己的窗口（主窗口 / 超级输入浮窗），或用户又回到了原吸附目标：
+            // 都不算“吸附目标离开”，保持吸附画面；只停止跟随，重新获得输入焦点时会自动恢复。
+            if (WindowHelper.IsOwnProcessWindow(foreground) ||
+                (foreground != 0 && (long)foreground == _lastTargetRoot))
             {
-                _ = Task.Run(() =>
-                {
-                    UnsubscribeRectWatcherInstance(oldRect);
-                    oldRect.Stop();
-                    oldRect.Dispose();
-                });
+                ClearTargetAndStopFollowing();
+                return;
+            }
+
+            ClearTargetAndStopFollowing();
+
+            // 用户正在本窗口输入时，目标窗口失焦不立即隐藏，避免刚点进输入框窗口就被收起。
+            if (_interactionLocked)
+            {
+                _pendingHide = true;
+                return;
             }
 
             _dispatcher?.TryEnqueue(() =>
@@ -373,12 +470,45 @@ namespace JunEcho.Services.Impl
             });
         }
 
+        /// <summary>清空当前吸附目标并停止跟随（不影响吸附开关本身）。</summary>
+        private void ClearTargetAndStopFollowing()
+        {
+            ActiveTarget = null;
+            TargetLeft?.Invoke();
+
+            var oldRect = Interlocked.Exchange(ref _rectWatcher, null);
+            if (oldRect is null)
+            {
+                return;
+            }
+
+            _ = Task.Run(() =>
+            {
+                UnsubscribeRectWatcherInstance(oldRect);
+                oldRect.Stop();
+                oldRect.Dispose();
+            });
+        }
+
         private void OnTextInputEnter(nint caretHwnd, nint rootHwnd, WindowPoint point, WindowRECT targetRect)
         {
             if (!IsActive) return;
 
+            // 焦点落在本进程自己的窗口（主窗口、超级输入浮窗）上时不是吸附目标，不能自吸附。
+            if (WindowHelper.IsOwnProcessWindow(rootHwnd))
+            {
+                return;
+            }
+
             // Expose the target info for other pages to consume
-            ActiveTarget = new AdsorptionTargetInfo(caretHwnd, rootHwnd, point, targetRect);
+            _lastTargetRoot = (long)rootHwnd;
+            ActiveTarget = new AdsorptionTargetInfo(
+                caretHwnd,
+                rootHwnd,
+                point,
+                targetRect,
+                WindowHelper.GetProcessName(rootHwnd),
+                WindowHelper.GetWindowTitle(rootHwnd));
             TargetEntered?.Invoke(ActiveTarget);
 
             var oldRect = Interlocked.Exchange(ref _rectWatcher, null);
@@ -393,6 +523,7 @@ namespace JunEcho.Services.Impl
                     VisibilityChanged?.Invoke(true);
                 }
                 Debug.WriteLine("Input focus detected");
+                TargetGeometryChanged?.Invoke(targetRect);
                 RepositionRelativeToTarget(targetRect);
             });
 
@@ -417,6 +548,7 @@ namespace JunEcho.Services.Impl
             _dispatcher?.TryEnqueue(() =>
             {
                 VisibilityChanged?.Invoke(true);
+                TargetGeometryChanged?.Invoke(target);
                 RepositionRelativeToTarget(target);
             });
         }
@@ -427,6 +559,7 @@ namespace JunEcho.Services.Impl
             _dispatcher?.TryEnqueue(() =>
             {
                 VisibilityChanged?.Invoke(true);
+                TargetGeometryChanged?.Invoke(target);
                 RepositionRelativeToTarget(target);
             });
         }
@@ -455,10 +588,10 @@ namespace JunEcho.Services.Impl
             {
                 if (_appWindow is null) return;
                 EnsureAnchor();
-                if ((target.Right + _windowRect.Width) > _desktopRect.Right)
-                    _appWindow.Move(new(target.Left - _windowRect.Width, target.Top));
-                else
-                    _appWindow.Move(new(target.Right, target.Top));
+                var width = AnchorWidth;
+                if (width <= 0) return;
+                TargetGeometryChanged?.Invoke(target);
+                PlaceBesideTarget(target, width);
             });
         }
 
@@ -468,11 +601,12 @@ namespace JunEcho.Services.Impl
             {
                 if (_appWindow is null) return;
                 EnsureAnchor();
-                _appWindow.Resize(new(_windowRect.Width, target.Height));
-                if ((target.Right + _windowRect.Width) > _desktopRect.Right)
-                    _appWindow.Move(new(target.Left + _windowRect.Width, target.Top));
-                else
-                    _appWindow.Move(new(target.Right, target.Top));
+                var width = AnchorWidth;
+                if (width <= 0 || target.Height <= 0) return;
+                TargetGeometryChanged?.Invoke(target);
+                // 只同步高度；宽度用用户设定值，目标变宽变窄都不参与。
+                ApplyTargetHeight(width, target.Height);
+                PlaceBesideTarget(target, width);
             });
         }
 
@@ -480,17 +614,48 @@ namespace JunEcho.Services.Impl
 
         #region Positioning
 
+        /// <summary>
+        /// 吸附跟随只同步高度：宽度始终取用户设定值，高度跟目标窗口。
+        /// 先定尺寸再定位置，避免尺寸变化反过来挤压或改写水平位置。
+        /// </summary>
+        private void ApplyTargetHeight(int width, int targetHeight)
+        {
+            if (_appWindow is null || width <= 0 || targetHeight <= 0)
+            {
+                return;
+            }
+
+            _appWindow.Resize(new Windows.Graphics.SizeInt32(width, targetHeight));
+        }
+
+        /// <summary>
+        /// 贴着目标窗口右侧摆放；右侧放不下时改贴左侧。
+        /// 只用给定宽度计算水平位置，计算结果不回写宽度。
+        /// </summary>
+        private void PlaceBesideTarget(WindowRECT target, int width)
+        {
+            if (_appWindow is null || width <= 0)
+            {
+                return;
+            }
+
+            var left = (target.Right + width) > _desktopRect.Right
+                ? target.Left - width
+                : target.Right;
+
+            _appWindow.Move(new Windows.Graphics.PointInt32(left, target.Top));
+        }
+
         private void RepositionRelativeToTarget(WindowRECT target)
         {
             if (_window is null || _appWindow is null) return;
 
             EnsureAnchor();
-            if ((target.Right + _windowRect.Width) > _desktopRect.Right)
-                _window.Move(target.Left - _windowRect.Width, target.Top);
-            else
-                _window.Move(target.Right, target.Top);
+            var width = AnchorWidth;
+            if (width <= 0 || target.Height <= 0) return;
 
-            _appWindow.Resize(new(_windowRect.Width, target.Height));
+            ApplyTargetHeight(width, target.Height);
+            PlaceBesideTarget(target, width);
         }
 
         #endregion

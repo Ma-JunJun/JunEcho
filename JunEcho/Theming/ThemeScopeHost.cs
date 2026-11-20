@@ -36,6 +36,12 @@ namespace JunEcho.Theming
         /// <summary>是否已退订。</summary>
         public bool IsDisposed { get; private set; }
 
+        /// <summary>
+        /// 每次下发完成后触发（引擎派发，订阅方只接受）。
+        /// 独立窗口可在此重取 <see cref="ThemeOverlay"/> 的表面值。
+        /// </summary>
+        public event EventHandler? Applied;
+
         /// <summary>立即对根子树下发主题。</summary>
         public void ApplyNow()
         {
@@ -45,6 +51,7 @@ namespace JunEcho.Theming
             }
 
             ThemeVisualTree.Apply(_root, _theme, RegionKey);
+            Applied?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>立即对所有打开的弹层（ContentDialog/Flyout/Menu）下发主题。</summary>

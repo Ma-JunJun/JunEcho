@@ -2,6 +2,7 @@ using CommonModel.Common.Enums;
 using CommonModel.Entities;
 using CommonModel.Theming;
 
+using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.ViewModel.Pages;
 
@@ -14,6 +15,7 @@ using Microsoft.UI.Xaml.Input;
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
@@ -29,6 +31,22 @@ namespace JunEcho.Views.Pages
 
         private static IThemeService Theme => App.Current.Services.GetService<IThemeService>()!;
 
+        private static INotificationService Notification => App.Current.Services.GetRequiredService<INotificationService>();
+
+        /// <summary>页面内就地提示的自动收起计时（与警告类 5 秒一致）。</summary>
+        private readonly DispatcherTimer _adsorptionWarningTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+
+        /// <summary>操作结果走全局通知，同一操作反复触发时按 DedupeKey 合并。</summary>
+        private static void NotifyResult(string title, string message, string dedupeKey)
+        {
+            Notification.Show(new NoticeRequest(
+                NoticeLevel.Success,
+                message,
+                title,
+                DedupeKey: dedupeKey,
+                Scope: EmojiRegionKey));
+        }
+
         public  EmojiPageVM ViewModel { get; set; } = App.Current.Services.GetService<EmojiPageVM>();
         
 
@@ -38,6 +56,36 @@ namespace JunEcho.Views.Pages
             this.DataContext = ViewModel;
             this.Loaded += EmojiPage_Loaded;
             this.Unloaded += EmojiPage_Unloaded;
+
+            _adsorptionWarningTimer.Tick += AdsorptionWarningTimer_Tick;
+            ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+            ViewModel.AdsorptionWarningRaised += ViewModel_AdsorptionWarningRaised;
+        }
+
+        /// <summary>连续触发时重置计时，始终只有一个计时器在跑。</summary>
+        private void ViewModel_AdsorptionWarningRaised(object? sender, EventArgs e)
+        {
+            _adsorptionWarningTimer.Stop();
+            _adsorptionWarningTimer.Start();
+        }
+
+        /// <summary>提示被关闭（含用户手动关闭）后停止计时。</summary>
+        private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(EmojiPageVM.IsAdsorptionWarningOpen) && ViewModel?.IsAdsorptionWarningOpen != true)
+            {
+                _adsorptionWarningTimer.Stop();
+            }
+        }
+
+        private void AdsorptionWarningTimer_Tick(object? sender, object e)
+        {
+            _adsorptionWarningTimer.Stop();
+
+            if (ViewModel != null)
+            {
+                ViewModel.IsAdsorptionWarningOpen = false;
+            }
         }
 
         private async void EmojiPage_Loaded(object sender, RoutedEventArgs e)
@@ -59,7 +107,13 @@ namespace JunEcho.Views.Pages
 
         private void EmojiPage_Unloaded(object sender, RoutedEventArgs e)
         {
+            _adsorptionWarningTimer.Stop();
+
             if (ViewModel == null) return;
+
+            ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+            ViewModel.AdsorptionWarningRaised -= ViewModel_AdsorptionWarningRaised;
+
             DataContext = null;
             foreach (var group in ViewModel.ItemGroups)
             {
@@ -111,7 +165,7 @@ namespace JunEcho.Views.Pages
 
                 await ViewModel.AddGroupAsync(groupName, tags);
 
-                ViewModel.MessageInfo.ShowMessage("操作成功", $"已创建新组：{groupName}");
+                NotifyResult("新建组", $"已创建新组：{groupName}", "emoji.group.create");
             }
         }
 
@@ -143,7 +197,7 @@ namespace JunEcho.Views.Pages
 
                 await ViewModel.UpdateGroupAsync(groupId, groupName, tags);
 
-                ViewModel.MessageInfo.ShowMessage("操作成功", $"已修改组：{groupName}");
+                NotifyResult("修改组", $"已修改组：{groupName}", "emoji.group.update");
             }
         }
 
@@ -168,7 +222,7 @@ namespace JunEcho.Views.Pages
 
             await ViewModel.DeleteGroupAsync(groupId);
 
-            ViewModel.MessageInfo.ShowMessage("操作成功", $"已删除组：{groupName}，包含 {childCount} 个表情");
+            NotifyResult("删除组", $"已删除组：{groupName}，包含 {childCount} 个表情", "emoji.group.delete");
         }
 
         /// <summary>
@@ -195,7 +249,7 @@ namespace JunEcho.Views.Pages
                 var tags = EditTextBoxTags.Text?.Trim();
                 await ViewModel.UpdateItemTagsAsync(item.Id, tags);
 
-                ViewModel.MessageInfo.ShowMessage("操作成功", "已更新标签");
+                NotifyResult("更新标签", "已更新标签", "emoji.item.tags");
             }
 
             EditTextBoxGroup.IsEnabled = true;
@@ -215,7 +269,7 @@ namespace JunEcho.Views.Pages
 
             await ViewModel.DeleteItemAsync(item.Id);
 
-            ViewModel.MessageInfo.ShowMessage("操作成功", "已删除表情");
+            NotifyResult("删除表情", "已删除表情", "emoji.item.delete");
         }
 
         /// <summary>删除前的二次确认；仅主按钮返回 true。</summary>

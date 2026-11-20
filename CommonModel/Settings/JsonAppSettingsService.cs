@@ -108,6 +108,186 @@ namespace CommonModel.Settings
             }
         }
 
+        public bool SuperInputEnabled
+        {
+            get
+            {
+                lock (_sync)
+                    return _document.SuperInputEnabled;
+            }
+        }
+
+        public int SuperInputBottomOffset
+        {
+            get
+            {
+                lock (_sync)
+                    return _document.SuperInputBottomOffset;
+            }
+        }
+
+        public int SuperInputMaxCandidates
+        {
+            get
+            {
+                lock (_sync)
+                    return _document.SuperInputMaxCandidates;
+            }
+        }
+
+        public bool SuperInputAutoSend
+        {
+            get
+            {
+                lock (_sync)
+                    return _document.SuperInputAutoSend;
+            }
+        }
+
+        public void SetSuperInputAutoSend(bool enabled)
+        {
+            lock (_sync)
+            {
+                if (_document.SuperInputAutoSend == enabled)
+                    return;
+
+                _document.SuperInputAutoSend = enabled;
+            }
+
+            // 开关语义：立即落盘，避免不可撤销的自动发送状态因延迟而丢失。
+            CommitChange(AppSettingsKeys.SuperInputAutoSend, immediateSave: true);
+        }
+
+        public IReadOnlyList<WindowScriptBinding> ScriptPageBindings
+        {
+            get
+            {
+                lock (_sync)
+                    return _document.ScriptPageBindings.ToArray();
+            }
+        }
+
+        public bool AddScriptPageBinding(string match, string scriptPageId)
+        {
+            var normalizedMatch = NormalizeBindingMatch(match);
+            var normalizedPageId = NormalizeScriptPageId(scriptPageId);
+            if (normalizedMatch is null || normalizedPageId is null)
+                return false;
+
+            lock (_sync)
+            {
+                if (_document.ScriptPageBindings.Count >= ScriptPageBindingLimits.MaxBindings)
+                    return false;
+
+                if (FindBindingIndex(_document.ScriptPageBindings, normalizedMatch) >= 0)
+                    return false;
+
+                _document.ScriptPageBindings.Add(
+                    new WindowScriptBinding(normalizedMatch, normalizedPageId));
+            }
+
+            // 绑定编辑走延迟合并保存，由 Save()/Dispose() 兜底。
+            CommitChange(AppSettingsKeys.ScriptPageBindings, immediateSave: false);
+            return true;
+        }
+
+        public bool ReplaceScriptPageBinding(string match, string scriptPageId)
+        {
+            var normalizedMatch = NormalizeBindingMatch(match);
+            var normalizedPageId = NormalizeScriptPageId(scriptPageId);
+            if (normalizedMatch is null || normalizedPageId is null)
+                return false;
+
+            lock (_sync)
+            {
+                var index = FindBindingIndex(_document.ScriptPageBindings, normalizedMatch);
+                if (index < 0)
+                    return false;
+
+                var existing = _document.ScriptPageBindings[index];
+                if (existing.ScriptPageId == normalizedPageId)
+                    return true; // 幂等成功：不写盘、不发通知。
+
+                // 保留原 Match 的大小写与列表位置，只替换页标识。
+                _document.ScriptPageBindings[index] =
+                    existing with { ScriptPageId = normalizedPageId };
+            }
+
+            CommitChange(AppSettingsKeys.ScriptPageBindings, immediateSave: false);
+            return true;
+        }
+
+        public bool RemoveScriptPageBinding(string match)
+        {
+            var normalizedMatch = NormalizeBindingMatch(match);
+            if (normalizedMatch is null)
+                return false;
+
+            lock (_sync)
+            {
+                var index = FindBindingIndex(_document.ScriptPageBindings, normalizedMatch);
+                if (index < 0)
+                    return false;
+
+                _document.ScriptPageBindings.RemoveAt(index);
+            }
+
+            CommitChange(AppSettingsKeys.ScriptPageBindings, immediateSave: false);
+            return true;
+        }
+
+        public void SetSuperInput(
+            bool? enabled = null,
+            int? bottomOffset = null,
+            int? maxCandidates = null)
+        {
+            List<string>? changedKeys = null;
+            // 开关与数值同时变化时，落盘策略以开关为准：立即写盘，不让开关状态挂在延迟队列里。
+            // 通知仍报告全部变更键，不做取舍。
+            var immediateSave = false;
+
+            lock (_sync)
+            {
+                if (enabled.HasValue && enabled.Value != _document.SuperInputEnabled)
+                {
+                    _document.SuperInputEnabled = enabled.Value;
+                    (changedKeys ??= new List<string>()).Add(AppSettingsKeys.SuperInputEnabled);
+                    immediateSave = true;
+                }
+
+                if (bottomOffset.HasValue)
+                {
+                    var offset = Math.Clamp(
+                        bottomOffset.Value,
+                        SuperInputLimits.MinBottomOffset,
+                        SuperInputLimits.MaxBottomOffset);
+                    if (offset != _document.SuperInputBottomOffset)
+                    {
+                        _document.SuperInputBottomOffset = offset;
+                        (changedKeys ??= new List<string>()).Add(AppSettingsKeys.SuperInputBottomOffset);
+                    }
+                }
+
+                if (maxCandidates.HasValue)
+                {
+                    var candidates = Math.Clamp(
+                        maxCandidates.Value,
+                        SuperInputLimits.MinCandidates,
+                        SuperInputLimits.MaxCandidates);
+                    if (candidates != _document.SuperInputMaxCandidates)
+                    {
+                        _document.SuperInputMaxCandidates = candidates;
+                        (changedKeys ??= new List<string>()).Add(AppSettingsKeys.SuperInputMaxCandidates);
+                    }
+                }
+            }
+
+            if (changedKeys is not null)
+            {
+                CommitChange(changedKeys, immediateSave);
+            }
+        }
+
         public event EventHandler<AppSettingsChangedEventArgs>? Changed;
 
         public void Save()
@@ -127,23 +307,51 @@ namespace CommonModel.Settings
 
             var document = LoadDocument();
 
-            bool enabledChanged;
-            bool filtersChanged;
+            var changedKeys = new List<string>();
             lock (_sync)
             {
-                enabledChanged = _document.AdsorptionEnabled != document.AdsorptionEnabled;
-                filtersChanged = !_document.AdsorptionWhitelist.SequenceEqual(document.AdsorptionWhitelist)
-                    || !_document.AdsorptionBlacklist.SequenceEqual(document.AdsorptionBlacklist);
+                if (_document.AdsorptionEnabled != document.AdsorptionEnabled)
+                {
+                    changedKeys.Add(AppSettingsKeys.AdsorptionEnabled);
+                }
+
+                if (!_document.AdsorptionWhitelist.SequenceEqual(document.AdsorptionWhitelist) ||
+                    !_document.AdsorptionBlacklist.SequenceEqual(document.AdsorptionBlacklist))
+                {
+                    changedKeys.Add(AppSettingsKeys.AdsorptionFilters);
+                }
+
+                if (_document.SuperInputEnabled != document.SuperInputEnabled)
+                {
+                    changedKeys.Add(AppSettingsKeys.SuperInputEnabled);
+                }
+
+                if (_document.SuperInputBottomOffset != document.SuperInputBottomOffset)
+                {
+                    changedKeys.Add(AppSettingsKeys.SuperInputBottomOffset);
+                }
+
+                if (_document.SuperInputMaxCandidates != document.SuperInputMaxCandidates)
+                {
+                    changedKeys.Add(AppSettingsKeys.SuperInputMaxCandidates);
+                }
+
+                if (_document.SuperInputAutoSend != document.SuperInputAutoSend)
+                {
+                    changedKeys.Add(AppSettingsKeys.SuperInputAutoSend);
+                }
+
+                if (!_document.ScriptPageBindings.SequenceEqual(document.ScriptPageBindings))
+                {
+                    changedKeys.Add(AppSettingsKeys.ScriptPageBindings);
+                }
+
                 _document = document;
             }
 
-            if (enabledChanged)
+            if (changedKeys.Count > 0)
             {
-                Changed?.Invoke(this, new AppSettingsChangedEventArgs(AppSettingsKeys.AdsorptionEnabled));
-            }
-            else if (filtersChanged)
-            {
-                Changed?.Invoke(this, new AppSettingsChangedEventArgs(AppSettingsKeys.AdsorptionFilters));
+                Changed?.Invoke(this, new AppSettingsChangedEventArgs(changedKeys));
             }
         }
 
@@ -173,11 +381,18 @@ namespace CommonModel.Settings
         }
 
         /// <summary>
+        /// 单键变更的便捷入口。
+        /// </summary>
+        private void CommitChange(string key, bool immediateSave)
+            => CommitChange(new[] { key }, immediateSave);
+
+        /// <summary>
         /// 供新增设置项复用：更新文档后调用。
         /// 高频/拖动类设置传 <paramref name="immediateSave"/> = false 走延迟合并写；
         /// 开关等低延迟需求传 true 立即落盘。
+        /// 一次通知可携带多个变更键，订阅方应遍历 <see cref="AppSettingsChangedEventArgs.Keys"/>。
         /// </summary>
-        private void CommitChange(string key, bool immediateSave)
+        private void CommitChange(IReadOnlyList<string> keys, bool immediateSave)
         {
             if (immediateSave)
             {
@@ -196,7 +411,7 @@ namespace CommonModel.Settings
                     _saveTimer.Change(DebounceMilliseconds, Timeout.Infinite);
             }
 
-            Changed?.Invoke(this, new AppSettingsChangedEventArgs(key));
+            Changed?.Invoke(this, new AppSettingsChangedEventArgs(keys));
         }
 
         private void SavePending()
@@ -257,11 +472,24 @@ namespace CommonModel.Settings
 
             document.AdsorptionWhitelist = NormalizePatterns(document.AdsorptionWhitelist);
             document.AdsorptionBlacklist = NormalizePatterns(document.AdsorptionBlacklist);
+            document.ScriptPageBindings = NormalizeBindings(document.ScriptPageBindings);
+            document.SuperInputBottomOffset = Math.Clamp(
+                document.SuperInputBottomOffset,
+                SuperInputLimits.MinBottomOffset,
+                SuperInputLimits.MaxBottomOffset);
+            document.SuperInputMaxCandidates = Math.Clamp(
+                document.SuperInputMaxCandidates,
+                SuperInputLimits.MinCandidates,
+                SuperInputLimits.MaxCandidates);
 
             // 高于当前版本时保持原样；未知字段由扩展数据保留，保存时不丢。
         }
 
-        /// <summary>去空白、忽略大小写去重，保持输入顺序。</summary>
+        /// <summary>
+        /// 去空白、丢弃空项、忽略大小写去重、单项截断到
+        /// <see cref="AdsorptionFilterDefaults.MaxPatternLength"/> 字符，
+        /// 每个列表最多保留 <see cref="AdsorptionFilterDefaults.MaxPatterns"/> 条，保持输入顺序。
+        /// </summary>
         private static List<string> NormalizePatterns(IEnumerable<string>? patterns)
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -275,11 +503,82 @@ namespace CommonModel.Settings
                     continue;
 
                 var trimmed = pattern.Trim();
-                if (seen.Add(trimmed))
-                    result.Add(trimmed);
+                if (trimmed.Length > AdsorptionFilterDefaults.MaxPatternLength)
+                    trimmed = trimmed[..AdsorptionFilterDefaults.MaxPatternLength];
+
+                if (!seen.Add(trimmed))
+                    continue;
+
+                result.Add(trimmed);
+                if (result.Count >= AdsorptionFilterDefaults.MaxPatterns)
+                    break;
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// 绑定归一化：Match 去空白/截断/忽略大小写去重，页标识去空白且不得为空；
+        /// 最多保留 <see cref="ScriptPageBindingLimits.MaxBindings"/> 条，保持输入顺序。
+        /// </summary>
+        private static List<WindowScriptBinding> NormalizeBindings(
+            IEnumerable<WindowScriptBinding>? bindings)
+        {
+            var result = new List<WindowScriptBinding>();
+            if (bindings is null)
+                return result;
+
+            foreach (var binding in bindings)
+            {
+                if (binding is null)
+                    continue;
+
+                var match = NormalizeBindingMatch(binding.Match);
+                var pageId = NormalizeScriptPageId(binding.ScriptPageId);
+                if (match is null || pageId is null)
+                    continue;
+
+                if (FindBindingIndex(result, match) >= 0)
+                    continue;
+
+                result.Add(new WindowScriptBinding(match, pageId));
+                if (result.Count >= ScriptPageBindingLimits.MaxBindings)
+                    break;
+            }
+
+            return result;
+        }
+
+        private static string? NormalizeBindingMatch(string? match)
+        {
+            if (string.IsNullOrWhiteSpace(match))
+                return null;
+
+            var trimmed = match.Trim();
+            return trimmed.Length > ScriptPageBindingLimits.MaxMatchLength
+                ? trimmed[..ScriptPageBindingLimits.MaxMatchLength]
+                : trimmed;
+        }
+
+        private static string? NormalizeScriptPageId(string? scriptPageId)
+        {
+            if (string.IsNullOrWhiteSpace(scriptPageId))
+                return null;
+
+            return scriptPageId.Trim();
+        }
+
+        private static int FindBindingIndex(
+            IReadOnlyList<WindowScriptBinding> bindings,
+            string normalizedMatch)
+        {
+            for (var i = 0; i < bindings.Count; i++)
+            {
+                if (string.Equals(bindings[i].Match, normalizedMatch, StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+
+            return -1;
         }
 
         /// <summary>

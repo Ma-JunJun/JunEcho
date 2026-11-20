@@ -47,8 +47,26 @@ namespace JunEcho.Services
         /// <summary>Fired when text input focus leaves the target window.</summary>
         event Action? TargetLeft;
 
+        /// <summary>
+        /// 吸附目标窗口的几何变化（唯一发布方是本服务）。
+        /// 浮窗只接受该推送，不自行监听目标窗口矩形。
+        /// </summary>
+        event Action<WindowRECT>? TargetGeometryChanged;
+
         /// <summary>Raised when visibility should change. true = show, false = hide.</summary>
         event Action<bool>? VisibilityChanged;
+
+        /// <summary>
+        /// 用户开始在本窗口操作（点击输入等）：吸附期间暂停“目标窗口失焦即自动隐藏”，
+        /// 直到 <see cref="EndInteraction"/>。
+        /// </summary>
+        void BeginInteraction();
+
+        /// <summary>
+        /// 用户结束本窗口操作。若期间目标窗口已失焦，按原有语义补一次隐藏。
+        /// </summary>
+        /// <param name="hideIfPending">退出吸附等场景传 false，避免补隐藏。</param>
+        void EndInteraction(bool hideIfPending = true);
 
         /// <summary>当前白名单快照（空集合表示不限制，任何窗口都可吸附）。</summary>
         IReadOnlyList<string> WhitelistPatterns { get; }

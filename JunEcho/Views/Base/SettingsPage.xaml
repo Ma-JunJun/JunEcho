@@ -119,6 +119,44 @@
                     </StackPanel>
                 </Button>
             </DataTemplate>
+
+            <!--  窗口绑定行：匹配文字 → 话术页（失效时可直接重新选页）  -->
+            <DataTemplate x:Key="ScriptBindingRowTemplate" x:DataType="vm:SettingsScriptPageBindingRow">
+                <StackPanel Margin="0,2" Spacing="2">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Text="{x:Bind Match}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="→" />
+                        <ComboBox
+                            Grid.Column="2"
+                            MinWidth="180"
+                            DisplayMemberPath="Name"
+                            ItemsSource="{x:Bind Options}"
+                            PlaceholderText="已失效，请重新选择"
+                            SelectedItem="{x:Bind SelectedPage, Mode=TwoWay}" />
+                        <Button
+                            Grid.Column="3"
+                            Click="RemoveScriptPageBinding_Click"
+                            Content="删除"
+                            Tag="{x:Bind}" />
+                    </Grid>
+                    <TextBlock
+                        Style="{StaticResource SettingsHintStyle}"
+                        Text="原话术页已不存在，请在上面的下拉里重新选择；这条绑定仍保留。"
+                        Visibility="{x:Bind MissingVisibility, Mode=OneWay}" />
+                </StackPanel>
+            </DataTemplate>
         </ResourceDictionary>
     </Page.Resources>
 
@@ -149,10 +187,11 @@
                 <TextBlock Style="{StaticResource SettingsPageTitleStyle}" Text="设置" />
 
                 <InfoBar
-                    IsOpen="{x:Bind ViewModel.MessageInfo.IsMessageOpen, Mode=TwoWay}"
-                    Message="{x:Bind ViewModel.MessageInfo.MessageContent, Mode=OneWay}"
-                    Severity="{x:Bind ViewModel.MessageInfo.MessageSeverity, Mode=OneWay}"
-                    Title="{x:Bind ViewModel.MessageInfo.MessageTitle, Mode=OneWay}" />
+                    Closed="Notice_Closed"
+                    IsOpen="{x:Bind ViewModel.IsNoticeOpen, Mode=OneWay}"
+                    Message="{x:Bind ViewModel.NoticeMessage, Mode=OneWay}"
+                    Severity="{x:Bind ViewModel.NoticeSeverity, Mode=OneWay}"
+                    Title="{x:Bind ViewModel.NoticeTitle, Mode=OneWay}" />
 
                 <!--
                     大类容器：外观设置。后续“行为 / 快捷键 / 账号”等类别作为同级 Border 平行添加，
@@ -244,6 +283,12 @@
                                     </Grid>
 
                                     <TextBlock Style="{StaticResource SettingsHintStyle}" Text="切换皮肤会放弃未保存的修改；导出的是已保存版本。" />
+
+                                    <TextBlock
+                                        Style="{StaticResource SettingsHintStyle}"
+                                        Text="{x:Bind ViewModel.LastExportPathText, Mode=OneWay}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind ViewModel.LastExportPathVisibility, Mode=OneWay}" />
 
                                     <TextBlock
                                         Margin="0,8,0,0"
@@ -616,6 +661,126 @@
                                     Command="{x:Bind ViewModel.AddWhitelistEntryCommand}"
                                     Content="添加" />
                             </Grid>
+                        </StackPanel>
+                    </Expander>
+                </Border>
+
+                <!--  大类容器：超级输入框（与外观设置、基础设置同级，默认收起）  -->
+                <Border
+                    Style="{StaticResource SettingsCardStyle}"
+                    theming:ThemeProperties.Roles="Background,Border">
+                    <Expander
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        IsExpanded="{x:Bind ViewModel.SuperInputExpanded, Mode=TwoWay}">
+                        <Expander.Header>
+                            <StackPanel Opacity="{x:Bind ViewModel.SuperInputHeaderOpacity, Mode=OneWay}" Style="{StaticResource SettingsGroupHeaderStyle}">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource SettingsLabelStyle}"
+                                        Text="超级输入框" />
+                                    <ToggleSwitch
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        IsOn="{x:Bind ViewModel.SuperInputEnabled, Mode=TwoWay}" />
+                                </Grid>
+                                <TextBlock
+                                    Style="{StaticResource SettingsHintStyle}"
+                                    Text="打开后，窗口吸附到输入框时，会在目标窗口下方出现一个输入框，可以直接搜索话术。" />
+                            </StackPanel>
+                        </Expander.Header>
+
+                        <StackPanel Spacing="8">
+                            <NumberBox
+                                Header="离目标窗口底部的距离"
+                                Maximum="200"
+                                Minimum="-200"
+                                SmallChange="10"
+                                SpinButtonPlacementMode="Inline"
+                                Value="{x:Bind ViewModel.SuperInputBottomOffset, Mode=TwoWay}" />
+                            <TextBlock
+                                Style="{StaticResource SettingsHintStyle}"
+                                Text="负数表示往上移，正数往下；每档 10。" />
+                            <NumberBox
+                                Header="候选条数（3–10）"
+                                Maximum="10"
+                                Minimum="3"
+                                SmallChange="1"
+                                SpinButtonPlacementMode="Inline"
+                                Value="{x:Bind ViewModel.SuperInputMaxCandidates, Mode=TwoWay}" />
+                            <TextBlock
+                                Style="{StaticResource SettingsHintStyle}"
+                                Text="搜索时最多显示几条候选，默认 5 条。" />
+                            <ToggleSwitch
+                                Header="上屏后立即发送"
+                                IsOn="{x:Bind ViewModel.SuperInputAutoSend, Mode=TwoWay}" />
+                            <TextBlock
+                                Style="{StaticResource SettingsHintStyle}"
+                                Text="选中话术上屏后自动发送给目标窗口。打开后可能直接发出消息，无法撤回。" />
+                        </StackPanel>
+                    </Expander>
+                </Border>
+
+                <!--  大类容器：窗口绑定（与外观设置、基础设置、超级输入框同级，默认收起）  -->
+                <Border
+                    Style="{StaticResource SettingsCardStyle}"
+                    theming:ThemeProperties.Roles="Background,Border">
+                    <Expander
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        IsExpanded="False">
+                        <Expander.Header>
+                            <StackPanel Style="{StaticResource SettingsGroupHeaderStyle}">
+                                <TextBlock Style="{StaticResource SettingsLabelStyle}" Text="窗口绑定" />
+                                <TextBlock Style="{StaticResource SettingsHintStyle}" Text="把常用窗口绑到话术页，吸附时自动切换。" />
+                            </StackPanel>
+                        </Expander.Header>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock
+                                Style="{StaticResource SettingsHintStyle}"
+                                Text="吸附到这些窗口时，自动切换到指定话术页。填写窗口标题或程序名的一部分即可，例如「微信」或「WeChat.exe」，不区分大小写。"
+                                TextWrapping="Wrap" />
+
+                            <TextBlock
+                                Style="{StaticResource SettingsHintStyle}"
+                                Text="还没有绑定。"
+                                Visibility="{x:Bind ViewModel.BindingEmptyVisibility, Mode=OneWay}" />
+
+                            <ItemsControl
+                                ItemTemplate="{StaticResource ScriptBindingRowTemplate}"
+                                ItemsSource="{x:Bind ViewModel.ScriptPageBindingRows, Mode=OneWay}" />
+
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox
+                                    DisplayMemberPath="Name"
+                                    ItemsSource="{x:Bind ViewModel.ScriptPageOptions, Mode=OneWay}"
+                                    PlaceholderText="选择话术页"
+                                    SelectedItem="{x:Bind ViewModel.NewBindingPage, Mode=TwoWay}" />
+                                <TextBox
+                                    Grid.Column="1"
+                                    PlaceholderText="例如：微信 或 WeChat.exe"
+                                    Text="{x:Bind ViewModel.NewBindingMatch, Mode=TwoWay}" />
+                                <Button
+                                    Grid.Column="2"
+                                    Command="{x:Bind ViewModel.AddScriptPageBindingCommand}"
+                                    Content="添加"
+                                    IsEnabled="{x:Bind ViewModel.CanEditBindings, Mode=OneWay}" />
+                            </Grid>
+                            <TextBlock
+                                Style="{StaticResource SettingsHintStyle}"
+                                Text="还没有话术页，先在话术页里创建后再来绑定。"
+                                Visibility="{x:Bind ViewModel.NoScriptPagesVisibility, Mode=OneWay}" />
                         </StackPanel>
                     </Expander>
                 </Border>

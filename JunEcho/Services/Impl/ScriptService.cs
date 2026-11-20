@@ -35,48 +35,64 @@ namespace JunEcho.Services.Impl
 
         public async Task UpdateChatParentAsync(string childId, string newParentId)
         {
-            await _sql.UpdateChatParentAsync(childId, newParentId);
+            var affected = await _sql.UpdateChatParentAsync(childId, newParentId);
+            BumpIfAffected(affected);
         }
 
         public async Task DeleteChatAsync(string chatId)
         {
-            await _sql.DeleteChatAsync(chatId);
+            var affected = await _sql.DeleteChatAsync(chatId);
+            BumpIfAffected(affected);
         }
 
         public async Task DeleteChatsAsync(IEnumerable<string> chatIds)
         {
-            await _sql.DeleteChatsByIdsAsync(chatIds);
+            var affected = await _sql.DeleteChatsByIdsAsync(chatIds);
+            BumpIfAffected(affected);
         }
 
         public async Task InsertChatAsync(Chat chat)
         {
-            await _sql.InsertChatAsync(chat);
+            var affected = await _sql.InsertChatAsync(chat);
+            BumpIfAffected(affected);
         }
 
         public async Task UpdateChatContentAsync(string chatId, string newContent)
         {
-            await _sql.UpdateChatContentAsync(chatId, newContent);
+            var affected = await _sql.UpdateChatContentAsync(chatId, newContent);
+            BumpIfAffected(affected);
         }
 
         public async Task DeleteScriptTitleAsync(string scriptId)
         {
             // BFS traversal moved to VM; this convenience method delegates to primitives.
-            await _sql.SoftDeleteScriptTitleAsync(scriptId);
+            var affected = await _sql.SoftDeleteScriptTitleAsync(scriptId);
+            BumpIfAffected(affected);
         }
 
         public async Task SoftDeleteScriptTitleAsync(string scriptId)
         {
-            await _sql.SoftDeleteScriptTitleAsync(scriptId);
+            var affected = await _sql.SoftDeleteScriptTitleAsync(scriptId);
+            BumpIfAffected(affected);
         }
 
         public async Task InsertScriptTitleAsync(ScriptTitle title)
         {
-            await _sql.InsertScriptTitleAsync(title);
+            var affected = await _sql.InsertScriptTitleAsync(title);
+            BumpIfAffected(affected);
         }
 
         public async Task UpdateScriptTitleAsync(ScriptTitle title)
         {
-            await _sql.UpdateScriptTitleAsync(title);
+            var affected = await _sql.UpdateScriptTitleAsync(title);
+            BumpIfAffected(affected);
+        }
+
+        /// <summary>只有实际改动到行才让检索索引失效，避免空操作触发全量重建。</summary>
+        private static void BumpIfAffected(int affected)
+        {
+            if (affected > 0)
+                ScriptSearchVersion.Bump();
         }
     }
 }

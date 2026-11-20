@@ -1,5 +1,8 @@
 namespace CommonModel.Theming
 {
+    using System.Text.Json;
+    using System.Text.Json.Serialization;
+
     /// <summary>
     /// 一层样式覆盖。同一份结构被 Global / Window / Region / Control 复用；
     /// 任一属性为 null（或颜色字典中不存在该槽位）即表示继承上一层。
@@ -20,6 +23,16 @@ namespace CommonModel.Theming
 
         /// <summary>边框粗细覆盖。</summary>
         public double? BorderThickness { get; set; }
+
+        /// <summary>行高覆盖（仅控件条目生效）。</summary>
+        public double? ItemHeight { get; set; }
+
+        /// <summary>内容内边距覆盖（仅控件条目生效）。</summary>
+        public double? ContentPadding { get; set; }
+
+        /// <summary>保留未知字段，避免旧配置里新增字段在回写时丢失。</summary>
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? Extensions { get; set; }
 
         public string? GetColor(ThemeColorSlot slot)
             => Colors.TryGetValue(slot, out var value) ? value : null;
@@ -47,7 +60,12 @@ namespace CommonModel.Theming
                 Font = Font?.Clone(),
                 CornerRadius = CornerRadius,
                 Opacity = Opacity,
-                BorderThickness = BorderThickness
+                BorderThickness = BorderThickness,
+                ItemHeight = ItemHeight,
+                ContentPadding = ContentPadding,
+                Extensions = Extensions is null
+                    ? null
+                    : new Dictionary<string, JsonElement>(Extensions)
             };
             return clone;
         }
@@ -60,6 +78,11 @@ namespace CommonModel.Theming
             target.CornerRadius = CornerRadius;
             target.Opacity = Opacity;
             target.BorderThickness = BorderThickness;
+            target.ItemHeight = ItemHeight;
+            target.ContentPadding = ContentPadding;
+            target.Extensions = Extensions is null
+                ? null
+                : new Dictionary<string, JsonElement>(Extensions);
         }
     }
 }

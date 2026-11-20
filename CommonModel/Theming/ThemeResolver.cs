@@ -14,19 +14,26 @@ namespace CommonModel.Theming
         /// <param name="regionKey">区域/页面键，可为 null。</param>
         /// <param name="controlKey">控件实例/变体键，可为 null。</param>
         /// <param name="controlTypeKey">控件类型键（ThemeKeys.ControlType），可为 null。</param>
+        /// <param name="includeWindowLayer">
+        /// 是否包含窗口层。独立浮层（region.overlay）传 false，避免继承主窗口背景/材质。
+        /// </param>
         public static ResolvedThemeStyle Resolve(
             ThemeProfile profile,
             string? regionKey = null,
             string? controlKey = null,
-            string? controlTypeKey = null)
+            string? controlTypeKey = null,
+            bool includeWindowLayer = true)
         {
             ArgumentNullException.ThrowIfNull(profile);
 
             var layers = new List<(ThemeLayer, ThemeStyleOverride)>(5)
             {
-                (ThemeLayer.Global, profile.Global),
-                (ThemeLayer.Window, profile.Window)
+                (ThemeLayer.Global, profile.Global)
             };
+            if (includeWindowLayer)
+            {
+                layers.Add((ThemeLayer.Window, profile.Window));
+            }
 
             var region = profile.FindRegion(regionKey);
             if (region is not null)

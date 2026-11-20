@@ -123,6 +123,8 @@ namespace CommonModel.Theming
             new ScopeDescriptor(ThemeKeys.RegionNavigation, "导航栏"),
             new ScopeDescriptor(ThemeKeys.RegionContent, "内容区"),
             new ScopeDescriptor(ThemeKeys.RegionTitleBar, "标题栏"),
+            new ScopeDescriptor(ThemeKeys.RegionOverlay, "超级输入浮窗"),
+            new ScopeDescriptor(ThemeKeys.RegionNotification, "通知提示"),
             new ScopeDescriptor(ThemeKeys.Page("script"), "脚本页"),
             new ScopeDescriptor(ThemeKeys.Page(PageTag.SETTINGS), "设置页"),
             new ScopeDescriptor(ThemeKeys.Page(PageTag.EMOJI), "表情页"),
@@ -150,8 +152,27 @@ namespace CommonModel.Theming
             // Emoji 页专用实例作用域（字体键由 ThemeResourceBridge 生成）
             new ScopeDescriptor(ThemeKeys.ControlInstance("emoji.tooltip.tags"), "表情提示标签"),
             new ScopeDescriptor(ThemeKeys.ControlInstance("emoji.group.header"), "表情分组标题"),
-            new ScopeDescriptor(ThemeKeys.ControlInstance("emoji.group.zoomout"), "表情缩放标题")
+            new ScopeDescriptor(ThemeKeys.ControlInstance("emoji.group.zoomout"), "表情缩放标题"),
+            // 超级输入浮窗候选行：独立实例键，不跟随主列表改色
+            new ScopeDescriptor(ThemeKeys.ControlInstance("superinput.candidate"), "候选行"),
+            // 通知提示：按级别区分的实例键，Icon 槽承载级别强调色
+            new ScopeDescriptor(ThemeKeys.ControlInstance("notification.info"), "通知-信息"),
+            new ScopeDescriptor(ThemeKeys.ControlInstance("notification.success"), "通知-成功"),
+            new ScopeDescriptor(ThemeKeys.ControlInstance("notification.warning"), "通知-警告"),
+            new ScopeDescriptor(ThemeKeys.ControlInstance("notification.error"), "通知-错误")
         };
+
+        /// <summary>候选行默认行高（DIP），引擎默认数据源。</summary>
+        public const double DefaultCandidateRowHeight = 34;
+
+        /// <summary>候选行默认内边距（DIP），引擎默认数据源。</summary>
+        public const double DefaultCandidateContentPadding = 6;
+
+        /// <summary>通知条目默认行高（DIP），取自统一尺寸来源。</summary>
+        public const double DefaultNotificationMinHeight = NotificationMetrics.ItemHeight;
+
+        /// <summary>通知条目默认内边距（DIP），取自统一尺寸来源。</summary>
+        public const double DefaultNotificationContentPadding = NotificationMetrics.ContentPadding;
 
         /// <summary>全部颜色槽位。</summary>
         public static IReadOnlyList<ThemeColorSlot> AllSlots { get; } =
@@ -277,6 +298,17 @@ namespace CommonModel.Theming
             SetControlFont(profile, ThemeKeys.ControlInstance("emoji.group.header"), 16, 600);
             SetControlFont(profile, ThemeKeys.ControlInstance("emoji.group.zoomout"), 18, null);
 
+            ApplyCandidateMetrics(profile);
+            ApplyNotificationDefaults(
+                profile,
+                "#F21F1F1F",
+                "#33FFFFFF",
+                8,
+                "#FF4CC2FF",
+                "#FF6BD48A",
+                "#FFF2C14E",
+                "#FFFF6B6B");
+
             return profile;
         }
 
@@ -340,6 +372,16 @@ namespace CommonModel.Theming
             SetControlFont(profile, ThemeKeys.ControlInstance("emoji.group.header"), 16, 600);
             SetControlFont(profile, ThemeKeys.ControlInstance("emoji.group.zoomout"), 18, null);
 
+            ApplyNotificationDefaults(
+                profile,
+                "#FFF9F9F9",
+                "#22000000",
+                8,
+                "#FF0067C0",
+                "#FF107C10",
+                "#FF9D5D00",
+                "#FFC42B1C");
+
             return profile;
         }
 
@@ -382,6 +424,17 @@ namespace CommonModel.Theming
             SetControlCorner(profile, ThemeKeys.ControlType("TextBox"), 8);
             SetControl(profile, ThemeKeys.ControlType("TextBlock"), ThemeColorSlot.Foreground, "#FFFFFFFF");
 
+            ApplyCandidateMetrics(profile);
+            ApplyNotificationDefaults(
+                profile,
+                "#E61F1F1F",
+                "#4DFFFFFF",
+                12,
+                "#FF66D9FF",
+                "#FF7DE0A6",
+                "#FFFFD166",
+                "#FFFF8A80");
+
             return profile;
         }
 
@@ -423,6 +476,17 @@ namespace CommonModel.Theming
             SetControl(profile, ThemeKeys.ControlType("TextBox"), ThemeColorSlot.Border, "#4DFFFFFF");
             SetControlCorner(profile, ThemeKeys.ControlType("TextBox"), 6);
             SetControl(profile, ThemeKeys.ControlType("TextBlock"), ThemeColorSlot.Foreground, "#FFFFFFFF");
+
+            ApplyCandidateMetrics(profile);
+            ApplyNotificationDefaults(
+                profile,
+                "#F21F1F1F",
+                "#4DFFFFFF",
+                8,
+                "#FF7FD1FF",
+                "#FF7DE0A6",
+                "#FFFFD166",
+                "#FFFF8A80");
 
             return profile;
         }
@@ -475,6 +539,50 @@ namespace CommonModel.Theming
                 Size = size,
                 Weight = weight
             };
+        }
+
+        /// <summary>写入超级输入候选行的默认度量，只在内置皮肤数据源中出现一次。</summary>
+        private static void ApplyCandidateMetrics(ThemeProfile profile)
+        {
+            var entry = profile.EnsureControl(
+                ThemeKeys.ControlInstance("superinput.candidate"),
+                "候选行");
+            entry.Style.ItemHeight = DefaultCandidateRowHeight;
+            entry.Style.ContentPadding = DefaultCandidateContentPadding;
+        }
+
+        /// <summary>写入通知提示的区域表面与级别强调色；级别色走 Icon 槽，不新增槽位。</summary>
+        private static void ApplyNotificationDefaults(
+            ThemeProfile profile,
+            string background,
+            string border,
+            double cornerRadius,
+            string info,
+            string success,
+            string warning,
+            string error)
+        {
+            var region = profile.EnsureRegion(ThemeKeys.RegionNotification, "通知提示");
+            region.Style.SetColor(ThemeColorSlot.Background, background);
+            region.Style.SetColor(ThemeColorSlot.Border, border);
+            region.Style.CornerRadius = cornerRadius;
+
+            SetNotificationLevel(profile, "notification.info", "通知-信息", info);
+            SetNotificationLevel(profile, "notification.success", "通知-成功", success);
+            SetNotificationLevel(profile, "notification.warning", "通知-警告", warning);
+            SetNotificationLevel(profile, "notification.error", "通知-错误", error);
+        }
+
+        private static void SetNotificationLevel(
+            ThemeProfile profile,
+            string instanceKey,
+            string displayName,
+            string iconColor)
+        {
+            var entry = profile.EnsureControl(ThemeKeys.ControlInstance(instanceKey), displayName);
+            entry.Style.SetColor(ThemeColorSlot.Icon, iconColor);
+            entry.Style.ItemHeight = DefaultNotificationMinHeight;
+            entry.Style.ContentPadding = DefaultNotificationContentPadding;
         }
     }
 }

@@ -1,5 +1,8 @@
 namespace CommonModel.Theming
 {
+    using System.Text.Json;
+    using System.Text.Json.Serialization;
+
     /// <summary>
     /// 皮肤文档：持久化的根对象（单个 JSON 文件）。
     /// 支持多套命名皮肤与导入/导出（导入导出直接序列化 ThemeProfile）。
@@ -7,7 +10,7 @@ namespace CommonModel.Theming
     public sealed class ThemeProfileDocument
     {
         /// <summary>当前程序支持的配置结构版本。</summary>
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         /// <summary>结构版本号，便于未来迁移。</summary>
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -17,6 +20,10 @@ namespace CommonModel.Theming
 
         /// <summary>全部皮肤。</summary>
         public List<ThemeProfile> Profiles { get; set; } = new();
+
+        /// <summary>保留未知字段，避免旧版本程序回写时丢字段。</summary>
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement>? Extensions { get; set; }
 
         public ThemeProfile? Find(string? id)
             => string.IsNullOrWhiteSpace(id)
@@ -54,7 +61,10 @@ namespace CommonModel.Theming
         {
             SchemaVersion = SchemaVersion,
             ActiveProfileId = ActiveProfileId,
-            Profiles = Profiles.Select(p => p.Clone()).ToList()
+            Profiles = Profiles.Select(p => p.Clone()).ToList(),
+            Extensions = Extensions is null
+                ? null
+                : new Dictionary<string, JsonElement>(Extensions)
         };
     }
 }

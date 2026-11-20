@@ -62,7 +62,9 @@ namespace JunEcho
                 // Services
                 services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
+                services.AddSingleton<INotificationService, NotificationService>();
                 services.AddTransient<IScriptService, ScriptService>();
+                services.AddSingleton<IScriptSearchService, ScriptSearchService>();
                 services.AddTransient<IEmojiService, EmojiService>();
                 // ViewModels
                 services.AddSingleton<BaseWindowVM>();
@@ -99,6 +101,15 @@ namespace JunEcho
             ThemeRuntimeHost.Attach(_window, theme);
 
             _window.Activate();
+
+            // 退出路径：通知窗口在进程结束前统一收尾（停计时器再关窗，内部幂等）。
+            _window.Closed += (_, _) =>
+            {
+                if (Services.GetService<INotificationService>() is JunEcho.Services.Impl.NotificationService notifications)
+                {
+                    notifications.Shutdown();
+                }
+            };
         }
 
     }

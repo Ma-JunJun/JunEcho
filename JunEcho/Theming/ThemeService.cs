@@ -141,7 +141,12 @@ namespace JunEcho.Theming
         }
 
         public ResolvedThemeStyle Resolve(string? regionKey = null, string? controlKey = null, string? controlTypeKey = null)
-            => ThemeResolver.Resolve(_active, regionKey, controlKey, controlTypeKey);
+            => ThemeResolver.Resolve(
+                _active,
+                regionKey,
+                controlKey,
+                controlTypeKey,
+                includeWindowLayer: !ThemeKeys.IsOverlay(regionKey));
 
         public ResolvedWindowStyle ResolveWindow() => ThemeResolver.ResolveWindow(_active);
     }

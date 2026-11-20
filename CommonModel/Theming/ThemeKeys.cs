@@ -30,6 +30,17 @@ namespace CommonModel.Theming
         /// <summary>标题栏区域。</summary>
         public const string RegionTitleBar = "region.titlebar";
 
+        /// <summary>独立浮层区域（超级输入浮窗）。不继承窗口层材质与背景。</summary>
+        public const string RegionOverlay = "region.overlay";
+
+        /// <summary>通知提示区域（独立通知窗口）。不继承窗口层材质与背景。</summary>
+        public const string RegionNotification = "region.notification";
+
+        /// <summary>是否为独立浮层区域键。</summary>
+        public static bool IsOverlay(string? key)
+            => string.Equals(key, RegionOverlay, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, RegionNotification, StringComparison.OrdinalIgnoreCase);
+
         /// <summary>由页面枚举生成页面键，例如 page.settings。</summary>
         public static string Page(PageTag tag) => "page." + tag.ToString().ToLowerInvariant();
 

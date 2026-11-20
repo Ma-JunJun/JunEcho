@@ -1,12 +1,21 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using Microsoft.UI.Dispatching;
+using JunEcho.Services;
+
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml.Controls;
 
 using System;
 
 namespace JunEcho.Model.Entities
 {
+    /// <summary>
+    /// 页面提示的过渡适配器。
+    /// 迁移期各页面仍调用 <see cref="ShowMessage"/>，内部统一转发到 <see cref="INotificationService"/>，
+    /// 自身不再驱动页面上的 InfoBar —— 这样无论调用点是否已改，每条消息都只会出现一次，
+    /// 不会出现"通知窗 + 页面 InfoBar"的双份提示。
+    /// 页面线逐个页面替换后，本类与页面 InfoBar 一并删除。
+    /// </summary>
     public partial class ResultMessage : ObservableObject
     {
         [ObservableProperty]
@@ -21,82 +30,48 @@ namespace JunEcho.Model.Entities
         [ObservableProperty]
         private InfoBarSeverity messageSeverity = InfoBarSeverity.Success;
 
-        private DispatcherQueue? _dispatcherQueue;
-        private DispatcherQueueTimer? _autoCloseTimer;
-        private int _timerGeneration;
-
         /// <summary>
-        /// 显示消息提示。成功 3 秒、信息 4 秒、警告 5 秒后自动关闭；
-        /// 错误保留到用户手动关闭。新提示会重置上一条的计时。
+        /// 显示消息提示。已改为转发到统一通知服务；服务不可用时才退回原来的页面内 InfoBar 行为。
         /// </summary>
         public void ShowMessage(string title, string message, InfoBarSeverity severity = InfoBarSeverity.Success)
         {
-            MessageTitle = title;
-            MessageContent = message;
-            MessageSeverity = severity;
-            IsMessageOpen = true;
+            var notification = ResolveNotification();
 
-            var seconds = severity switch
+            if (notification is null)
             {
-                InfoBarSeverity.Error => 0,
-                InfoBarSeverity.Warning => 5,
-                InfoBarSeverity.Informational => 4,
-                _ => 3
+                // 服务不存在（例如单页测试台）时保留原行为，避免提示彻底丢失。
+                MessageTitle = title;
+                MessageContent = message;
+                MessageSeverity = severity;
+                IsMessageOpen = true;
+                return;
+            }
+
+            notification.Show(ToLevel(severity), message, string.IsNullOrWhiteSpace(title) ? null : title);
+        }
+
+        private static INotificationService? ResolveNotification()
+        {
+            try
+            {
+                return App.Current?.Services.GetService<INotificationService>();
+            }
+            catch (InvalidOperationException)
+            {
+                // 应用尚未初始化或容器已释放（ObjectDisposedException 也属于此类）。
+                return null;
+            }
+        }
+
+        private static NoticeLevel ToLevel(InfoBarSeverity severity)
+        {
+            return severity switch
+            {
+                InfoBarSeverity.Error => NoticeLevel.Error,
+                InfoBarSeverity.Warning => NoticeLevel.Warning,
+                InfoBarSeverity.Informational => NoticeLevel.Info,
+                _ => NoticeLevel.Success
             };
-            StartAutoClose(seconds);
-        }
-
-        /// <summary>用户手动关闭时取消计时，避免稍后再次触发关闭。</summary>
-        partial void OnIsMessageOpenChanged(bool value)
-        {
-            if (!value)
-            {
-                CancelAutoClose();
-            }
-        }
-
-        private void StartAutoClose(int seconds)
-        {
-            CancelAutoClose();
-            if (seconds <= 0)
-            {
-                return;
-            }
-
-            _dispatcherQueue ??= DispatcherQueue.GetForCurrentThread();
-            if (_dispatcherQueue is null)
-            {
-                return;
-            }
-
-            var generation = ++_timerGeneration;
-            var timer = _dispatcherQueue.CreateTimer();
-            timer.Interval = TimeSpan.FromSeconds(seconds);
-            timer.IsRepeating = false;
-            timer.Tick += (_, _) =>
-            {
-                timer.Stop();
-                if (generation != _timerGeneration)
-                {
-                    return;
-                }
-
-                IsMessageOpen = false;
-            };
-            _autoCloseTimer = timer;
-            timer.Start();
-        }
-
-        private void CancelAutoClose()
-        {
-            _timerGeneration++;
-            if (_autoCloseTimer is null)
-            {
-                return;
-            }
-
-            _autoCloseTimer.Stop();
-            _autoCloseTimer = null;
         }
     }
 }

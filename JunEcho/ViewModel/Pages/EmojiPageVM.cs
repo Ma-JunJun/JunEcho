@@ -14,6 +14,9 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using CommunityToolkit.Mvvm.Input;
+using CommonModel.Common;
+using CommonModel.Common.Enums;
+using CommonModel.Theming;
 using CommonModel.Utility;
 using Microsoft.UI.Xaml;
 using Windows.ApplicationModel.DataTransfer;
@@ -25,7 +28,6 @@ using Microsoft.UI.Dispatching;
 using System.Threading;
 using CommonModel.Common;
 using JunEcho.Model.Utility;
-using JunEcho.Model.Entities;
 
 namespace JunEcho.ViewModel.Pages
 {
@@ -34,7 +36,11 @@ namespace JunEcho.ViewModel.Pages
         private readonly IEmojiService _emojiService;
         private readonly IWindowAdsorptionService _adsorptionService;
         private readonly IAdsorptionSettings _adsorptionSettings;
+        private readonly INotificationService _notification;
         private readonly DispatcherQueue _dispatcherQueue;
+
+        /// <summary>本页提示的作用域。</summary>
+        private static readonly string PageScope = ThemeKeys.Page(PageTag.EMOJI);
 
         // 拖动数据的key，用于区分来自ZoomedInView还是Explorer
         public  string DragDataKey  = "EmojiItem_FromZoomedInView";
@@ -47,8 +53,13 @@ namespace JunEcho.ViewModel.Pages
 
         [ObservableProperty]
         private EmojiItem rightGroupChildItemData = new();
+
+        /// <summary>吸附未开启时的页面内就地提示开关（不走全局通知）。</summary>
         [ObservableProperty]
-        private ResultMessage messageInfo = new();
+        private bool isAdsorptionWarningOpen;
+
+        /// <summary>每次因未开启吸附而拦截发送时触发，供页面重置就地提示的计时。</summary>
+        public event EventHandler? AdsorptionWarningRaised;
 
         
 
@@ -65,11 +76,12 @@ namespace JunEcho.ViewModel.Pages
         [ObservableProperty]
         private CollectionViewSource groupedView;
 
-        public EmojiPageVM(IEmojiService? emojiService, IWindowAdsorptionService? adsorptionService, IAdsorptionSettings? adsorptionSettings, DispatcherQueue? dispatcherQueue)
+        public EmojiPageVM(IEmojiService? emojiService, IWindowAdsorptionService? adsorptionService, IAdsorptionSettings? adsorptionSettings, INotificationService? notification, DispatcherQueue? dispatcherQueue)
         {
             _emojiService = emojiService is null ? throw new ArgumentNullException(nameof(emojiService)) : emojiService;
             _adsorptionService = adsorptionService ?? throw new ArgumentNullException(nameof(adsorptionService));
             _adsorptionSettings = adsorptionSettings ?? throw new ArgumentNullException(nameof(adsorptionSettings));
+            _notification = notification ?? throw new ArgumentNullException(nameof(notification));
             _dispatcherQueue = dispatcherQueue ?? throw new ArgumentNullException(nameof(dispatcherQueue));
 
             GroupedView = new CollectionViewSource
@@ -109,20 +121,24 @@ namespace JunEcho.ViewModel.Pages
             if (item == null)
                 return;
 
-            // 检查吸附状态
+            // 需要用户就地处理，保留页面内提示
             if (!_adsorptionSettings.AdsorptionState)
             {
-                MessageInfo.ShowMessage("发送失败", "请先开启吸附功能", InfoBarSeverity.Warning);
+                IsAdsorptionWarningOpen = true;
+                AdsorptionWarningRaised?.Invoke(this, EventArgs.Empty);
                 return;
             }
 
-            if (string.IsNullOrEmpty(item.Source))
-                return;
+            IsAdsorptionWarningOpen = false;
 
-            // 检查本地文件是否存在
-            if (!File.Exists(item.Source))
+            if (string.IsNullOrEmpty(item.Source) || !File.Exists(item.Source))
             {
-                MessageInfo.ShowMessage("发送失败", "文件不存在", InfoBarSeverity.Error);
+                _notification.Show(new NoticeRequest(
+                    NoticeLevel.Error,
+                    "文件不存在",
+                    "发送失败",
+                    DedupeKey: "emoji.send.missing",
+                    Scope: PageScope));
                 return;
             }
 
@@ -134,12 +150,23 @@ namespace JunEcho.ViewModel.Pages
 
             if (success)
             {
-                MessageInfo.ShowMessage("发送成功", "表情已发送");
+                // 成功不打扰用户，但仍走通知通道
+                _notification.Show(new NoticeRequest(
+                    NoticeLevel.Success,
+                    "表情已发送",
+                    "发送成功",
+                    DedupeKey: "emoji.send.success",
+                    Scope: PageScope,
+                    Silent: true));
+                return;
             }
-            else
-            {
-                MessageInfo.ShowMessage("发送失败", "发送过程中出现错误", InfoBarSeverity.Error);
-            }
+
+            _notification.Show(new NoticeRequest(
+                NoticeLevel.Error,
+                "发送过程中出现错误",
+                "发送失败",
+                DedupeKey: "emoji.send.failed",
+                Scope: PageScope));
         }
 
         /// <summary>

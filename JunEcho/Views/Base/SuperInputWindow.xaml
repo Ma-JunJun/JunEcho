@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="JunEcho.Views.Base.SuperInputWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:JunEcho.Controls">
+    <!--
+        与 BaseWindow 同一套外壳：内容根是 WindowBackgroundHost，边到边铺满，
+        窗口表面由它统一绘制，系统那层底色/边框没有露面的机会。
+    -->
+    <controls:WindowBackgroundHost x:Name="ShellHost">
+        <Grid x:Name="ContentGrid">
+            <Grid.Resources>
+                <ResourceDictionary>
+                    <ResourceDictionary.MergedDictionaries>
+                        <ResourceDictionary Source="/Styles/Base/SuperInputWindowStyle.xaml" />
+                    </ResourceDictionary.MergedDictionaries>
+                </ResourceDictionary>
+            </Grid.Resources>
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBox
+                x:Name="InputBox"
+                Grid.Row="0"
+                Background="Transparent"
+                BorderThickness="0"
+                UseSystemFocusVisuals="False"
+                VerticalAlignment="Center"
+                VerticalContentAlignment="Center"
+                TextAlignment="Left"
+                IsSpellCheckEnabled="False"
+                IsTextPredictionEnabled="False"
+                PlaceholderText="输入话术关键词"
+                PreviewKeyDown="OnInputPreviewKeyDown"
+                TextChanged="OnInputTextChanged"
+                Text="{Binding Query, Mode=OneWay}">
+                <TextBox.Resources>
+                    <!--
+                        聚焦下划线来自 TextBox 模板 Focused 状态对 BorderElement 的两次设置：
+                        BorderBrush=TextControlBorderBrushFocused、BorderThickness=TextControlBorderThemeThicknessFocused。
+                        这里把这几个键覆盖掉，模板照常用，下划线不再画（比改 BorderThickness 可靠，
+                        因为视觉状态的 Setter 优先级高于本地值）。
+                    -->
+                    <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                    <Thickness x:Key="TextControlBorderThemeThicknessPointerOver">0</Thickness>
+                </TextBox.Resources>
+            </TextBox>
+
+            <ListView
+                x:Name="CandidateList"
+                Grid.Row="1"
+                Margin="0,4,0,0"
+                Background="Transparent"
+                BorderThickness="0"
+                Visibility="Collapsed"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                Style="{StaticResource SuperInputCandidateListStyle}"
+                ItemClick="OnCandidateItemClick" />
+        </Grid>
+    </controls:WindowBackgroundHost>
+</Window>

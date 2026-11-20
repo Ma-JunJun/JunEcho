@@ -17,7 +17,12 @@ namespace Test
                 return 0;
             }
 
-            return new TestRunner().Run(args);
+            var runner = new TestRunner();
+            Suites.NotificationQueueTests.Register(runner);
+            Suites.NotificationSilentTests.Register(runner);
+            Suites.NoticeLayoutTests.Register(runner);
+            Suites.NotificationGuardTests.Register(runner);
+            return runner.Run(args);
         }
     }
 }
