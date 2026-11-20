@@ -37,11 +37,12 @@
                         </MenuFlyout>
                     </tb:TaskbarIcon.ContextFlyout>
                 </tb:TaskbarIcon>
+                <Border
+                    x:Name="startupVeil"
+                    Background="#FF1F1F1F"
+                    IsHitTestVisible="False" />
             </Grid>
         </controls:WindowBackgroundHost>
     </Window.Content>
-    <Window.SystemBackdrop>
-        <DesktopAcrylicBackdrop />
-    </Window.SystemBackdrop>
 
 </Window>

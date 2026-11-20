@@ -6,8 +6,11 @@ namespace CommonModel.Theming
     /// </summary>
     public sealed class ThemeProfileDocument
     {
+        /// <summary>当前程序支持的配置结构版本。</summary>
+        public const int CurrentSchemaVersion = 1;
+
         /// <summary>结构版本号，便于未来迁移。</summary>
-        public int SchemaVersion { get; set; } = 1;
+        public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
         /// <summary>当前生效的皮肤 Id。</summary>
         public string? ActiveProfileId { get; set; }

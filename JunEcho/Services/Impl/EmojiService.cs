@@ -6,6 +6,7 @@ using SqlClient.Entity;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -123,8 +124,12 @@ namespace JunEcho.Services.Impl
 
         public async Task DeleteGroupAsync(string groupId)
         {
-            await Task.Run(() => _db.DeleteSourcesByPId(groupId));
-            await Task.Run(() => _db.DeleteSource(groupId));
+            await Task.Run(() =>
+            {
+                var childIds = _db.GetSourcesByPId(groupId).Select(s => s.Id).ToList();
+                DeleteRowsAndFiles(childIds);
+                _db.DeleteSource(groupId);
+            });
         }
 
         public async Task UpdateItemTagsAsync(string itemId, string tags)
@@ -134,7 +139,91 @@ namespace JunEcho.Services.Impl
 
         public async Task DeleteItemAsync(string itemId)
         {
-            await Task.Run(() => _db.DeleteSource(itemId));
+            await Task.Run(() => DeleteRowsAndFiles([itemId]));
+        }
+
+        /// <summary>
+        /// 删除数据库记录，并清理不再被任何记录引用的原图与缩略图缓存。
+        /// 文件缺失或删除失败时静默跳过，不影响其余记录与文件。
+        /// </summary>
+        private void DeleteRowsAndFiles(IReadOnlyList<string> ids)
+        {
+            if (ids.Count == 0)
+            {
+                return;
+            }
+
+            var idSet = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase);
+            var all = _db.GetAllSources();
+            var deleting = all.Where(s => idSet.Contains(s.Id)).ToList();
+            var survivors = all.Where(s => !idSet.Contains(s.Id)).ToList();
+
+            // 仍被其他记录引用的文件（原图 + 由其派生的缩略图）不删
+            var survivorFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var row in survivors)
+            {
+                CollectFiles(survivorFiles, row.Source);
+            }
+
+            foreach (var id in ids)
+            {
+                _db.DeleteSource(id);
+            }
+
+            foreach (var row in deleting)
+            {
+                var files = new List<string>();
+                CollectFiles(files, row.Source);
+                foreach (var file in files)
+                {
+                    if (!survivorFiles.Contains(file))
+                    {
+                        TryDeleteFile(file);
+                    }
+                }
+            }
+        }
+
+        /// <summary>收集一个 Source 对应的原图路径与缩略图缓存路径。</summary>
+        private static void CollectFiles(ICollection<string> target, string? source)
+        {
+            if (string.IsNullOrWhiteSpace(source) || !Path.IsPathRooted(source))
+            {
+                return;
+            }
+
+            try
+            {
+                var original = Path.GetFullPath(source);
+                target.Add(original);
+                target.Add(GetCachePath(original));
+            }
+            catch
+            {
+                // 非法路径直接忽略
+            }
+        }
+
+        /// <summary>与 EmojiItem.CacheSource 的推导规则保持一致：Cache 目录下同名 .jpg。</summary>
+        private static string GetCachePath(string sourcePath)
+        {
+            var fileName = Path.GetFileNameWithoutExtension(Path.GetFileName(sourcePath)) + ".jpg";
+            return Path.GetFullPath(Path.Combine(CommonModel.Common.AppDataPaths.Emoji, "Cache", fileName));
+        }
+
+        private static void TryDeleteFile(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            catch
+            {
+                // 文件被占用或已手动删除，忽略
+            }
         }
     }
 }

@@ -163,6 +163,9 @@ namespace JunEcho.Views.Pages
             var groupName = group.Group ?? "未知组";
             var childCount = group.Children.Count;
 
+            if (!await ConfirmDeleteAsync("删除组", $"将删除组“{groupName}”及其中的 {childCount} 个表情，并同时删除本机原图与缩略图缓存。删除后无法恢复。"))
+                return;
+
             await ViewModel.DeleteGroupAsync(groupId);
 
             ViewModel.MessageInfo.ShowMessage("操作成功", $"已删除组：{groupName}，包含 {childCount} 个表情");
@@ -207,9 +210,21 @@ namespace JunEcho.Views.Pages
             if (item == null || string.IsNullOrEmpty(item.Id))
                 return;
 
+            if (!await ConfirmDeleteAsync("删除表情", "将删除该表情，并同时删除本机原图与缩略图缓存。删除后无法恢复。"))
+                return;
+
             await ViewModel.DeleteItemAsync(item.Id);
 
             ViewModel.MessageInfo.ShowMessage("操作成功", "已删除表情");
+        }
+
+        /// <summary>删除前的二次确认；仅主按钮返回 true。</summary>
+        private async Task<bool> ConfirmDeleteAsync(string title, string message)
+        {
+            ConfirmDialog.Title = title;
+            ConfirmDialog.Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap };
+            var result = await ConfirmDialog.ShowThemedAsync(ThemeScope.GetHost(this));
+            return result == ContentDialogResult.Primary;
         }
 
 

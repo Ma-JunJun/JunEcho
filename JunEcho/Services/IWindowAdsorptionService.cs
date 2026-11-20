@@ -50,11 +50,19 @@ namespace JunEcho.Services
         /// <summary>Raised when visibility should change. true = show, false = hide.</summary>
         event Action<bool>? VisibilityChanged;
 
-        /// <summary>Whitelist patterns for window titles/process names.</summary>
-        HashSet<string> Whitelist { get; }
+        /// <summary>当前白名单快照（空集合表示不限制，任何窗口都可吸附）。</summary>
+        IReadOnlyList<string> WhitelistPatterns { get; }
 
-        /// <summary>Blacklist patterns (excludes Explorer/System/Visual/Debug by default).</summary>
-        HashSet<string> Blacklist { get; }
+        /// <summary>当前黑名单快照（默认含 Explorer/System/Visual/Debug）。</summary>
+        IReadOnlyList<string> BlacklistPatterns { get; }
+
+        /// <summary>
+        /// 替换吸附过滤规则，运行中立即生效。null 表示该项保持不动，空集合表示清空该项。
+        /// 模式按“窗口标题或进程文件名包含该字符串”匹配，大小写不敏感。
+        /// </summary>
+        void SetFilterPatterns(
+            IReadOnlyCollection<string>? whitelist = null,
+            IReadOnlyCollection<string>? blacklist = null);
     }
 }
 

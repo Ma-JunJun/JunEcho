@@ -52,6 +52,8 @@ namespace JunEcho
                 services.AddSingleton<IThemeProfileExchange, JsonThemeProfileExchange>();
                 services.AddSingleton<IThemeBackgroundLibrary, ThemeBackgroundLibrary>();
                 services.AddSingleton<IThemeService, ThemeService>();
+                services.AddSingleton<IFontCatalogService, DirectWriteFontCatalogService>();
+                services.AddSingleton<CommonModel.Settings.IAppSettingsService, CommonModel.Settings.JsonAppSettingsService>();
                 // Services
                 services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
@@ -70,8 +72,13 @@ namespace JunEcho
         {
             _window = new BaseWindow();
 
-            // Attach the global adsorption service at app startup
-            Services.GetService<IWindowAdsorptionService>()?.Attach(_window, _window.AppWindow);
+            // 启动时先把持久化的吸附黑白名单交给吸附服务，再挂接窗口。
+            var appSettings = Services.GetRequiredService<CommonModel.Settings.IAppSettingsService>();
+            var adsorptionService = Services.GetService<IWindowAdsorptionService>();
+            adsorptionService?.SetFilterPatterns(
+                appSettings.AdsorptionWhitelist,
+                appSettings.AdsorptionBlacklist);
+            adsorptionService?.Attach(_window, _window.AppWindow);
 
             // Load persisted skin and connect the theme engine to the window.
             var theme = Services.GetService<IThemeService>()!;

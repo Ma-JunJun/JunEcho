@@ -71,8 +71,12 @@ public partial class ScriptPageVM : ObservableObject
 
     // ── CRUD: Script ──
 
-    [RelayCommand]
-    private async Task DeleteScript(NavigationItem script)
+    /// <summary>统计脚本页下所有层级的话术条数（只读，用于删除前确认）。</summary>
+    public int CountDescendantChats(NavigationItem script)
+        => script?.TagName is null ? 0 : CollectChatIdsUnderScript(script.TagName).Count;
+
+    /// <summary>确认后删除脚本页，连带删除整棵子树（沿用原有语义）。</summary>
+    public async Task DeleteScriptAsync(NavigationItem script)
     {
         if (script?.TagName == null) return;
         var ids = CollectChatIdsUnderScript(script.TagName);

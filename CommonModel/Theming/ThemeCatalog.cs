@@ -13,6 +13,34 @@ namespace CommonModel.Theming
         /// <summary>默认字号。</summary>
         public const double DefaultFontSize = 14d;
 
+        /// <summary>
+        /// 内置公共配色方案。新增方案只加数据，不写进 XAML。
+        /// 语义：主配色=选中区域/次级面板（SelectedBackground），副色=悬停反馈（HoverBackground），强调色=Accent。
+        /// </summary>
+        public static IReadOnlyList<ThemePalettePreset> PalettePresets { get; } = new[]
+        {
+            new ThemePalettePreset(
+                "dark-default", "深色默认",
+                background: "#CC1F1F1F", foreground: "#FFF2F2F2", border: "#33FFFFFF",
+                primary: "#334CC2FF", secondary: "#1AFFFFFF", accent: "#FF4CC2FF"),
+            new ThemePalettePreset(
+                "light", "浅色明亮",
+                background: "#FFF3F3F3", foreground: "#FF1A1A1A", border: "#22000000",
+                primary: "#1A0067C0", secondary: "#14000000", accent: "#FF0067C0"),
+            new ThemePalettePreset(
+                "low-saturation", "低饱和",
+                background: "#FF2B2F33", foreground: "#FFD8DEE3", border: "#33AAB4BE",
+                primary: "#338C9AA6", secondary: "#1FAAB4BE", accent: "#FF8FA6B8"),
+            new ThemePalettePreset(
+                "high-contrast", "高对比",
+                background: "#FF000000", foreground: "#FFFFFFFF", border: "#FFFFFFFF",
+                primary: "#FF0043CE", secondary: "#FF262626", accent: "#FFFFD400"),
+            new ThemePalettePreset(
+                "eye-care", "护眼绿",
+                background: "#FFCCE8CF", foreground: "#FF1F3A25", border: "#33406B45",
+                primary: "#33327A46", secondary: "#1F327A46", accent: "#FF2E7D32")
+        };
+
         private static readonly object _scopeLock = new();
         private static readonly Dictionary<string, ScopeDescriptor> _registeredRegions = new(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, ScopeDescriptor> _registeredControls = new(StringComparer.OrdinalIgnoreCase);

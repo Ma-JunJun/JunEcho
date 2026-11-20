@@ -217,26 +217,9 @@ namespace JunEcho.ViewModel.Pages
             if (group == null)
                 return;
 
-            // 删除子项的文件
-            foreach (var child in group.Children)
-            {
-                if (!string.IsNullOrEmpty(child.Source) && System.IO.File.Exists(child.Source))
-                {
-                    try
-                    {
-                        System.IO.File.Delete(child.Source);
-                    }
-                    catch
-                    {
-                        // 文件删除失败，忽略
-                    }
-                }
-            }
-
-            // 从内存中移除
+            // 从内存中移除，文件与数据库记录由服务清理
             ItemGroups.Remove(group);
 
-            // 从数据库中删除（先删子项，再删组）
             await _emojiService.DeleteGroupAsync(groupId);
         }
 
@@ -271,20 +254,7 @@ namespace JunEcho.ViewModel.Pages
             if (item == null)
                 return;
 
-            // 删除文件
-            if (!string.IsNullOrEmpty(item.Source) && System.IO.File.Exists(item.Source))
-            {
-                try
-                {
-                    System.IO.File.Delete(item.Source);
-                }
-                catch
-                {
-                    // 文件删除失败，忽略
-                }
-            }
-
-            // 从内存中移除
+            // 从内存中移除，文件与数据库记录由服务清理
             foreach (var group in ItemGroups)
             {
                 if (group.Children.Contains(item))
@@ -294,7 +264,6 @@ namespace JunEcho.ViewModel.Pages
                 }
             }
 
-            // 从数据库中删除
             await _emojiService.DeleteItemAsync(itemId);
         }
 

@@ -16,14 +16,8 @@ namespace JunEcho.ViewModel.Base
     {
         private readonly IAdsorptionSettings _settings;
 
-        // Three adsorption properties delegate to the shared settings singleton.
+        // Two adsorption properties delegate to the shared settings singleton.
         // BaseWindow.xaml.cs bindings and SetAdsorptionStateCommand continue to work.
-        public int AutoAdsorptionWidth
-        {
-            get => _settings.AutoAdsorptionWidth;
-            set => _settings.AutoAdsorptionWidth = value;
-        }
-
         public bool AutoAdsorptionMode
         {
             get => _settings.AutoAdsorptionMode;
@@ -55,9 +49,6 @@ namespace JunEcho.ViewModel.Base
                 if (e.PropertyName is null) return;
                 switch (e.PropertyName)
                 {
-                    case nameof(IAdsorptionSettings.AutoAdsorptionWidth):
-                        OnPropertyChanged(nameof(AutoAdsorptionWidth));
-                        break;
                     case nameof(IAdsorptionSettings.AutoAdsorptionMode):
                         OnPropertyChanged(nameof(AutoAdsorptionMode));
                         break;

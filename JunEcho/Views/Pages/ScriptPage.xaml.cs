@@ -80,6 +80,22 @@ namespace JunEcho.Views.Pages
                 await ViewModel.AddScriptAsync(text);
         }
 
+        private async void NavDeleteBtn_Click(object sender, RoutedEventArgs e)
+        {
+            var script = ViewModel.SelectdItem;
+            if (script?.TagName == null) return;
+
+            // 先只读统计，再弹确认；取消时不做任何写操作。
+            var childCount = ViewModel.CountDescendantChats(script);
+            ConfirmDialogText.Text = childCount > 0
+                ? $"「{script.DisplayName}」下还有 {childCount} 条下属话术，删除脚本页会连带删除它们，且无法恢复。是否继续？"
+                : $"确定删除「{script.DisplayName}」吗？删除后无法恢复。";
+
+            FitDialogWidth(ConfirmDialog);
+            if (await ConfirmDialog.ShowThemedAsync(_scope) != ContentDialogResult.Primary) return;
+            await ViewModel.DeleteScriptAsync(script);
+        }
+
         private async void ChatEditBtn_Click(object sender, RoutedEventArgs e)
         {
             if (ViewModel.SelectedChat == null) return;
@@ -99,8 +115,23 @@ namespace JunEcho.Views.Pages
         {
             EditDialog.Title = title;
             EditTextBox.Text = defaultText;
+            FitDialogWidth(EditDialog);
             var result = await EditDialog.ShowThemedAsync(_scope);
             return result == ContentDialogResult.Primary ? EditTextBox.Text : null;
+        }
+
+        /// <summary>
+        /// 让弹窗宽度跟随当前可用宽度：ContentDialog 默认 MinWidth 为 320 DIP，
+        /// 窗口被外壳收紧到 300 DIP 时会溢出裁切。这里按 XamlRoot 实际宽度夹取，
+        /// 两侧各留 16 DIP 安全边距；不改任何固定阈值。
+        /// </summary>
+        private void FitDialogWidth(ContentDialog dialog)
+        {
+            var available = (XamlRoot?.Size.Width ?? 0d) - 32d;
+            if (available <= 0d) return;
+
+            dialog.MinWidth = 0d;
+            dialog.MaxWidth = available;
         }
 
         // ── TreeView ──
@@ -217,6 +248,7 @@ namespace JunEcho.Views.Pages
                     new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.tree"), "脚本页-话术树"),
                     new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.tree.text"), "脚本页-树节点文本"),
                     new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.dialog"), "脚本页-编辑弹窗"),
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.confirmdialog"), "脚本页-删除确认弹窗"),
                     new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.dialog.textbox"), "脚本页-编辑输入框"),
                     new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.progress"), "脚本页-加载环"),
                     new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.infobar"), "脚本页-提示条"),

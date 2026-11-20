@@ -5,12 +5,14 @@ using System.IO;
 using System.Linq;
 
 using CommonModel.Theming;
+using CommonModel.Settings;
 using CommonModel.Utility;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using JunEcho.Model.Entities;
+using JunEcho.Services;
 using JunEcho.Theming;
 
 using Microsoft.UI;
@@ -125,6 +127,129 @@ namespace JunEcho.ViewModel.Pages
     }
 
     /// <summary>
+    /// 公共配色编辑模型：面向普通用户的六个语义色，直接写全局层；
+    /// 背景色同时同步到窗口层，保证“一套配色全局生效”。
+    /// </summary>
+    public sealed partial class PublicColorEditor : ObservableObject
+    {
+        private readonly ThemeProfile _profile;
+        private readonly Action _onChanged;
+        private bool _suppress;
+
+        public PublicColorEditor(
+            ThemeColorSlot slot,
+            string name,
+            string? effectiveHex,
+            ThemeProfile profile,
+            Action onChanged)
+        {
+            Slot = slot;
+            Name = name;
+            _profile = profile;
+            _onChanged = onChanged;
+
+            _suppress = true;
+            Color = ThemeBrushes.ToColor(effectiveHex) ?? Microsoft.UI.Colors.Transparent;
+            _suppress = false;
+        }
+
+        /// <summary>对应的颜色槽位。</summary>
+        public ThemeColorSlot Slot { get; }
+
+        /// <summary>面向用户的通俗名称。</summary>
+        public string Name { get; }
+
+        /// <summary>当前颜色。</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(Hex))]
+        [NotifyPropertyChangedFor(nameof(SwatchBrush))]
+        private Color _color;
+
+        /// <summary>#AARRGGBB 文本。</summary>
+        public string Hex => ThemeBrushes.ToHex(Color);
+
+        /// <summary>色块画刷。</summary>
+        public SolidColorBrush SwatchBrush => new(Color);
+
+        partial void OnColorChanged(Color value)
+        {
+            if (_suppress)
+            {
+                return;
+            }
+
+            var hex = ThemeBrushes.ToHex(value);
+            _profile.Global.SetColor(Slot, hex);
+            if (Slot == ThemeColorSlot.Background)
+            {
+                _profile.Window.SetColor(ThemeColorSlot.Background, hex);
+            }
+
+            _onChanged();
+        }
+    }
+
+    /// <summary>
+    /// 预置配色方案的展示模型：提供缩略色块与选中态。
+    /// </summary>
+    public sealed partial class PalettePresetOption : ObservableObject
+    {
+        public PalettePresetOption(ThemePalettePreset preset)
+        {
+            Preset = preset;
+            BackgroundBrush = ToPreviewBrush(preset.Colors[ThemeColorSlot.Background]);
+            PrimaryBrush = ToPreviewBrush(preset.Colors[ThemeColorSlot.SelectedBackground]);
+            AccentBrush = ToPreviewBrush(preset.Colors[ThemeColorSlot.Accent]);
+            ForegroundBrush = ToPreviewBrush(preset.Colors[ThemeColorSlot.Foreground]);
+        }
+
+        /// <summary>方案数据。</summary>
+        public ThemePalettePreset Preset { get; }
+
+        public string Name => Preset.Name;
+
+        public SolidColorBrush BackgroundBrush { get; }
+
+        public SolidColorBrush PrimaryBrush { get; }
+
+        public SolidColorBrush AccentBrush { get; }
+
+        public SolidColorBrush ForegroundBrush { get; }
+
+        [ObservableProperty]
+        private bool _isSelected;
+
+        public Visibility SelectedVisibility => IsSelected ? Visibility.Visible : Visibility.Collapsed;
+
+        partial void OnIsSelectedChanged(bool value) => OnPropertyChanged(nameof(SelectedVisibility));
+
+        /// <summary>缩略图用不透明色，避免半透明色在卡片上过淡、方案之间难以区分。</summary>
+        private static SolidColorBrush ToPreviewBrush(string hex)
+        {
+            var color = ThemeBrushes.ToColor(hex) ?? Microsoft.UI.Colors.Transparent;
+            return new SolidColorBrush(Color.FromArgb(255, color.R, color.G, color.B));
+        }
+    }
+
+    /// <summary>字体下拉项：显示名用本地化名称，Family 用于按自身字体渲染该行。</summary>
+    public sealed class FontFamilyOption
+    {
+        public FontFamilyOption(FontFamilyInfo info)
+        {
+            Info = info;
+            Family = new FontFamily(info.FamilyName);
+        }
+
+        public FontFamilyInfo Info { get; }
+
+        public string FamilyName => Info.FamilyName;
+
+        public string DisplayName => Info.DisplayName;
+
+        public FontFamily Family { get; }
+    }
+
+    /// <summary>
     /// 设置页 ViewModel：皮肤管理、窗口背景、控件级颜色、字体与实时预览。
     /// 只通过 IThemeService / ThemeResolver / ThemeCatalog 与主题引擎对接。
     /// </summary>
@@ -135,23 +260,59 @@ namespace JunEcho.ViewModel.Pages
 
         private readonly IThemeService _theme;
         private readonly IThemeBackgroundLibrary _backgrounds;
+        private readonly IFontCatalogService _fontCatalog;
+        private readonly IAppSettingsService? _settings;
+        private readonly IWindowAdsorptionService? _adsorption;
         private readonly DispatcherQueue? _dispatcher;
         private readonly DebounceTimer _previewTimer;
 
         private ThemeProfile _profile = ThemeCatalog.CreateDefaultProfile();
         private bool _syncing;
         private bool _initialized;
+        private bool _fontsLoaded;
+        private List<FontFamilyOption> _allFonts = new();
 
-        public SettingsPageVM(IThemeService theme, IThemeBackgroundLibrary backgrounds)
+        public SettingsPageVM(
+            IThemeService theme,
+            IThemeBackgroundLibrary backgrounds,
+            IFontCatalogService fontCatalog,
+            IAppSettingsService? settings = null,
+            IWindowAdsorptionService? adsorption = null)
         {
             _theme = theme ?? throw new ArgumentNullException(nameof(theme));
             _backgrounds = backgrounds ?? throw new ArgumentNullException(nameof(backgrounds));
+            _fontCatalog = fontCatalog ?? throw new ArgumentNullException(nameof(fontCatalog));
+            _settings = settings;
+            _adsorption = adsorption;
+
+            _syncing = true;
+            try
+            {
+                _settings?.Reload();
+                AdsorptionEnabled = _settings?.AdsorptionEnabled ?? true;
+            }
+            catch
+            {
+                // 读取失败时按默认“开”展示，不影响页面。
+                AdsorptionEnabled = true;
+            }
+            finally
+            {
+                _syncing = false;
+            }
+
+            LoadAdsorptionFilters();
             _dispatcher = DispatcherQueue.GetForCurrentThread();
             _previewTimer = new DebounceTimer(80, ApplyPreview);
 
             foreach (var kind in Enum.GetValues<ThemeSurfaceKind>())
             {
                 SurfaceOptions.Add(new SettingsSurfaceOption(kind, GetSurfaceName(kind)));
+            }
+
+            foreach (var preset in ThemeCatalog.PalettePresets)
+            {
+                PalettePresets.Add(new PalettePresetOption(preset));
             }
 
             for (var weight = 100; weight <= 900; weight += 100)
@@ -189,11 +350,17 @@ namespace JunEcho.ViewModel.Pages
         /// <summary>当前作用域的颜色槽位。</summary>
         public ObservableCollection<ColorSlotEditor> Slots { get; } = new();
 
+        /// <summary>公共配色（主流程只暴露六个语义色）。</summary>
+        public ObservableCollection<PublicColorEditor> Palette { get; } = new();
+
+        /// <summary>预置配色方案（主流程选择项）。</summary>
+        public ObservableCollection<PalettePresetOption> PalettePresets { get; } = new();
+
         /// <summary>页面消息。</summary>
         public ResultMessage MessageInfo { get; } = new();
 
-        /// <summary>常用字体族。</summary>
-        public IReadOnlyList<string> FontFamilies => ThemeCatalog.CommonFontFamilies;
+        /// <summary>当前过滤后的字体建议（供 AutoSuggestBox 使用）。</summary>
+        public ObservableCollection<FontFamilyOption> FontSuggestions { get; } = new();
 
         [ObservableProperty]
         private ThemeProfile? _selectedProfile;
@@ -209,13 +376,12 @@ namespace JunEcho.ViewModel.Pages
         private SettingsSurfaceOption? _selectedSurface;
 
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(WindowColorBrush))]
-        private Color _windowColor;
-
-        [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(WindowOpacityText))]
         [NotifyPropertyChangedFor(nameof(WindowOpacityPercent))]
         private double _windowOpacity = 1d;
+
+        [ObservableProperty]
+        private double _cornerRadius = 8d;
 
         [ObservableProperty]
         private string _backgroundImagePath = string.Empty;
@@ -238,6 +404,164 @@ namespace JunEcho.ViewModel.Pages
 
         [ObservableProperty]
         private string _fontFamily = string.Empty;
+
+        [ObservableProperty]
+        private string _fontQuery = "默认字体";
+
+        [ObservableProperty]
+        private FontFamily _selectedFontFamily = new(ThemeCatalog.CommonFontFamilies[0]);
+
+        [ObservableProperty]
+        private string _fontCatalogStatus = "正在加载系统字体…";
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(FontUnavailableVisibility))]
+        private bool _isFontUnavailable;
+
+        public Visibility FontUnavailableVisibility => IsFontUnavailable ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>窗口自动吸附开关；即时写服务并保存，不参与主题脏标记。</summary>
+        [ObservableProperty]
+        private bool _adsorptionEnabled = true;
+
+        /// <summary>不吸附的窗口过滤项（黑名单）。</summary>
+        public ObservableCollection<string> BlacklistEntries { get; } = new();
+
+        /// <summary>仅在这些窗口吸附（白名单，空表示不限制）。</summary>
+        public ObservableCollection<string> WhitelistEntries { get; } = new();
+
+        [ObservableProperty]
+        private string _newBlacklistEntry = string.Empty;
+
+        [ObservableProperty]
+        private string _newWhitelistEntry = string.Empty;
+
+        private bool _filtersLoading;
+
+        /// <summary>新增黑名单条目；留空或重复时忽略。</summary>
+        [RelayCommand]
+        private void AddBlacklistEntry()
+        {
+            if (TryAddPattern(BlacklistEntries, NewBlacklistEntry))
+            {
+                NewBlacklistEntry = string.Empty;
+                ApplyAdsorptionFilters();
+            }
+        }
+
+        /// <summary>移除黑名单条目。</summary>
+        [RelayCommand]
+        private void RemoveBlacklistEntry(string? entry)
+        {
+            if (entry is not null && BlacklistEntries.Remove(entry))
+            {
+                ApplyAdsorptionFilters();
+            }
+        }
+
+        /// <summary>新增白名单条目；留空或重复时忽略。</summary>
+        [RelayCommand]
+        private void AddWhitelistEntry()
+        {
+            if (TryAddPattern(WhitelistEntries, NewWhitelistEntry))
+            {
+                NewWhitelistEntry = string.Empty;
+                ApplyAdsorptionFilters();
+            }
+        }
+
+        /// <summary>移除白名单条目。</summary>
+        [RelayCommand]
+        private void RemoveWhitelistEntry(string? entry)
+        {
+            if (entry is not null && WhitelistEntries.Remove(entry))
+            {
+                ApplyAdsorptionFilters();
+            }
+        }
+
+        private static bool TryAddPattern(ObservableCollection<string> target, string? candidate)
+        {
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                return false;
+            }
+
+            var trimmed = candidate.Trim();
+            if (target.Any(item => string.Equals(item, trimmed, StringComparison.OrdinalIgnoreCase)))
+            {
+                return false;
+            }
+
+            target.Add(trimmed);
+            return true;
+        }
+
+        private void LoadAdsorptionFilters()
+        {
+            _filtersLoading = true;
+            try
+            {
+                IReadOnlyList<string> white;
+                IReadOnlyList<string> black;
+                try
+                {
+                    white = _settings?.AdsorptionWhitelist ?? _adsorption?.WhitelistPatterns ?? Array.Empty<string>();
+                    black = _settings?.AdsorptionBlacklist ?? _adsorption?.BlacklistPatterns ?? AdsorptionFilterDefaults.Blacklist;
+                }
+                catch
+                {
+                    white = Array.Empty<string>();
+                    black = AdsorptionFilterDefaults.Blacklist;
+                }
+
+                WhitelistEntries.Clear();
+                foreach (var item in white)
+                {
+                    WhitelistEntries.Add(item);
+                }
+
+                BlacklistEntries.Clear();
+                foreach (var item in black)
+                {
+                    BlacklistEntries.Add(item);
+                }
+            }
+            finally
+            {
+                _filtersLoading = false;
+            }
+        }
+
+        /// <summary>写入配置并立即作用于吸附；不标脏、不触发主题预览。</summary>
+        private void ApplyAdsorptionFilters()
+        {
+            if (_filtersLoading)
+            {
+                return;
+            }
+
+            var white = WhitelistEntries.ToArray();
+            var black = BlacklistEntries.ToArray();
+
+            try
+            {
+                _settings?.SetAdsorptionFilters(white, black);
+            }
+            catch
+            {
+                // 持久化失败不影响当前会话的过滤规则。
+            }
+
+            try
+            {
+                _adsorption?.SetFilterPatterns(white, black);
+            }
+            catch
+            {
+                // 吸附服务未就绪时静默忽略，下次启动会重新应用。
+            }
+        }
 
         [ObservableProperty]
         private double _fontSize = ThemeCatalog.DefaultFontSize;
@@ -322,8 +646,6 @@ namespace JunEcho.ViewModel.Pages
         /// <summary>导出时建议的文件名。</summary>
         public string SuggestedExportName => string.IsNullOrWhiteSpace(ProfileName) ? "theme" : ProfileName.Trim();
 
-        public SolidColorBrush WindowColorBrush => new(WindowColor);
-
         public SolidColorBrush GradientStartBrush => new(GradientStartColor);
 
         public SolidColorBrush GradientEndBrush => new(GradientEndColor);
@@ -373,6 +695,166 @@ namespace JunEcho.ViewModel.Pages
             IsDirty = false;
         }
 
+        /// <summary>异步加载本机字体目录（服务内部只枚举一次并缓存）。</summary>
+        public async System.Threading.Tasks.Task LoadFontCatalogAsync()
+        {
+            if (_fontsLoaded)
+            {
+                return;
+            }
+
+            try
+            {
+                var catalog = await _fontCatalog.GetFontsAsync();
+                _allFonts = catalog.Families.Select(info => new FontFamilyOption(info)).ToList();
+                FontCatalogStatus = catalog.IsFallback
+                    ? $"字体枚举失败，已回退到 {_allFonts.Count} 款常用字体"
+                    : $"共 {_allFonts.Count} 款本机字体 · 枚举 {catalog.LoadTime.TotalMilliseconds:0} ms";
+            }
+            catch (Exception ex)
+            {
+                _allFonts = ThemeCatalog.CommonFontFamilies
+                    .Select(name => new FontFamilyOption(new FontFamilyInfo(name, name)))
+                    .ToList();
+                FontCatalogStatus = "字体加载失败，已回退到常用字体：" + ex.Message;
+            }
+
+            _fontsLoaded = true;
+            ApplyFontPresentation();
+            RefreshFontSuggestions(string.Empty);
+        }
+
+        /// <summary>按输入过滤字体建议；空查询显示常用字体 + 少量按名排序的字体。</summary>
+        public void RefreshFontSuggestions(string? query)
+        {
+            FontSuggestions.Clear();
+            if (!_fontsLoaded)
+            {
+                return;
+            }
+
+            IEnumerable<FontFamilyOption> source;
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                var common = new List<FontFamilyOption>();
+
+                // 最近使用（当前配置字体）置顶，其次常用字体。
+                var current = FindFont(FontFamily);
+                if (current is not null)
+                {
+                    common.Add(current);
+                }
+
+                foreach (var name in ThemeCatalog.CommonFontFamilies)
+                {
+                    var option = FindFont(name);
+                    if (option is not null && !common.Contains(option))
+                    {
+                        common.Add(option);
+                    }
+                }
+
+                var rest = _allFonts.Where(o => !common.Contains(o)).Take(40);
+                source = common.Concat(rest);
+            }
+            else
+            {
+                source = _allFonts
+                    .Where(o => o.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                o.FamilyName.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    .Take(60);
+            }
+
+            foreach (var option in source)
+            {
+                FontSuggestions.Add(option);
+            }
+        }
+
+        /// <summary>选中一个字体项：显示名用于输入框，FamilyName 写入皮肤。</summary>
+        public void ApplyFontOption(FontFamilyOption? option)
+        {
+            if (option is null)
+            {
+                return;
+            }
+
+            FontQuery = option.DisplayName;
+            SelectedFontFamily = option.Family;
+            IsFontUnavailable = false;
+            FontFamily = option.FamilyName;
+        }
+
+        /// <summary>用户直接回车提交文本时，按显示名/家族名匹配；返回是否命中。</summary>
+        public bool SubmitFontQuery(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            var match = _allFonts.FirstOrDefault(o =>
+                string.Equals(o.DisplayName, text, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(o.FamilyName, text, StringComparison.OrdinalIgnoreCase));
+
+            match ??= _allFonts.FirstOrDefault(o =>
+                o.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                o.FamilyName.Contains(text, StringComparison.OrdinalIgnoreCase));
+
+            if (match is null)
+            {
+                return false;
+            }
+
+            ApplyFontOption(match);
+            return true;
+        }
+
+        private FontFamilyOption? FindFont(string familyName) => _allFonts.FirstOrDefault(o =>
+            string.Equals(o.FamilyName, familyName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(o.DisplayName, familyName, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// 把配置中的字体映射到目录项；本机缺失时显示“不可用”，并回落到默认字体（不标脏）。
+        /// </summary>
+        private void ApplyFontPresentation()
+        {
+            if (!_fontsLoaded)
+            {
+                return;
+            }
+
+            var family = FontFamily;
+            if (string.IsNullOrWhiteSpace(family))
+            {
+                FontQuery = "默认字体";
+                SelectedFontFamily = new FontFamily(ThemeCatalog.CommonFontFamilies[0]);
+                IsFontUnavailable = false;
+                return;
+            }
+
+            var option = FindFont(family);
+            if (option is not null)
+            {
+                FontQuery = option.DisplayName;
+                SelectedFontFamily = option.Family;
+                IsFontUnavailable = false;
+                return;
+            }
+
+            FontQuery = family + "（本机不可用，已使用默认字体）";
+            SelectedFontFamily = new FontFamily(ThemeCatalog.CommonFontFamilies[0]);
+            IsFontUnavailable = true;
+
+            _syncing = true;
+            FontFamily = string.Empty;
+            _syncing = false;
+
+            _profile.Global.Font ??= new ThemeFontSpec();
+            _profile.Global.Font.Family = null;
+            _theme.Preview(_profile.Clone());
+        }
+
         /// <summary>从持久化文档重新加载编辑状态。</summary>
         public void LoadFromSaved()
         {
@@ -399,10 +881,8 @@ namespace JunEcho.ViewModel.Pages
             ProfileName = _profile.Name;
             SelectedSurface = SurfaceOptions.FirstOrDefault(
                 s => s.Kind == (_profile.Window.Surface ?? ThemeSurfaceKind.Acrylic));
-            WindowColor = ParseColor(
-                _profile.Window.GetColor(ThemeColorSlot.Background) ??
-                _profile.Global.GetColor(ThemeColorSlot.Background));
             WindowOpacity = _profile.Window.Opacity ?? 1d;
+            CornerRadius = _profile.Global.CornerRadius ?? 8d;
             BackgroundImagePath = _profile.Window.BackgroundImagePath ?? string.Empty;
             BackgroundImageOpacity = _profile.Window.BackgroundImageOpacity ?? 1d;
 
@@ -428,12 +908,17 @@ namespace JunEcho.ViewModel.Pages
             _syncing = false;
 
             RebuildSlots();
+            RebuildPalette();
 
-            OnPropertyChanged(nameof(WindowColorBrush));
             OnPropertyChanged(nameof(GradientStartBrush));
             OnPropertyChanged(nameof(GradientEndBrush));
 
             _theme.Preview(_profile.Clone());
+
+            if (_fontsLoaded)
+            {
+                ApplyFontPresentation();
+            }
         }
 
         private void MarkEdited()
@@ -489,8 +974,11 @@ namespace JunEcho.ViewModel.Pages
             }
 
             _profile.Window.Surface = SelectedSurface?.Kind ?? ThemeSurfaceKind.Acrylic;
-            _profile.Window.SetColor(ThemeColorSlot.Background, ThemeBrushes.ToHex(WindowColor));
             _profile.Window.Opacity = WindowOpacity;
+            if (!double.IsNaN(CornerRadius))
+            {
+                _profile.Global.CornerRadius = Math.Clamp(CornerRadius, 0d, 24d);
+            }
             _profile.Window.BackgroundImagePath = string.IsNullOrWhiteSpace(BackgroundImagePath)
                 ? null
                 : BackgroundImagePath;
@@ -542,6 +1030,85 @@ namespace JunEcho.ViewModel.Pages
 
             SelectedSlot = Slots.FirstOrDefault();
             _syncing = false;
+        }
+
+        /// <summary>公共配色的六个语义项（顺序即界面顺序）。</summary>
+        private static readonly (ThemeColorSlot Slot, string Name)[] PaletteSlots =
+        {
+            (ThemeColorSlot.Background, "背景"),
+            (ThemeColorSlot.Foreground, "文本"),
+            (ThemeColorSlot.Border, "边框"),
+            (ThemeColorSlot.SelectedBackground, "主配色"),
+            (ThemeColorSlot.HoverBackground, "副色"),
+            (ThemeColorSlot.Accent, "强调色")
+        };
+
+        private void RebuildPalette()
+        {
+            _syncing = true;
+            Palette.Clear();
+
+            var resolved = ThemeResolver.Resolve(_profile);
+            foreach (var (slot, name) in PaletteSlots)
+            {
+                var hex = _profile.Global.GetColor(slot) ?? resolved.ResolveColor(slot)?.Value;
+                Palette.Add(new PublicColorEditor(slot, name, hex, _profile, OnPaletteEdited));
+            }
+
+            UpdatePresetSelection();
+
+            _syncing = false;
+        }
+
+        /// <summary>
+        /// 整套应用预置方案：写入当前皮肤全局层（背景同时同步窗口层），
+        /// 不切换皮肤，未保存前仍可撤销。
+        /// </summary>
+        public void ApplyPalettePreset(PalettePresetOption? option)
+        {
+            if (option is null)
+            {
+                return;
+            }
+
+            foreach (var pair in option.Preset.Colors)
+            {
+                _profile.Global.SetColor(pair.Key, pair.Value);
+                if (pair.Key == ThemeColorSlot.Background)
+                {
+                    _profile.Window.SetColor(ThemeColorSlot.Background, pair.Value);
+                }
+            }
+
+            RebuildPalette();
+            IsDirty = true;
+            PushPreview();
+        }
+
+        /// <summary>当前皮肤六个语义色与某方案完全一致时标记为“当前方案”，否则都不选中。</summary>
+        private void UpdatePresetSelection()
+        {
+            var resolved = ThemeResolver.Resolve(_profile);
+            foreach (var option in PalettePresets)
+            {
+                option.IsSelected = option.Preset.Colors.All(pair =>
+                    string.Equals(
+                        resolved.ResolveColor(pair.Key)?.Value,
+                        pair.Value,
+                        StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        private void OnPaletteEdited()
+        {
+            if (_syncing)
+            {
+                return;
+            }
+
+            IsDirty = true;
+            UpdatePresetSelection();
+            PushPreview();
         }
 
         private static ThemeStyleOverride GetScopeStyle(ThemeProfile profile, SettingsScopeOption scope)
@@ -613,9 +1180,27 @@ namespace JunEcho.ViewModel.Pages
 
         partial void OnSelectedSurfaceChanged(SettingsSurfaceOption? value) => MarkEdited();
 
-        partial void OnWindowColorChanged(Color value) => MarkEdited();
-
         partial void OnWindowOpacityChanged(double value) => MarkEdited();
+
+        partial void OnCornerRadiusChanged(double value) => MarkEdited();
+
+        partial void OnAdsorptionEnabledChanged(bool value)
+        {
+            if (_syncing || _settings is null)
+            {
+                return;
+            }
+
+            try
+            {
+                // setter 内部会立即落盘并触发 Changed，这里只写属性。
+                _settings.AdsorptionEnabled = value;
+            }
+            catch
+            {
+                // 持久化失败不影响开关本身。
+            }
+        }
 
         partial void OnBackgroundImageOpacityChanged(double value) => MarkEdited();
 
@@ -642,6 +1227,20 @@ namespace JunEcho.ViewModel.Pages
 
             if (string.Equals(value.Id, _profile.Id, StringComparison.OrdinalIgnoreCase))
             {
+                return;
+            }
+
+            if (IsDirty)
+            {
+                // 不静默丢弃：回退下拉选择，并提示先保存或撤销。
+                _syncing = true;
+                SelectedProfile = Profiles.FirstOrDefault(
+                    p => string.Equals(p.Id, _profile.Id, StringComparison.OrdinalIgnoreCase));
+                _syncing = false;
+                MessageInfo.ShowMessage(
+                    "有未保存的修改",
+                    "请先保存并应用或撤销修改，再切换皮肤。",
+                    InfoBarSeverity.Warning);
                 return;
             }
 

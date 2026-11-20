@@ -30,8 +30,8 @@
                     theme:ThemeProperties.ControlKey="control.script.menu.item"
                     theme:ThemeProperties.Roles="Foreground" />
                 <MenuFlyoutItem
-                    Command="{Binding DeleteScriptCommand}"
-                    CommandParameter="{Binding SelectdItem}"
+                    x:Name="NavDeleteBtn"
+                    Click="NavDeleteBtn_Click"
                     IsEnabled="{Binding CanDeleteScript}"
                     Text="删除" />
             </MenuFlyout>
@@ -109,6 +109,19 @@
                 </Grid>
             </NavigationView.Content>
         </NavigationView>
+        <ContentDialog
+            x:Name="ConfirmDialog"
+            Title="删除脚本页"
+            DefaultButton="Close"
+            PrimaryButtonText="删除"
+            SecondaryButtonText="取消"
+            theme:ThemeProperties.ControlKey="control.script.confirmdialog"
+            theme:ThemeProperties.Roles="Background,Foreground,Border">
+            <TextBlock
+                x:Name="ConfirmDialogText"
+                TextWrapping="Wrap"
+                theme:ThemeProperties.Roles="Foreground" />
+        </ContentDialog>
         <ContentDialog
             x:Name="EditDialog"
             Title="编辑框"

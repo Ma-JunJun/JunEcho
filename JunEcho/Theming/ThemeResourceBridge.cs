@@ -6,6 +6,7 @@ using System.Text;
 using CommonModel.Theming;
 
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 
 namespace JunEcho.Theming
 {
@@ -83,11 +84,7 @@ namespace JunEcho.Theming
         {
             foreach (var pair in style.Colors)
             {
-                var brush = ThemeBrushes.CreateBrush(pair.Value.Value);
-                if (brush is not null)
-                {
-                    resources[prefix + pair.Key + BrushSuffix] = brush;
-                }
+                ApplyBrush(resources, prefix + pair.Key + BrushSuffix, pair.Value.Value);
             }
 
             var font = style.ToFontSpec();
@@ -109,6 +106,28 @@ namespace JunEcho.Theming
                     ? Windows.UI.Text.FontStyle.Italic
                     : Windows.UI.Text.FontStyle.Normal;
             }
+        }
+
+        /// <summary>
+        /// 原地更新已有画刷的 Color，而不是替换资源对象。
+        /// ThemeResource 引用会缓存画刷实例，替换资源对象不会让已创建的控件立即变色；
+        /// 修改同一实例的 Color 才能做到改完即见。
+        /// </summary>
+        private static void ApplyBrush(ResourceDictionary resources, string key, string hex)
+        {
+            var color = ThemeBrushes.ToColor(hex);
+            if (color is null)
+            {
+                return;
+            }
+
+            if (resources.TryGetValue(key, out var existing) && existing is Microsoft.UI.Xaml.Media.SolidColorBrush brush)
+            {
+                brush.Color = color.Value;
+                return;
+            }
+
+            resources[key] = new Microsoft.UI.Xaml.Media.SolidColorBrush(color.Value);
         }
 
         /// <summary>

@@ -19,6 +19,9 @@ namespace CommonModel.Common
         /// <summary>SQLite database file path.</summary>
         public static string Database => Path.Combine(_root, "JunEcho.db");
 
+        /// <summary>General application settings file (unrelated to themes).</summary>
+        public static string AppSettings => Path.Combine(_root, "app-settings.json");
+
         /// <summary>Emoji resource files.</summary>
         public static string Emoji => Path.Combine(_root, "Emoji");
 

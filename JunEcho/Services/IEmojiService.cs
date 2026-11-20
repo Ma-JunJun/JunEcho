@@ -41,7 +41,7 @@ namespace JunEcho.Services
         Task UpdateGroupAsync(EmojiItemGroup group);
 
         /// <summary>
-        /// 删除 Emoji 分组及其所有子项。
+        /// 删除 Emoji 分组及其所有子项，并清理不再被引用的原图与缩略图缓存。
         /// </summary>
         Task DeleteGroupAsync(string groupId);
 
@@ -51,7 +51,7 @@ namespace JunEcho.Services
         Task UpdateItemTagsAsync(string itemId, string tags);
 
         /// <summary>
-        /// 删除 Emoji 项。
+        /// 删除 Emoji 项，并清理不再被引用的原图与缩略图缓存。
         /// </summary>
         Task DeleteItemAsync(string itemId);
     }

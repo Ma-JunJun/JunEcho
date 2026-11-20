@@ -7,6 +7,7 @@ using System.Text;
 
 using CommonModel.Theming;
 
+using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.ViewModel.Pages;
 
@@ -17,6 +18,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Navigation;
 using Microsoft.Windows.Storage.Pickers;
 
 using Windows.UI.Core;
@@ -28,7 +30,7 @@ namespace JunEcho.Views.Base
     /// 只操作 IThemeService 暴露的契约；具体控件外观由 Styles/Pages/SettingsPageStyle.xaml 负责。
     /// 主题作用域由 theming:ThemeScope.Region 声明式挂载（Loaded 立即下发、Unloaded 自动退订）。
     /// </summary>
-    public sealed partial class SettingsPage : Page
+    public sealed partial class SettingsPage : Page, IFrameLeaveGuard
     {
         // ==== 临时诊断（实验用，默认关闭；JUNECHO_LAYOUT_DIAG=1 时把布局数值写入 %TEMP%\junecho_layout_diag.txt）====
         private static readonly bool LayoutDiagEnabled = string.Equals(
@@ -42,14 +44,32 @@ namespace JunEcho.Views.Base
 
         public SettingsPageVM ViewModel { get; }
 
+        private Frame? _hookedFrame;
+        private bool _allowLeave;
+
+        // 字体输入框编辑态：清空只是显示层行为，不改工作副本、不置脏。
+        private string _fontQueryBeforeEdit = string.Empty;
+        private bool _fontEditActive;
+        private bool _fontSuggestionsSuppressed;
+        private bool _programmaticFontWrite;
+        private int _fontEditVersion;
+        private FontFamilyOption? _pendingFont;
+
         public SettingsPage()
         {
             ViewModel = new SettingsPageVM(
                 App.Current.Services.GetRequiredService<IThemeService>(),
-                App.Current.Services.GetRequiredService<IThemeBackgroundLibrary>());
+                App.Current.Services.GetRequiredService<IThemeBackgroundLibrary>(),
+                App.Current.Services.GetRequiredService<IFontCatalogService>(),
+                App.Current.Services.GetService<CommonModel.Settings.IAppSettingsService>(),
+                App.Current.Services.GetService<IWindowAdsorptionService>());
 
             InitializeComponent();
             DataContext = ViewModel;
+
+            // Esc 可能在 AutoSuggestBox 内部被处理，用 handledEventsToo 兜住。
+            FontPicker.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(FontPicker_KeyDown), true);
+            FontPicker.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(FontPicker_PointerPressed), true);
 
             Loaded += SettingsPage_Loaded;
             Unloaded += SettingsPage_Unloaded;
@@ -57,13 +77,99 @@ namespace JunEcho.Views.Base
 
         private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
         {
+            // 拦截导航离开：有未保存修改时先弹阻塞对话框。
+            if (Frame is Frame frame)
+            {
+                _hookedFrame = frame;
+                frame.Navigating += OnFrameNavigating;
+            }
+
             // 首帧 TwoWay 绑定会把 Slider/NumberBox 的初始值回写一次，延后一帧清掉误判的脏标记。
             DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ViewModel.ResetDirtyState);
+
+            // 字体目录异步加载：不阻塞首屏，加载完成后自动填充下拉。
+            _ = ViewModel.LoadFontCatalogAsync();
 
             if (LayoutDiagEnabled)
             {
                 StartLayoutDiagnostics();
             }
+        }
+
+        private async void OnFrameNavigating(object? sender, NavigatingCancelEventArgs e)
+        {
+            if (_allowLeave || !ViewModel.IsDirty || sender is not Frame frame)
+            {
+                return;
+            }
+
+            e.Cancel = true;
+            var result = await ShowUnsavedDialogAsync();
+            if (result == ContentDialogResult.None)
+            {
+                return;
+            }
+
+            if (result == ContentDialogResult.Primary)
+            {
+                ViewModel.CommitCommand.Execute(null);
+            }
+            else
+            {
+                ViewModel.DiscardUnsavedPreview();
+            }
+
+            _allowLeave = true;
+            try
+            {
+                frame.Navigate(e.SourcePageType, e.Parameter);
+            }
+            finally
+            {
+                _allowLeave = false;
+            }
+        }
+
+        private async System.Threading.Tasks.Task<ContentDialogResult> ShowUnsavedDialogAsync()
+        {
+            var dialog = new ContentDialog
+            {
+                Title = "有设置未保存",
+                Content = "当前外观修改尚未保存。离开前要先保存吗？",
+                PrimaryButtonText = "保存并离开",
+                SecondaryButtonText = "放弃修改",
+                CloseButtonText = "取消",
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = XamlRoot
+            };
+
+            return await dialog.ShowThemedAsync(ThemeScope.GetHost(this));
+        }
+
+        /// <summary>供窗口外壳在隐藏/关闭前复用同一套未保存确认。</summary>
+        public async System.Threading.Tasks.Task<bool> TryLeaveAsync()
+        {
+            if (!ViewModel.IsDirty)
+            {
+                return true;
+            }
+
+            var result = await ShowUnsavedDialogAsync();
+            if (result == ContentDialogResult.None)
+            {
+                return false;
+            }
+
+            if (result == ContentDialogResult.Primary)
+            {
+                ViewModel.CommitCommand.Execute(null);
+            }
+            else
+            {
+                ViewModel.DiscardUnsavedPreview();
+            }
+
+            return true;
         }
 
         // ==== 临时诊断（实验用）====
@@ -276,7 +382,22 @@ namespace JunEcho.Views.Base
 
         private void SettingsPage_Unloaded(object sender, RoutedEventArgs e)
         {
+            if (_hookedFrame is not null)
+            {
+                _hookedFrame.Navigating -= OnFrameNavigating;
+                _hookedFrame = null;
+            }
+
             ViewModel.DiscardUnsavedPreview();
+        }
+
+        /// <summary>点选预置配色方案：整套写入当前皮肤并立即预览。</summary>
+        private void PalettePreset_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement { DataContext: PalettePresetOption option })
+            {
+                ViewModel.ApplyPalettePreset(option);
+            }
         }
 
         /// <summary>ColorPicker 弹层不在窗口视觉树内，打开后补一次主题下发。</summary>
@@ -322,6 +443,22 @@ namespace JunEcho.Views.Base
             if (confirmed)
             {
                 ViewModel.DeleteProfileCommand.Execute(null);
+            }
+        }
+
+        private void RemoveBlacklistEntry_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { Tag: string entry })
+            {
+                ViewModel.RemoveBlacklistEntryCommand.Execute(entry);
+            }
+        }
+
+        private void RemoveWhitelistEntry_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { Tag: string entry })
+            {
+                ViewModel.RemoveWhitelistEntryCommand.Execute(entry);
             }
         }
 
@@ -423,11 +560,162 @@ namespace JunEcho.Views.Base
             }
         }
 
-        private void FontPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        /// <summary>字体建议随输入过滤。</summary>
+        private void FontPicker_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
         {
-            if (sender is ComboBox { SelectedItem: string family })
+            if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput)
             {
-                ViewModel.FontFamily = family;
+                // 程序化回写文本（选中/恢复）会触发 AutoSuggestBox 自动展开，必须压住。
+                if (_programmaticFontWrite || _fontSuggestionsSuppressed)
+                {
+                    FontPicker.IsSuggestionListOpen = false;
+                }
+
+                return;
+            }
+
+            if (_fontSuggestionsSuppressed)
+            {
+                // 选中后到下一次真正聚焦前，任何文本变化都不允许再展开列表。
+                FontPicker.IsSuggestionListOpen = false;
+                return;
+            }
+
+            ViewModel.RefreshFontSuggestions(sender.Text);
+        }
+
+        /// <summary>获得焦点：清空显示文本并展开“最近/常用 + 其余”列表。</summary>
+        private void FontPicker_GotFocus(object sender, RoutedEventArgs e)
+        {
+            if (_fontEditActive)
+            {
+                return;
+            }
+
+            BeginFontEdit();
+        }
+
+        /// <summary>已聚焦时再次点击输入框，同样清空并展开。</summary>
+        private void FontPicker_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            if (_fontEditActive)
+            {
+                return;
+            }
+
+            BeginFontEdit();
+        }
+
+        private void BeginFontEdit()
+        {
+            _fontQueryBeforeEdit = ViewModel.FontQuery;
+            _pendingFont = null;
+            _fontEditActive = true;
+            _fontSuggestionsSuppressed = false;
+            _programmaticFontWrite = false;
+            _fontEditVersion++;
+
+            ViewModel.FontQuery = string.Empty;
+            ViewModel.RefreshFontSuggestions(string.Empty);
+            FontPicker.IsSuggestionListOpen = true;
+        }
+
+        private void EndFontEdit()
+        {
+            _fontEditActive = false;
+            _pendingFont = null;
+            _fontSuggestionsSuppressed = true;
+            _fontEditVersion++;
+            FontPicker.IsSuggestionListOpen = false;
+
+            // 部分情况下 AutoSuggestBox 会在文本回写后异步再弹一次，这里补一次关闭。
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            {
+                if (_fontSuggestionsSuppressed)
+                {
+                    FontPicker.IsSuggestionListOpen = false;
+                }
+            });
+        }
+
+        /// <summary>上下键移动仅记录候选，不写入、不置脏；回车或点击才提交。</summary>
+        private void FontPicker_SuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
+        {
+            _pendingFont = args.SelectedItem as FontFamilyOption;
+        }
+
+        private void FontPicker_QuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
+        {
+            var option = args.ChosenSuggestion as FontFamilyOption ?? _pendingFont;
+            if (option is not null)
+            {
+                WriteFontProgrammatically(() => ViewModel.ApplyFontOption(option));
+                EndFontEdit();
+                return;
+            }
+
+            var matched = false;
+            WriteFontProgrammatically(() => matched = ViewModel.SubmitFontQuery(sender.Text));
+            if (matched)
+            {
+                EndFontEdit();
+                return;
+            }
+
+            RestoreFontQuery();
+        }
+
+        /// <summary>Esc / 未选择就失焦：恢复编辑前的显示文本，不触发预览。</summary>
+        private void FontPicker_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key != Windows.System.VirtualKey.Escape || !_fontEditActive)
+            {
+                return;
+            }
+
+            RestoreFontQuery();
+            e.Handled = true;
+        }
+
+        private void FontPicker_LostFocus(object sender, RoutedEventArgs e)
+        {
+            var version = _fontEditVersion;
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            {
+                if (version != _fontEditVersion)
+                {
+                    return;
+                }
+
+                if (FontPicker.FocusState != FocusState.Unfocused || FontPicker.IsSuggestionListOpen)
+                {
+                    return;
+                }
+
+                if (_fontEditActive)
+                {
+                    RestoreFontQuery();
+                }
+            });
+        }
+
+        private void RestoreFontQuery()
+        {
+            WriteFontProgrammatically(() => ViewModel.FontQuery = _fontQueryBeforeEdit);
+            EndFontEdit();
+        }
+
+        /// <summary>程序化写入文本期间置位，TextChanged 不展开建议。</summary>
+        private void WriteFontProgrammatically(Action write)
+        {
+            _programmaticFontWrite = true;
+            try
+            {
+                write();
+            }
+            finally
+            {
+                _programmaticFontWrite = false;
             }
         }
 
