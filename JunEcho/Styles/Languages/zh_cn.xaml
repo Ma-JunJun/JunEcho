@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Settings_str">设置</x:String>
+    <x:String x:Key="Theme_str">主题设置</x:String>
+    <x:String x:Key="Adsorption_str">自动吸附</x:String>
+    <x:String x:Key="AdsorptionWidth_str">吸附最大宽度</x:String>
+</ResourceDictionary>

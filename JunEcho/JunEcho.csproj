@@ -21,6 +21,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Remove="Styles\Base\BaseWindowStyle.xaml" />
+    <None Remove="Styles\Languages\zh_cn.xaml" />
     <None Remove="Styles\Pages\EmojiPageStyle.xaml" />
     <None Remove="Styles\Pages\ScriptPageStyle.xaml" />
         <None Remove="Views\Pages\EmojiPage.xaml" />
@@ -88,6 +89,12 @@
 
   <ItemGroup>
     <Page Update="Styles\Base\BaseWindowStyle.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Update="Styles\Languages\zh_cn.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
   </ItemGroup>

@@ -7,5 +7,9 @@
     xmlns:local="using:JunEcho.Views.Base"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <StackPanel />
+    <StackPanel Orientation="Vertical">
+        <StackPanel Orientation="Horizontal">
+            <TextBlock />
+        </StackPanel>
+    </StackPanel>
 </Page>
