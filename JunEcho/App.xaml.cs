@@ -6,6 +6,11 @@ using JunEcho.Theming;
 using JunEcho.Views.Base;
 
 using CommonModel.Theming;
+using CommonModel.Common.Enums;
+using CommonModel.Common.Messages;
+using CommonModel.Common.Tokens;
+
+using CommunityToolkit.Mvvm.Messaging;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -27,7 +32,7 @@ namespace JunEcho
 
         public new static App Current => (App)Application.Current;
         public IServiceProvider  Services { get; }
-        private Window? _window;
+        private BaseWindow? _window;
 
         public App()
         {
@@ -71,6 +76,14 @@ namespace JunEcho
         protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
             _window = new BaseWindow();
+
+            // 托盘“设置”：窗口已由外壳显示并置前，这里只负责导航到设置页。
+            _window.SettingsRequested += (_, _) =>
+            {
+                WeakReferenceMessenger.Default.Send(
+                    new NavigationMessage<object>(PageTag.SETTINGS),
+                    Token.NAVIGATION);
+            };
 
             // 启动时先把持久化的吸附黑白名单交给吸附服务，再挂接窗口。
             var appSettings = Services.GetRequiredService<CommonModel.Settings.IAppSettingsService>();

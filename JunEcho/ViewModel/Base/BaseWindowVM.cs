@@ -10,6 +10,8 @@ using JunEcho.Services;
 
 using Microsoft.UI.Xaml;
 
+using System;
+
 namespace JunEcho.ViewModel.Base
 {
     internal partial class BaseWindowVM : ObservableObject
@@ -72,26 +74,22 @@ namespace JunEcho.ViewModel.Base
                 new WindowMessage<object>(WindowEventType.UNADSORPTION), Token.WINDOWN);
         }
 
+        /// <summary>托盘图标左键：请求外壳显示并激活窗口。</summary>
+        internal event Action? TrayShowRequested;
+
+        /// <summary>托盘菜单“设置”：请求外壳显示窗口后再通知导航方。</summary>
+        internal event Action? TraySettingsRequested;
+
         [RelayCommand]
         private void TaskLeftClick()
         {
-            if (!IsVisiblity)
-            {
-                WeakReferenceMessenger.Default.Send(
-                    new WindowMessage<object>(WindowEventType.SHOW), Token.WINDOWN);
-            }
-            IsVisiblity = true;
+            TrayShowRequested?.Invoke();
         }
 
         [RelayCommand]
         private void TaskSettingClick()
         {
-            if (!IsVisiblity)
-            {
-                WeakReferenceMessenger.Default.Send(
-                    new WindowMessage<object>(WindowEventType.SHOW), Token.WINDOWN);
-            }
-            IsVisiblity = true;
+            TraySettingsRequested?.Invoke();
         }
 
         [RelayCommand]

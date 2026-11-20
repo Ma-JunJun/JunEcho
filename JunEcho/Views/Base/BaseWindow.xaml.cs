@@ -82,6 +82,10 @@ namespace JunEcho.Views.Base
             windowBackgroundHost.Loaded += OnWindowBackgroundHostLoaded;
             Closed += OnWindowClosed;
 
+            // 托盘菜单“设置”只负责显示窗口；导航由订阅方处理，外壳不直接操作 NavigationView。
+            ViewModel.TrayShowRequested += () => ShowFromTray(requestSettings: false);
+            ViewModel.TraySettingsRequested += () => ShowFromTray(requestSettings: true);
+
             // 首帧前就装好尺寸约束并按当前 DPI 夹取初始宽度，避免先按默认尺寸呈现再跳变。
             InstallMinMaxHook();
             EnsureWidthWithinLimit();
@@ -232,6 +236,47 @@ namespace JunEcho.Views.Base
 
         [DllImport("user32.dll")]
         private static extern uint GetDpiForWindow(nint hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(nint hWnd);
+
+        /// <summary>托盘图标左键：窗口已完成显示与激活，未请求页面跳转。</summary>
+        public event EventHandler? ShowRequested;
+
+        /// <summary>托盘菜单“设置”：窗口已完成显示与激活，订阅方负责导航到设置页。</summary>
+        public event EventHandler? SettingsRequested;
+
+        private void ShowFromTray(bool requestSettings)
+        {
+            if (AppWindow.Presenter is OverlappedPresenter presenter &&
+                presenter.State == OverlappedPresenterState.Minimized)
+            {
+                presenter.Restore();
+            }
+
+            if (!AppWindow.IsVisible)
+            {
+                AppWindow.Show(true);
+            }
+
+            Activate();
+            var hwnd = this.GetWindowHandle();
+            if (hwnd != 0)
+            {
+                SetForegroundWindow(hwnd);
+            }
+
+            ViewModel.IsVisiblity = true;
+
+            if (requestSettings)
+            {
+                SettingsRequested?.Invoke(this, EventArgs.Empty);
+            }
+            else
+            {
+                ShowRequested?.Invoke(this, EventArgs.Empty);
+            }
+        }
 
         private double GetWindowScale()
         {
