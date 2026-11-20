@@ -1,5 +1,8 @@
+using CommonModel.Common.Enums;
 using CommonModel.Entities;
+using CommonModel.Theming;
 
+using JunEcho.Theming;
 using JunEcho.ViewModel.Pages;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +25,10 @@ namespace JunEcho.Views.Pages
 {
     public sealed partial class EmojiPage : Page
     {
+        private static readonly string EmojiRegionKey = ThemeKeys.Page(PageTag.EMOJI);
+
+        private static IThemeService Theme => App.Current.Services.GetService<IThemeService>()!;
+
         public  EmojiPageVM ViewModel { get; set; } = App.Current.Services.GetService<EmojiPageVM>();
         
 
@@ -38,6 +45,15 @@ namespace JunEcho.Views.Pages
             if (ViewModel != null)
             {
                 await ViewModel.LoadAsync();
+            }
+        }
+
+        /// <summary>数据模板内元素按当前主题落值（覆盖虚拟化后新建的元素）。</summary>
+        private void ThemedText_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (sender is FrameworkElement element)
+            {
+                ThemeVisualTree.ApplyTo(element, Theme, EmojiRegionKey);
             }
         }
 
@@ -63,6 +79,7 @@ namespace JunEcho.Views.Pages
         private void ZoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             ((MenuFlyout)Resources["GroupFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
+            ThemeScope.GetHost(this)?.ApplyPopupsDeferred();
             var txtbox = e.OriginalSource as TextBlock;
             if (txtbox != null)
             {
@@ -83,7 +100,7 @@ namespace JunEcho.Views.Pages
             EditTextBoxGroup.Text = string.Empty;
             EditTextBoxTags.Text = string.Empty;
 
-            var result = await EditDialog.ShowAsync();
+            var result = await EditDialog.ShowThemedAsync(ThemeScope.GetHost(this));
             if (result == ContentDialogResult.Primary)
             {
                 var groupName = EditTextBoxGroup.Text?.Trim();
@@ -115,7 +132,7 @@ namespace JunEcho.Views.Pages
             EditTextBoxGroup.Text = group.Group ?? string.Empty;
             EditTextBoxTags.Text = group.Tags ?? string.Empty;
 
-            var result = await EditDialog.ShowAsync();
+            var result = await EditDialog.ShowThemedAsync(ThemeScope.GetHost(this));
             if (result == ContentDialogResult.Primary)
             {
                 var groupName = EditTextBoxGroup.Text?.Trim();
@@ -169,7 +186,7 @@ namespace JunEcho.Views.Pages
             EditTextBoxGroup.IsEnabled = false; // 组名只读
             EditTextBoxTags.Text = item.Tags ?? string.Empty;
 
-            var result = await EditDialog.ShowAsync();
+            var result = await EditDialog.ShowThemedAsync(ThemeScope.GetHost(this));
             if (result == ContentDialogResult.Primary)
             {
                 var tags = EditTextBoxTags.Text?.Trim();
@@ -199,6 +216,7 @@ namespace JunEcho.Views.Pages
         private void ZoomViewItem_RightTapped(object sender, RightTappedRoutedEventArgs e)
         {
             ((MenuFlyout)Resources["GroupItemFlyout"]).ShowAt(zoomView, new FlyoutShowOptions { Position = e.GetPosition(zoomView) });
+            ThemeScope.GetHost(this)?.ApplyPopupsDeferred();
             var img = e.OriginalSource as Image;
             if (img != null)
             {

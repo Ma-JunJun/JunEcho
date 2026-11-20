@@ -1,5 +1,8 @@
 ﻿using JunEcho.Services;
+using JunEcho.Theming;
 using JunEcho.ViewModel.Pages;
+
+using CommonModel.Theming;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -13,6 +16,7 @@ using SqlClient.Entity;
 using System;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 
 using Windows.ApplicationModel.DataTransfer;
@@ -24,17 +28,24 @@ namespace JunEcho.Views.Pages
     {
         public  ScriptPageVM ViewModel { get; set; } = App.Current.Services.GetService<ScriptPageVM>();
 
+        private readonly ThemeScopeHost? _scope;
+
         public ScriptPage()
         {
             InitializeComponent();
             this.DataContext = ViewModel;
             treeView.AddHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped), true);
             this.Unloaded += ScriptPage_Unloaded;
+
+            var theme = App.Current.Services.GetService<IThemeService>();
+            if (theme is not null)
+                _scope = ThemeScope.Attach(this, theme, ThemeKeys.Page("script"));
         }
 
         private void ScriptPage_Unloaded(object sender, RoutedEventArgs e)
         {
             this.Unloaded -= ScriptPage_Unloaded;
+            _scope?.Dispose();
             scriptNavigation.RightTapped -= scriptNavigation_RightTapped;
             treeViewHost.DragOver-= treeView_DragOver;
             treeViewHost.Drop -= treeView_Drop;
@@ -88,7 +99,7 @@ namespace JunEcho.Views.Pages
         {
             EditDialog.Title = title;
             EditTextBox.Text = defaultText;
-            var result = await EditDialog.ShowAsync();
+            var result = await EditDialog.ShowThemedAsync(_scope);
             return result == ContentDialogResult.Primary ? EditTextBox.Text : null;
         }
 
@@ -110,6 +121,7 @@ namespace JunEcho.Views.Pages
         {
             // Always show Chat flyout — Grid catches events even when TreeView is empty
             ((MenuFlyout)Resources["ChatContextFlyout"]).ShowAt(treeViewHost, new FlyoutShowOptions { Position = e.GetPosition(treeViewHost) });
+            _scope?.ApplyPopupsDeferred();
         }
 
         private void treeView_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -124,6 +136,7 @@ namespace JunEcho.Views.Pages
             if (chat == null) return;
             ViewModel.SelectedChat = chat;
             ((MenuFlyout)Resources["ChatContextFlyout"]).ShowAt(treeView, new FlyoutShowOptions { Position = e.GetPosition(treeView) });
+            _scope?.ApplyPopupsDeferred();
         }
 
         private void scriptNavigation_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -138,6 +151,7 @@ namespace JunEcho.Views.Pages
             if (script == null) return;
             ViewModel.SelectdItem = script;
             ((MenuFlyout)Resources["NavContextFlyout"]).ShowAt(scriptNavigation, new FlyoutShowOptions { Position = e.GetPosition(scriptNavigation) });
+            _scope?.ApplyPopupsDeferred();
         }
 
         // ── Drag / Drop ──
@@ -180,6 +194,34 @@ namespace JunEcho.Views.Pages
             {
                 deferral.Complete();
             }
+        }
+    }
+
+    /// <summary>
+    /// 在程序集加载时（App 构造、theme.Load 之前）登记 Script 页作用域，
+    /// 保证 EnsureScopes 合并进皮肤且 ThemeResourceBridge 产出页级/实例级 token 键。
+    /// </summary>
+    internal static class ScriptThemeScopes
+    {
+        [ModuleInitializer]
+        internal static void Register()
+        {
+            ThemeCatalog.RegisterScopes(
+                regions:
+                [
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.Page("script"), "脚本页")
+                ],
+                controls:
+                [
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.navigation"), "脚本页-顶部导航"),
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.tree"), "脚本页-话术树"),
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.tree.text"), "脚本页-树节点文本"),
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.dialog"), "脚本页-编辑弹窗"),
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.dialog.textbox"), "脚本页-编辑输入框"),
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.progress"), "脚本页-加载环"),
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.infobar"), "脚本页-提示条"),
+                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.menu.item"), "脚本页-右键菜单项")
+                ]);
         }
     }
 }

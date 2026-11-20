@@ -7,7 +7,9 @@
     xmlns:converters="using:JunEcho.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:theming="using:JunEcho.Theming"
     x:Name="RootPage"
+    theming:ThemeScope.Region="page.emoji"
     mc:Ignorable="d">
 
     <Page.Resources>
@@ -70,8 +72,9 @@
                             <StackPanel Width="128" Height="160">
                                 <TextBlock
                                     Margin="0,0,0,8"
-                                    FontSize="12"
-                                    FontWeight="Normal"
+                                    FontSize="{ThemeResource ThemeControlEmojiTooltipTagsFontSize}"
+                                    FontWeight="{ThemeResource ThemeControlEmojiTooltipTagsFontWeight}"
+                                    Foreground="{ThemeResource ThemeControlEmojiTooltipTagsForegroundBrush}"
                                     Text="{Binding Tags}"
                                     TextAlignment="Center"
                                     TextWrapping="NoWrap" />
@@ -95,20 +98,21 @@
             <DataTemplate x:Key="ZoomedInGroupHeaderTemplate">
                 <StackPanel>
                     <TextBlock
-                        FontSize="16"
-                        FontWeight="SemiBold"
-                        Text="{Binding Group}" />
+                        Loaded="ThemedText_Loaded"
+                        Text="{Binding Group}"
+                        theming:ThemeProperties.ControlKey="control.emoji.group.header" />
                 </StackPanel>
             </DataTemplate>
 
             <!--  缩小视图模板: 显示分组名称，支持拖放  -->
             <DataTemplate x:Key="ZoomedOutTemplate">
                 <TextBlock
+                    Loaded="ThemedText_Loaded"
                     AllowDrop="True"
-                    FontSize="18"
                     Tag="{Binding Group.Id}"
                     Text="{Binding Group.Group}"
-                    TextWrapping="Wrap">
+                    TextWrapping="Wrap"
+                    theming:ThemeProperties.ControlKey="control.emoji.group.zoomout">
                     <Behavios:Interaction.Behaviors>
                         <Behavios:EventTriggerBehavior EventName="DragOver">
                             <Behavios:InvokeCommandAction Command="{Binding ViewModel.ZoomOutItem_DragOverCommand, ElementName=RootPage}" />

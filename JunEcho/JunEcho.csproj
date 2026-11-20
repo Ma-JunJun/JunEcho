@@ -94,6 +94,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Page Update="Styles\Themes\ThemeTokens.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+
+  <ItemGroup>
     <Page Update="Styles\Languages\zh_cn.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>

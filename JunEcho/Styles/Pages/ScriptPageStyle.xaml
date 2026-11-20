@@ -4,6 +4,11 @@
     <Style x:Key="ScriptTreeViewItemStyle" TargetType="TreeViewItem">
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="0" />
+        <!--  页级 token：由 ThemeResourceBridge 按 page.script 作用域生成并随皮肤刷新  -->
+        <Setter Property="Foreground" Value="{ThemeResource ThemeRegionPageScriptForegroundBrush}" />
+        <Setter Property="FontFamily" Value="{ThemeResource ThemeRegionPageScriptFontFamily}" />
+        <Setter Property="FontSize" Value="{ThemeResource ThemeRegionPageScriptFontSize}" />
+        <Setter Property="FontWeight" Value="{ThemeResource ThemeRegionPageScriptFontWeight}" />
     </Style>
 
 </ResourceDictionary>

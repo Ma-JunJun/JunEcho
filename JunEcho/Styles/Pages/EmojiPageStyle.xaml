@@ -25,13 +25,13 @@
                                 <!--  鼠标悬停状态  -->
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="RootGrid.Background" Value="#0EA5E97D" />
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource ThemeRegionPageEmojiHoverBackgroundBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <!--  选中状态（如果你需要，可以保留或移除）  -->
                                 <VisualState x:Name="Selected">
                                     <VisualState.Setters>
-                                        <Setter Target="RootGrid.Background" Value="#1A0EA5E9" />
+                                        <Setter Target="RootGrid.Background" Value="{ThemeResource ThemeRegionPageEmojiSelectedBackgroundBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <!--  禁用状态（可省略）  -->

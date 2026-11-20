@@ -7,6 +7,7 @@
     xmlns:local="using:JunEcho.Views.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:selector="using:JunEcho.Model.Selector"
+    xmlns:theme="using:JunEcho.Theming"
     NavigationCacheMode="Disabled"
     mc:Ignorable="d">
 
@@ -17,6 +18,7 @@
     <Grid>
         <NavigationView
             x:Name="mainNavigation"
+            Background="Transparent"
             FooterMenuItemsSource="{x:Bind ViewModel.NavigationFooterList}"
             IsBackButtonVisible="Collapsed"
             IsPaneToggleButtonVisible="True"
@@ -25,13 +27,16 @@
             MenuItemsSource="{x:Bind ViewModel.NavigationContentList}"
             PaneClosing="OnNavigationPaneClosing"
             PaneDisplayMode="Auto"
-            PaneOpening="OnNavigationPaneOpening">
+            PaneOpening="OnNavigationPaneOpening"
+            theme:ThemeProperties.RegionKey="region.navigation">
 
             <NavigationView.Content>
                 <Frame
                     x:Name="mainNavigationFrame"
+                    Background="Transparent"
                     CacheSize="0"
-                    IsNavigationStackEnabled="False" />
+                    IsNavigationStackEnabled="False"
+                    theme:ThemeProperties.RegionKey="region.content" />
             </NavigationView.Content>
         </NavigationView>
     </Grid>

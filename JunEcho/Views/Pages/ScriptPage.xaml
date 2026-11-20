@@ -6,9 +6,11 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:JunEcho.Views.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:theme="using:JunEcho.Theming"
     AllowDrop="True"
     NavigationCacheMode="Disabled"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    theme:ThemeProperties.RegionKey="page.script">
     <Page.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -18,11 +20,15 @@
                 <MenuFlyoutItem
                     x:Name="NavEditBtn"
                     Click="NavEditBtn_Click"
-                    Text="编辑" />
+                    Text="编辑"
+                    theme:ThemeProperties.ControlKey="control.script.menu.item"
+                    theme:ThemeProperties.Roles="Foreground" />
                 <MenuFlyoutItem
                     x:Name="NavAddBtn"
                     Click="NavAddBtn_Click"
-                    Text="添加" />
+                    Text="添加"
+                    theme:ThemeProperties.ControlKey="control.script.menu.item"
+                    theme:ThemeProperties.Roles="Foreground" />
                 <MenuFlyoutItem
                     Command="{Binding DeleteScriptCommand}"
                     CommandParameter="{Binding SelectdItem}"
@@ -33,11 +39,15 @@
                 <MenuFlyoutItem
                     x:Name="ChatEditBtn"
                     Click="ChatEditBtn_Click"
-                    Text="编辑" />
+                    Text="编辑"
+                    theme:ThemeProperties.ControlKey="control.script.menu.item"
+                    theme:ThemeProperties.Roles="Foreground" />
                 <MenuFlyoutItem
                     x:Name="ChatAddBtn"
                     Click="ChatAddBtn_Click"
-                    Text="添加" />
+                    Text="添加"
+                    theme:ThemeProperties.ControlKey="control.script.menu.item"
+                    theme:ThemeProperties.Roles="Foreground" />
                 <MenuFlyoutItem
                     Command="{Binding DeleteChatCommand}"
                     CommandParameter="{Binding SelectedChat}"
@@ -51,7 +61,9 @@
                         <TextBlock
                             Text="{Binding CContent}"
                             TextTrimming="CharacterEllipsis"
-                            ToolTipService.ToolTip="{Binding CContent}" />
+                            ToolTipService.ToolTip="{Binding CContent}"
+                            theme:ThemeProperties.ControlKey="control.script.tree.text"
+                            theme:ThemeProperties.Roles="Foreground" />
                     </TreeViewItem.Content>
                 </TreeViewItem>
             </DataTemplate>
@@ -68,7 +80,9 @@
             MenuItemsSource="{x:Bind ViewModel.Titles, Mode=OneWay}"
             PaneDisplayMode="Top"
             RightTapped="scriptNavigation_RightTapped"
-            SelectedItem="{x:Bind ViewModel.SelectdItem, Mode=TwoWay}">
+            SelectedItem="{x:Bind ViewModel.SelectdItem, Mode=TwoWay}"
+            theme:ThemeProperties.ControlKey="control.script.navigation"
+            theme:ThemeProperties.Roles="Foreground">
 
             <NavigationView.Content>
                 <Grid
@@ -89,7 +103,9 @@
                         ItemsSource="{x:Bind ViewModel.RootChats, Mode=OneWay}"
                         RightTapped="treeView_RightTapped"
                         SelectionChanged="treeView_SelectionChanged"
-                        SelectionMode="None" />
+                        SelectionMode="None"
+                        theme:ThemeProperties.ControlKey="control.script.tree"
+                        theme:ThemeProperties.Roles="Foreground" />
                 </Grid>
             </NavigationView.Content>
         </NavigationView>
@@ -98,19 +114,29 @@
             Title="编辑框"
             DefaultButton="Primary"
             PrimaryButtonText="提交"
-            SecondaryButtonText="取消">
-            <TextBox x:Name="EditTextBox" PlaceholderText="请输入文本..." />
+            SecondaryButtonText="取消"
+            theme:ThemeProperties.ControlKey="control.script.dialog"
+            theme:ThemeProperties.Roles="Background,Foreground,Border">
+            <TextBox
+                x:Name="EditTextBox"
+                PlaceholderText="请输入文本..."
+                theme:ThemeProperties.ControlKey="control.script.dialog.textbox"
+                theme:ThemeProperties.Roles="Background,Foreground,Border" />
         </ContentDialog>
         <ProgressRing
             Width="60"
             Height="60"
-            IsActive="{x:Bind ViewModel.IsLoading}" />
+            IsActive="{x:Bind ViewModel.IsLoading}"
+            theme:ThemeProperties.ControlKey="control.script.progress"
+            theme:ThemeProperties.Roles="Foreground" />
         <InfoBar
             Title="{x:Bind ViewModel.MessageInfo.MessageTitle, Mode=OneWay}"
             VerticalAlignment="Bottom"
             Content="{x:Bind ViewModel.MessageInfo.MessageContent, Mode=OneWay}"
             IsOpen="{x:Bind ViewModel.MessageInfo.IsMessageOpen, Mode=TwoWay}"
-            Severity="{x:Bind ViewModel.MessageInfo.MessageSeverity, Mode=OneWay}" />
+            Severity="{x:Bind ViewModel.MessageInfo.MessageSeverity, Mode=OneWay}"
+            theme:ThemeProperties.ControlKey="control.script.infobar"
+            theme:ThemeProperties.Roles="Background,Foreground,Border" />
     </Grid>
 </Page>
 

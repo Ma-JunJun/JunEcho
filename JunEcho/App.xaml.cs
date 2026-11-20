@@ -2,7 +2,10 @@ using JunEcho.ViewModel.Base;
 using JunEcho.ViewModel.Pages;
 using JunEcho.Services;
 using JunEcho.Services.Impl;
+using JunEcho.Theming;
 using JunEcho.Views.Base;
+
+using CommonModel.Theming;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -44,6 +47,11 @@ namespace JunEcho
                 services.AddSingleton<DispatcherQueue>(DispatcherQueue.GetForCurrentThread());
                 services.AddSingleton<IAdsorptionSettings, AdsorptionSettings>();
                 services.AddTransient<IDispatcherService, DispatcherService>();
+                // Theming
+                services.AddSingleton<IThemeSettingsStore>(_ => new JsonThemeSettingsStore());
+                services.AddSingleton<IThemeProfileExchange, JsonThemeProfileExchange>();
+                services.AddSingleton<IThemeBackgroundLibrary, ThemeBackgroundLibrary>();
+                services.AddSingleton<IThemeService, ThemeService>();
                 // Services
                 services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
@@ -64,6 +72,11 @@ namespace JunEcho
 
             // Attach the global adsorption service at app startup
             Services.GetService<IWindowAdsorptionService>()?.Attach(_window, _window.AppWindow);
+
+            // Load persisted skin and connect the theme engine to the window.
+            var theme = Services.GetService<IThemeService>()!;
+            theme.Load();
+            ThemeRuntimeHost.Attach(_window, theme);
 
             _window.Activate();
         }

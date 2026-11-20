@@ -31,6 +31,18 @@ namespace CommonModel.Common
         /// <summary>Photo / image resource files.</summary>
         public static string Photos => Path.Combine(_root, "Photos");
 
+        /// <summary>Theme root directory (delegates to <see cref="Theming.ThemePaths.Root"/>).</summary>
+        public static string Themes => Theming.ThemePaths.Root;
+
+        /// <summary>Theme configuration file (delegates to <see cref="Theming.ThemePaths.SettingsFile"/>).</summary>
+        public static string ThemeSettings => Theming.ThemePaths.SettingsFile;
+
+        /// <summary>User-provided theme background images (delegates to <see cref="Theming.ThemePaths.Backgrounds"/>).</summary>
+        public static string ThemeBackgrounds => Theming.ThemePaths.Backgrounds;
+
+        /// <summary>Skin import/export directory (delegates to <see cref="Theming.ThemePaths.Profiles"/>).</summary>
+        public static string ThemeProfiles => Theming.ThemePaths.Profiles;
+
         /// <summary>
         /// Ensure the root directory and all subdirectories exist.
         /// Safe to call multiple times.
@@ -42,6 +54,7 @@ namespace CommonModel.Common
             Directory.CreateDirectory(Files);
             Directory.CreateDirectory(Videos);
             Directory.CreateDirectory(Photos);
+            Theming.ThemePaths.EnsureDirectories();
         }
     }
 }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    主题 token 取值字典（默认皮肤 = 深色）。
+    仅存放 token，不存放任何具体控件 Style；控件外观仍由 Styles/Base、Styles/Pages、Styles/Controls 各自负责。
+    运行时由 JunEcho.Theming.ThemeResourceBridge 按当前皮肤刷新同名键。
+-->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  Global 层 token  -->
+    <SolidColorBrush x:Key="ThemeGlobalBackgroundBrush" Color="#CC1F1F1F" />
+    <SolidColorBrush x:Key="ThemeGlobalForegroundBrush" Color="#FFF2F2F2" />
+    <SolidColorBrush x:Key="ThemeGlobalBorderBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="ThemeGlobalAccentBrush" Color="#FF4CC2FF" />
+    <SolidColorBrush x:Key="ThemeGlobalHoverBackgroundBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="ThemeGlobalPressedBackgroundBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="ThemeGlobalSelectedBackgroundBrush" Color="#334CC2FF" />
+    <SolidColorBrush x:Key="ThemeGlobalSelectedForegroundBrush" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="ThemeGlobalDisabledForegroundBrush" Color="#66FFFFFF" />
+    <SolidColorBrush x:Key="ThemeGlobalPlaceholderForegroundBrush" Color="#99FFFFFF" />
+    <SolidColorBrush x:Key="ThemeGlobalIconBrush" Color="#FFF2F2F2" />
+
+    <FontFamily x:Key="ThemeGlobalFontFamily">Segoe UI Variable Text</FontFamily>
+    <x:Double x:Key="ThemeGlobalFontSize">14</x:Double>
+
+    <!--  Window 层 token  -->
+    <SolidColorBrush x:Key="ThemeWindowBackgroundBrush" Color="#001F1F1F" />
+
+    <!--  Region / Page 层 token  -->
+    <SolidColorBrush x:Key="ThemeRegionNavigationBackgroundBrush" Color="#801F1F1F" />
+    <SolidColorBrush x:Key="ThemeRegionPageScriptBackgroundBrush" Color="#001F1F1F" />
+    <SolidColorBrush x:Key="ThemeRegionPageScriptForegroundBrush" Color="#FFF2F2F2" />
+    <SolidColorBrush x:Key="ThemeRegionPageSettingsBackgroundBrush" Color="#001F1F1F" />
+
+    <!--  Control 层 token 示例（完整键由 ThemeResourceBridge 运行时补齐）  -->
+    <SolidColorBrush x:Key="ThemeControlButtonBackgroundBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="ThemeControlButtonForegroundBrush" Color="#FFF2F2F2" />
+    <SolidColorBrush x:Key="ThemeControlButtonBorderBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="ThemeControlButtonHoverBackgroundBrush" Color="#4DFFFFFF" />
+    <SolidColorBrush x:Key="ThemeControlButtonPressedBackgroundBrush" Color="#66FFFFFF" />
+    <SolidColorBrush x:Key="ThemeControlTextBoxBackgroundBrush" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="ThemeControlTextBoxBorderBrush" Color="#4DFFFFFF" />
+</ResourceDictionary>
