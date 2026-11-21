@@ -855,7 +855,11 @@ namespace JunEcho.Views.Base
                 return;
             }
 
-            _superInputWindow = new SuperInputWindow(_appSettings, _themeService, search);
+            _superInputWindow = new SuperInputWindow(
+                _appSettings,
+                _themeService,
+                search,
+                App.Current?.Services.GetService<INotificationService>());
             _superInputWindow.BoundsChanged += OnSuperInputBoundsChanged;
         }
 

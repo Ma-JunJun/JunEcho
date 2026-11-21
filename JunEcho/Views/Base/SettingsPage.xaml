@@ -435,8 +435,6 @@
                                         </AutoSuggestBox.ItemTemplate>
                                     </AutoSuggestBox>
 
-                                    <TextBlock Style="{StaticResource SettingsHintStyle}" Text="{x:Bind ViewModel.FontCatalogStatus, Mode=OneWay}" />
-
                                     <TextBlock
                                         Style="{StaticResource SettingsHintStyle}"
                                         Text="配置中的字体在本机不存在时，会显示为不可用并使用默认字体。"

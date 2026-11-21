@@ -20,6 +20,8 @@ namespace Test.Testing
 
         internal static string PageXamlDirectory => Path.Combine(JunEchoDirectory, "Views");
 
+        internal static string ViewModelDirectory => Path.Combine(JunEchoDirectory, "ViewModel");
+
         private static string Normalize(string key)
         {
             var metadata = typeof(RepoLayout).Assembly

@@ -74,15 +74,19 @@ namespace JunEcho.Views.Base
         /// <summary>诊断日志：浮窗专属文件，路径由 <see cref="CommonModel.Common.AppDataPaths"/> 统一提供。</summary>
         private static readonly string DiagLogPath = CommonModel.Common.AppDataPaths.SuperInputLog;
 
+        private readonly INotificationService? _notifications;
+
         private static bool _diagSessionStarted;
 
         public SuperInputWindow(
             CommonModel.Settings.IAppSettingsService settings,
             IThemeService? themeService,
-            IScriptSearchService searchService)
+            IScriptSearchService searchService,
+            INotificationService? notifications)
         {
             _themeService = themeService;
             _settings = settings;
+            _notifications = notifications;
 
             // 外壳宿主依赖窗口皮肤字典里的隐式样式；浮窗自己保证已挂载，
             // 不依赖 BaseWindow 先运行过（两处同一 URI，重复挂载会被去重）。
@@ -804,8 +808,14 @@ namespace JunEcho.Views.Base
             }
 
             var target = _targetHwnd;
-            if (target == 0 || string.IsNullOrEmpty(text))
+            if (string.IsNullOrEmpty(text))
             {
+                return;
+            }
+
+            if (target == 0)
+            {
+                NotifyWarning("superinput.send.unavailable", "目标窗口已不可用，内容未上屏。");
                 return;
             }
 
@@ -813,6 +823,7 @@ namespace JunEcho.Views.Base
             var targetRect = WindowHelper.GetWindowRECT(target);
             if (targetRect.Width <= 0 || targetRect.Height <= 0)
             {
+                NotifyWarning("superinput.send.unavailable", "目标窗口已不可用，内容未上屏。");
                 return;
             }
 
@@ -827,6 +838,7 @@ namespace JunEcho.Views.Base
                 catch
                 {
                     // 上屏失败不清空输入。
+                    NotifyWarning("superinput.send.failed", "上屏失败，内容已保留，可重试。");
                     return;
                 }
 
@@ -842,6 +854,7 @@ namespace JunEcho.Views.Base
                     {
                         // 回车失败按失败处理：保留输入，并留下可查记录。
                         LogLine($"commit.enterSend=failed target=0x{target:X} error={ex.GetType().Name}:{ex.Message}");
+                        NotifyWarning("superinput.enter.failed", "内容已上屏，但回车发送失败。");
                         return;
                     }
                 }
@@ -854,6 +867,12 @@ namespace JunEcho.Views.Base
             {
                 _commitInProgress = false;
             }
+        }
+
+        /// <summary>用户可见的失败提示只走通知窗口；诊断文件只记录细节，不承担提示职责。</summary>
+        private void NotifyWarning(string dedupeKey, string message)
+        {
+            _notifications?.Show(new NoticeRequest(NoticeLevel.Warning, message, DedupeKey: dedupeKey));
         }
 
         /// <summary>向诊断文件追加一行（只追加，异常吞掉）。</summary>

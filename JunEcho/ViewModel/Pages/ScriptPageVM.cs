@@ -312,17 +312,8 @@ public partial class ScriptPageVM : ObservableObject
             return;
 
         var leaf = isLeaf ? chat : FindRandomLeaf(chat);
-        if (leaf == null)
-        {
-            _notifications.Show(new NoticeRequest(
-                NoticeLevel.Error,
-                "额哦~ 没选中哦~",
-                "错误",
-                DedupeKey: ScriptPageNoticeKeys.ChatPickFailed,
-                DedupeMode: DedupeMode.Merge,
-                Scope: ScriptPageNoticeKeys.Scope));
-            return;
-        }
+        if (leaf is null)
+            return; // 防御：树数据异常时静默不发送，避免空引用
         if (_adsorption.AdsorptionState)
         {
             var hwnd = _windowAdsorption?.ActiveTarget?.CaretHwnd;
@@ -466,7 +457,6 @@ internal static class ScriptPageNoticeKeys
     public const string ChatAdd = "script.chat.add";
     public const string ChatSend = "script.chat.send";
     public const string ChatSendFailed = "script.chat.send.failed";
-    public const string ChatPickFailed = "script.chat.pick.failed";
     public const string ChatSendNoAdsorption = "script.chat.send.no-adsorption";
 }
 

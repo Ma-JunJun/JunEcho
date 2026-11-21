@@ -539,9 +539,6 @@ namespace JunEcho.ViewModel.Pages
         private FontFamily _selectedFontFamily = new(ThemeCatalog.CommonFontFamilies[0]);
 
         [ObservableProperty]
-        private string _fontCatalogStatus = "正在加载系统字体…";
-
-        [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(FontUnavailableVisibility))]
         private bool _isFontUnavailable;
 
@@ -1048,16 +1045,25 @@ namespace JunEcho.ViewModel.Pages
             {
                 var catalog = await _fontCatalog.GetFontsAsync();
                 _allFonts = catalog.Families.Select(info => new FontFamilyOption(info)).ToList();
-                FontCatalogStatus = catalog.IsFallback
-                    ? $"字体枚举失败，已回退到 {_allFonts.Count} 款常用字体"
-                    : $"共 {_allFonts.Count} 款本机字体 · 枚举 {catalog.LoadTime.TotalMilliseconds:0} ms";
+                if (catalog.IsFallback)
+                {
+                    Notify(
+                        NoticeLevel.Warning,
+                        "字体加载",
+                        $"字体枚举失败，已回退到 {_allFonts.Count} 款常用字体。",
+                        "settings.font-catalog-fallback");
+                }
             }
             catch (Exception ex)
             {
                 _allFonts = ThemeCatalog.CommonFontFamilies
                     .Select(name => new FontFamilyOption(new FontFamilyInfo(name, name)))
                     .ToList();
-                FontCatalogStatus = "字体加载失败，已回退到常用字体：" + ex.Message;
+                Notify(
+                    NoticeLevel.Warning,
+                    "字体加载",
+                    "字体加载失败，已回退到常用字体：" + ex.Message,
+                    "settings.font-catalog-fallback");
             }
 
             _fontsLoaded = true;
