@@ -73,6 +73,13 @@ namespace CommonModel.Settings
         /// </summary>
         public List<WindowScriptBinding> ScriptPageBindings { get; set; } = new();
 
+        /// <summary>
+        /// 点击父目录时是否随机发送子目录里的一条话术。默认 false。
+        /// <para>false：点击父目录只做展开/收起，不得触发任何发送。</para>
+        /// <para>true：才允许从该父目录下随机挑选一条叶子话术并发送。</para>
+        /// </summary>
+        public bool ScriptRandomSendFromParent { get; set; }
+
         /// <summary>保留未知字段，避免旧版本回写时丢失新版本设置。</summary>
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Extensions { get; set; }

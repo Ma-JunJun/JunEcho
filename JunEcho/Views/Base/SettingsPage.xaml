@@ -584,6 +584,15 @@
                             <ToggleSwitch Header="窗口自动吸附" IsOn="{x:Bind ViewModel.AdsorptionEnabled, Mode=TwoWay}" />
                             <TextBlock Style="{StaticResource SettingsHintStyle}" Text="鼠标移到输入框附近时，窗口会靠过去。" />
 
+                            <ToggleSwitch
+                                Margin="0,8,0,0"
+                                Header="点目录时随机发送一条"
+                                IsOn="{x:Bind ViewModel.ScriptRandomSendFromParent, Mode=TwoWay}" />
+                            <TextBlock
+                                Style="{StaticResource SettingsHintStyle}"
+                                Text="关闭时，点目录只会展开或收起，不会替你发消息；打开后，点目录会从里面挑一条发出去。"
+                                TextWrapping="Wrap" />
+
                             <TextBlock
                                 Margin="0,8,0,0"
                                 Style="{StaticResource SettingsLabelStyle}"

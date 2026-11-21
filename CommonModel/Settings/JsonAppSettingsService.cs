@@ -236,6 +236,30 @@ namespace CommonModel.Settings
             return true;
         }
 
+        public bool ScriptRandomSendFromParent
+        {
+            get
+            {
+                lock (_sync)
+                    return _document.ScriptRandomSendFromParent;
+            }
+        }
+
+        public bool SetScriptRandomSendFromParent(bool enabled)
+        {
+            lock (_sync)
+            {
+                if (_document.ScriptRandomSendFromParent == enabled)
+                    return false;
+
+                _document.ScriptRandomSendFromParent = enabled;
+            }
+
+            // 开关语义：立即落盘，避免“父目录点击是否发送”的意图因延迟而丢失。
+            CommitChange(AppSettingsKeys.ScriptRandomSendFromParent, immediateSave: true);
+            return true;
+        }
+
         public void SetSuperInput(
             bool? enabled = null,
             int? bottomOffset = null,
@@ -344,6 +368,11 @@ namespace CommonModel.Settings
                 if (!_document.ScriptPageBindings.SequenceEqual(document.ScriptPageBindings))
                 {
                     changedKeys.Add(AppSettingsKeys.ScriptPageBindings);
+                }
+
+                if (_document.ScriptRandomSendFromParent != document.ScriptRandomSendFromParent)
+                {
+                    changedKeys.Add(AppSettingsKeys.ScriptRandomSendFromParent);
                 }
 
                 _document = document;

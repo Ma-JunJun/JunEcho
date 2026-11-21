@@ -382,6 +382,7 @@ namespace JunEcho.ViewModel.Pages
             {
                 _settings?.Reload();
                 AdsorptionEnabled = _settings?.AdsorptionEnabled ?? true;
+                ScriptRandomSendFromParent = _settings?.ScriptRandomSendFromParent ?? false;
                 SuperInputEnabled = _settings?.SuperInputEnabled ?? false;
                 SuperInputBottomOffset = _settings?.SuperInputBottomOffset ?? SuperInputLimits.DefaultBottomOffset;
                 SuperInputMaxCandidates = _settings?.SuperInputMaxCandidates ?? SuperInputLimits.DefaultCandidates;
@@ -623,6 +624,10 @@ namespace JunEcho.ViewModel.Pages
         /// <summary>窗口自动吸附开关；即时写服务并保存，不参与主题脏标记。</summary>
         [ObservableProperty]
         private bool _adsorptionEnabled = true;
+
+        /// <summary>点击父目录时是否随机发送子目录里的一条话术；即时写服务并保存，不参与主题脏标记。</summary>
+        [ObservableProperty]
+        private bool _scriptRandomSendFromParent;
 
         /// <summary>超级输入框总开关。</summary>
         [ObservableProperty]
@@ -1607,6 +1612,24 @@ namespace JunEcho.ViewModel.Pages
             catch
             {
                 // 持久化失败不影响开关本身。
+            }
+        }
+
+        partial void OnScriptRandomSendFromParentChanged(bool value)
+        {
+            if (_syncing)
+            {
+                return;
+            }
+
+            try
+            {
+                // 未变化或写入失败时 setter 返回 false；此时保持用户当前看到的开关状态，不回写。
+                _settings?.SetScriptRandomSendFromParent(value);
+            }
+            catch
+            {
+                // 持久化失败不影响开关显示。
             }
         }
 

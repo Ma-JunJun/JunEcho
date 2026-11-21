@@ -61,6 +61,7 @@ public partial class ScriptPageVM : ObservableObject
     private DispatcherQueueTimer? _inlineCloseTimer;
     private nint _boundRootHwnd;
     private bool _detached;
+    private bool _randomSendFromParent;
 
     public ScriptPageVM(IScriptService scriptService, IDispatcherService dispatcher, IAdsorptionSettings adsorption, IWindowAdsorptionService windowAdsorption, INotificationService notifications, IAppSettingsService settings)
     {
@@ -71,6 +72,8 @@ public partial class ScriptPageVM : ObservableObject
         _windowAdsorption = windowAdsorption;
         _notifications = notifications;
         _settings = settings;
+        _randomSendFromParent = settings.ScriptRandomSendFromParent;
+        _settings.Changed += OnSettingsChanged;
         _windowAdsorption.TargetEntered += OnTargetEntered;
         _windowAdsorption.TargetLeft += OnTargetLeft;
         foreach (var item in _scriptService.GetTitles())
@@ -315,7 +318,13 @@ public partial class ScriptPageVM : ObservableObject
 
     public void OnChatTapped(Chat chat)
     {
-        var leaf = FindRandomLeaf(chat);
+        var isLeaf = chat.Children.Count == 0;
+
+        // 关闭"父目录随机发送"时，点击目录不发送任何内容，交回默认的展开/收起。
+        if (!isLeaf && !_randomSendFromParent)
+            return;
+
+        var leaf = isLeaf ? chat : FindRandomLeaf(chat);
         if (leaf == null)
         {
             ShowInline("错误", "额哦~ 没选中哦~", InfoBarSeverity.Error);
@@ -468,12 +477,26 @@ public partial class ScriptPageVM : ObservableObject
     private static bool ContainsIgnoreCase(string text, string value)
         => !string.IsNullOrEmpty(text) && text.Contains(value, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>设置变更：命中"父目录随机发送"键时现取最新值，运行中即时生效。</summary>
+    private void OnSettingsChanged(object? sender, AppSettingsChangedEventArgs e)
+    {
+        foreach (var key in e.Keys)
+        {
+            if (!string.Equals(key, AppSettingsKeys.ScriptRandomSendFromParent, StringComparison.Ordinal))
+                continue;
+
+            _randomSendFromParent = _settings.ScriptRandomSendFromParent;
+            return;
+        }
+    }
+
     /// <summary>页面卸载时退订并停表；可重复调用。</summary>
     public void Detach()
     {
         if (_detached) return;
         _detached = true;
 
+        _settings.Changed -= OnSettingsChanged;
         _windowAdsorption.TargetEntered -= OnTargetEntered;
         _windowAdsorption.TargetLeft -= OnTargetLeft;
         CancelInlineCloseTimer();

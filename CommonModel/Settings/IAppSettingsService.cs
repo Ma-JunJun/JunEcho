@@ -89,6 +89,20 @@ namespace CommonModel.Settings
         bool RemoveScriptPageBinding(string match);
 
         /// <summary>
+        /// 点击父目录时是否随机发送子目录里的一条话术。默认 false。
+        /// <para>false：点击父目录只做展开/收起，不得触发任何发送。</para>
+        /// <para>true：才允许从该父目录下随机挑选一条叶子话术并发送。</para>
+        /// </summary>
+        bool ScriptRandomSendFromParent { get; }
+
+        /// <summary>
+        /// 设置“点击父目录随机发送”开关，变更时立即落盘并触发
+        /// <see cref="AppSettingsKeys.ScriptRandomSendFromParent"/> 通知。
+        /// </summary>
+        /// <returns>值实际发生变化并已受理时返回 true；值未变返回 false。</returns>
+        bool SetScriptRandomSendFromParent(bool enabled);
+
+        /// <summary>
         /// 更新超级输入框设置。null 表示该项不变；数值越界自动夹取。
         /// 同一次调用同时改开关与数值时，落盘以“立即保存”为准（见 <see cref="Changed"/>）。
         /// </summary>
@@ -183,5 +197,8 @@ namespace CommonModel.Settings
 
         /// <summary>目标窗口 → 话术页绑定（作为一组变更）。</summary>
         public const string ScriptPageBindings = "scriptPageBindings";
+
+        /// <summary>点击父目录时是否随机发送子目录话术。</summary>
+        public const string ScriptRandomSendFromParent = "scriptRandomSendFromParent";
     }
 }
