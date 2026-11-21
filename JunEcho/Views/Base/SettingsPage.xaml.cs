@@ -23,6 +23,8 @@ using Microsoft.Windows.Storage.Pickers;
 
 using Windows.UI.Core;
 
+using Win32Library.Window;
+
 namespace JunEcho.Views.Base
 {
     /// <summary>
@@ -332,8 +334,9 @@ namespace JunEcho.Views.Base
                 }
 
                 nint hwnd = Microsoft.UI.Win32Interop.GetWindowFromWindowId(environment.AppWindowId);
-                var origin = default(NativePoint);
-                if (!ClientToScreen(hwnd, ref origin))
+                var originX = 0;
+                var originY = 0;
+                if (!WindowHelper.ClientToScreen(hwnd, ref originX, ref originY))
                 {
                     return "n/a";
                 }
@@ -342,24 +345,14 @@ namespace JunEcho.Views.Base
                 var bottomRight = WindowOpacityBox.TransformToVisual(null).TransformPoint(
                     new Windows.Foundation.Point(WindowOpacityBox.ActualWidth, WindowOpacityBox.ActualHeight));
 
-                return "[" + F(origin.X + topLeft.X * scale) + "," + F(origin.Y + topLeft.Y * scale) + ","
-                    + F(origin.X + bottomRight.X * scale) + "," + F(origin.Y + bottomRight.Y * scale) + "]";
+                return "[" + F(originX + topLeft.X * scale) + "," + F(originY + topLeft.Y * scale) + ","
+                    + F(originX + bottomRight.X * scale) + "," + F(originY + bottomRight.Y * scale) + "]";
             }
             catch (Exception)
             {
                 return "n/a";
             }
         }
-
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-        private struct NativePoint
-        {
-            public int X;
-            public int Y;
-        }
-
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern bool ClientToScreen(nint hWnd, ref NativePoint point);
 
         private string DescribeAppWindow()
         {
@@ -394,10 +387,7 @@ namespace JunEcho.Views.Base
             }
 
             ViewModel.DiscardUnsavedPreview();
-            ViewModel.DismissNotice();
         }
-
-        private void Notice_Closed(InfoBar sender, InfoBarClosedEventArgs args) => ViewModel.DismissNotice();
 
         /// <summary>删除一条窗口绑定。</summary>
         private void RemoveScriptPageBinding_Click(object sender, RoutedEventArgs e)
@@ -509,15 +499,15 @@ namespace JunEcho.Views.Base
             }
             catch (FileNotFoundException)
             {
-                ViewModel.ShowInline("导入失败", "皮肤文件不存在。", InfoBarSeverity.Error);
+                ViewModel.Notify(NoticeLevel.Error, "导入失败", "皮肤文件不存在。", "settings.import.failed");
             }
             catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
             {
-                ViewModel.ShowInline("导入失败", "皮肤文件内容无效（JSON 解析失败）。", InfoBarSeverity.Error);
+                ViewModel.Notify(NoticeLevel.Error, "导入失败", "皮肤文件内容无效（JSON 解析失败）。", "settings.import.failed");
             }
             catch (Exception ex)
             {
-                ViewModel.ShowInline("导入失败", ex.Message, InfoBarSeverity.Error);
+                ViewModel.Notify(NoticeLevel.Error, "导入失败", ex.Message, "settings.import.failed");
             }
         }
 
@@ -541,15 +531,15 @@ namespace JunEcho.Views.Base
             }
             catch (ArgumentException)
             {
-                ViewModel.ShowInline("导出失败", "要导出的皮肤不存在。", InfoBarSeverity.Error);
+                ViewModel.Notify(NoticeLevel.Error, "导出失败", "要导出的皮肤不存在。", "settings.export.failed");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                ViewModel.ShowInline("导出失败", "无法写入目标文件：" + ex.Message, InfoBarSeverity.Error);
+                ViewModel.Notify(NoticeLevel.Error, "导出失败", "无法写入目标文件：" + ex.Message, "settings.export.failed");
             }
             catch (Exception ex)
             {
-                ViewModel.ShowInline("导出失败", ex.Message, InfoBarSeverity.Error);
+                ViewModel.Notify(NoticeLevel.Error, "导出失败", ex.Message, "settings.export.failed");
             }
         }
 
@@ -573,7 +563,7 @@ namespace JunEcho.Views.Base
             }
             catch (Exception ex)
             {
-                ViewModel.ShowInline("导入失败", ex.Message, InfoBarSeverity.Error);
+                ViewModel.Notify(NoticeLevel.Error, "导入失败", ex.Message, "settings.background-image.failed");
             }
         }
 

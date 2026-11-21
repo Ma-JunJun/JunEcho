@@ -7,6 +7,8 @@ GetDpiForWindow
 GetProcessDpiAwareness
 GetWindowLong
 SetWindowLong
+ClientToScreen
+DwmGetWindowAttribute
 SetWinEventHook
 UnhookWinEvent
 ImmGetContext

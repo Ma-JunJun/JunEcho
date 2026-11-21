@@ -16,7 +16,6 @@ using SqlClient.Entity;
 using System;
 using System.Diagnostics;
 using System.Linq;
-using System.Runtime.CompilerServices;
 
 
 using Windows.ApplicationModel.DataTransfer;
@@ -226,35 +225,6 @@ namespace JunEcho.Views.Pages
             {
                 deferral.Complete();
             }
-        }
-    }
-
-    /// <summary>
-    /// 在程序集加载时（App 构造、theme.Load 之前）登记 Script 页作用域，
-    /// 保证 EnsureScopes 合并进皮肤且 ThemeResourceBridge 产出页级/实例级 token 键。
-    /// </summary>
-    internal static class ScriptThemeScopes
-    {
-        [ModuleInitializer]
-        internal static void Register()
-        {
-            ThemeCatalog.RegisterScopes(
-                regions:
-                [
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.Page("script"), "脚本页")
-                ],
-                controls:
-                [
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.navigation"), "脚本页-顶部导航"),
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.tree"), "脚本页-话术树"),
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.tree.text"), "脚本页-树节点文本"),
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.dialog"), "脚本页-编辑弹窗"),
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.confirmdialog"), "脚本页-删除确认弹窗"),
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.dialog.textbox"), "脚本页-编辑输入框"),
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.progress"), "脚本页-加载环"),
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.infobar"), "脚本页-提示条"),
-                    new ThemeCatalog.ScopeDescriptor(ThemeKeys.ControlInstance("script.menu.item"), "脚本页-右键菜单项")
-                ]);
         }
     }
 }

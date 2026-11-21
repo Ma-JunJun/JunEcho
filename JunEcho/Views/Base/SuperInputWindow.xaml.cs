@@ -351,7 +351,7 @@ namespace JunEcho.Views.Base
                 _windowAppearance.SetWindowOpacity(hwnd, surface.Opacity);
                 _windowAppearance.SetImmersiveDarkMode(hwnd, isDark);
                 _windowAppearance.SetWindowCornerPreference(hwnd, cornerRadius);
-                _lastDwmBorderHr = DisableDwmBorder(hwnd);
+                _lastDwmBorderHr = WindowAppearanceHelper.SetDwmBorderColorNone(hwnd);
             }
 
             var transparent = new SolidColorBrush(Colors.Transparent);
@@ -454,7 +454,7 @@ namespace JunEcho.Views.Base
                 return;
             }
 
-            var dpi = GetDpiForWindow(_targetHwnd);
+            var dpi = WindowHelper.GetDpiForWindow(_targetHwnd);
             var scale = dpi <= 0 ? 1d : dpi / 96d;
 
             ShellHost.Measure(new Size(targetWidth / scale, double.PositiveInfinity));
@@ -907,7 +907,7 @@ namespace JunEcho.Views.Base
             var hwnd = this.GetWindowHandle();
             if (hwnd != 0)
             {
-                SetForegroundWindow(hwnd);
+                WindowHelper.SetForegroundWindow(hwnd);
             }
 
             InputBox.Focus(FocusState.Programmatic);
@@ -925,30 +925,8 @@ namespace JunEcho.Views.Base
             Cleanup();
         }
 
-        [DllImport("user32.dll")]
-        private static extern uint GetDpiForWindow(nint hWnd);
-
-        [DllImport("user32.dll")]
-        private static extern bool SetForegroundWindow(nint hWnd);
-
-        private const int DwmwaBorderColor = 34;
-        private const uint DwmColorNone = 0xFFFFFFFE;
-
         /// <summary>Win11 系统圆角半径（DIP）。内容圆角以此为下限，避免四角露出窗口底层。</summary>
         private const double SystemWindowCornerRadiusDip = 8;
-
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(nint hWnd, int attribute, ref uint value, int size);
-
-        /// <summary>
-        /// 固定去掉 DWM 的 1px 系统描边。系统会按当前明暗主题给它上色（浅色主题下就是白边），
-        /// 且不受主题边框色控制；需要描边时由内容层用主题色画。
-        /// </summary>
-        private static int DisableDwmBorder(nint hwnd)
-        {
-            var value = DwmColorNone;
-            return DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref value, sizeof(uint));
-        }
 
         // ====================================================================
         // 诊断
@@ -1087,8 +1065,8 @@ namespace JunEcho.Views.Base
                 return;
             }
 
-            var ex = (long)GetWindowLongPtr(hwnd, GwlExStyle);
-            var style = (long)GetWindowLongPtr(hwnd, GwlStyle);
+            var ex = (long)WindowHelper.GetWindowLongValue(hwnd, GwlExStyle);
+            var style = (long)WindowHelper.GetWindowLongValue(hwnd, GwlStyle);
             sb.AppendLine($"win.hwnd=0x{hwnd:X}");
             sb.AppendLine($"win.style=0x{style:X8}");
             sb.AppendLine($"win.caption={(style & 0x00C00000L) != 0}");
@@ -1105,22 +1083,17 @@ namespace JunEcho.Views.Base
             sb.AppendLine($"dwm.setBorder.hr=0x{_lastDwmBorderHr:X8}");
 
             var corner = 0;
-            var cornerHr = DwmGetWindowAttribute(hwnd, DwmwaWindowCornerPreference, out corner, sizeof(int));
+            var cornerHr = WindowAppearanceHelper.GetDwmIntAttribute(hwnd, DwmwaWindowCornerPreference, out corner);
             sb.AppendLine($"dwm.cornerPreference={(cornerHr == 0 ? corner : -1)}");
 
             var borderColor = 0;
-            var borderHr = DwmGetWindowAttribute(hwnd, DwmwaBorderColor, out borderColor, sizeof(int));
+            var borderHr = WindowAppearanceHelper.GetDwmIntAttribute(hwnd, DwmwaBorderColor, out borderColor);
             sb.AppendLine($"dwm.borderColor={(borderHr == 0 ? $"0x{borderColor:X8}" : "n/a")}");
         }
 
         private const int GwlExStyle = -20;
         private const int GwlStyle = -16;
         private const int DwmwaWindowCornerPreference = 33;
-
-        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
-        private static extern nint GetWindowLongPtr(nint hWnd, int index);
-
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmGetWindowAttribute(nint hWnd, int attribute, out int value, int size);
+        private const int DwmwaBorderColor = 34;
     }
 }

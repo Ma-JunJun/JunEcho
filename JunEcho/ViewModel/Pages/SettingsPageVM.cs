@@ -18,7 +18,6 @@ using JunEcho.Theming;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 
 using Windows.UI;
@@ -351,7 +350,6 @@ namespace JunEcho.ViewModel.Pages
         private readonly INotificationService? _notifications;
         private readonly IScriptService? _scripts;
         private readonly DispatcherQueue? _dispatcher;
-        private readonly DispatcherQueueTimer? _noticeTimer;
         private readonly DebounceTimer _previewTimer;
 
         private ThemeProfile _profile = ThemeCatalog.CreateDefaultProfile();
@@ -401,13 +399,6 @@ namespace JunEcho.ViewModel.Pages
             LoadAdsorptionFilters();
             _dispatcher = DispatcherQueue.GetForCurrentThread();
             _previewTimer = new DebounceTimer(80, ApplyPreview);
-
-            if (_dispatcher is not null)
-            {
-                _noticeTimer = _dispatcher.CreateTimer();
-                _noticeTimer.IsRepeating = false;
-                _noticeTimer.Tick += (_, _) => CloseNotice();
-            }
 
             foreach (var kind in Enum.GetValues<ThemeSurfaceKind>())
             {
@@ -464,22 +455,6 @@ namespace JunEcho.ViewModel.Pages
         [ObservableProperty]
         private string _lastExportPath = string.Empty;
 
-        /// <summary>页面内就地提示标题。</summary>
-        [ObservableProperty]
-        private string _noticeTitle = string.Empty;
-
-        /// <summary>页面内就地提示正文。</summary>
-        [ObservableProperty]
-        private string _noticeMessage = string.Empty;
-
-        /// <summary>页面内就地提示是否展开。</summary>
-        [ObservableProperty]
-        private bool _isNoticeOpen;
-
-        /// <summary>页面内就地提示级别。</summary>
-        [ObservableProperty]
-        private InfoBarSeverity _noticeSeverity = InfoBarSeverity.Warning;
-
         /// <summary>是否已有导出位置可展示。</summary>
         public bool HasLastExportPath => !string.IsNullOrEmpty(LastExportPath);
 
@@ -491,45 +466,6 @@ namespace JunEcho.ViewModel.Pages
         public string LastExportPathText
             => HasLastExportPath ? "上次导出位置：" + LastExportPath : string.Empty;
 
-        /// <summary>
-        /// 页面内就地提示：信息 4 秒、警告 5 秒自动收起，错误常驻；
-        /// 连续触发会重置计时，不叠加。
-        /// </summary>
-        public void ShowInline(string title, string message, InfoBarSeverity severity)
-        {
-            NoticeTitle = title;
-            NoticeMessage = message;
-            NoticeSeverity = severity;
-            IsNoticeOpen = true;
-
-            if (_noticeTimer is null)
-            {
-                return;
-            }
-
-            _noticeTimer.Stop();
-            if (severity == InfoBarSeverity.Error)
-            {
-                return;
-            }
-
-            _noticeTimer.Interval = TimeSpan.FromSeconds(severity == InfoBarSeverity.Warning ? 5 : 4);
-            _noticeTimer.Start();
-        }
-
-        /// <summary>关闭就地提示并取消计时（页面卸载/导航离开时调用）。</summary>
-        public void DismissNotice()
-        {
-            _noticeTimer?.Stop();
-            IsNoticeOpen = false;
-        }
-
-        private void CloseNotice()
-        {
-            _noticeTimer?.Stop();
-            IsNoticeOpen = false;
-        }
-
         partial void OnLastExportPathChanged(string value)
         {
             OnPropertyChanged(nameof(HasLastExportPath));
@@ -537,27 +473,16 @@ namespace JunEcho.ViewModel.Pages
             OnPropertyChanged(nameof(LastExportPathText));
         }
 
-        /// <summary>操作结果统一走全局通知；服务不可用时退回就地提示。</summary>
-        private void Notify(NoticeLevel level, string title, string message, string dedupeKey)
+        /// <summary>操作结果统一走全局通知；服务不可用时静默丢弃。</summary>
+        public void Notify(NoticeLevel level, string title, string message, string dedupeKey)
         {
-            if (_notifications is not null)
-            {
-                _notifications.Show(new NoticeRequest(
-                    level,
-                    message,
-                    title,
-                    dedupeKey,
-                    DedupeMode.Merge,
-                    Scope: ThemeKeys.Page(PageTag.SETTINGS)));
-                return;
-            }
-
-            ShowInline(title, message, level switch
-            {
-                NoticeLevel.Error => InfoBarSeverity.Error,
-                NoticeLevel.Warning => InfoBarSeverity.Warning,
-                _ => InfoBarSeverity.Success
-            });
+            _notifications?.Show(new NoticeRequest(
+                level,
+                message,
+                title,
+                dedupeKey,
+                DedupeMode.Merge,
+                Scope: ThemeKeys.Page(PageTag.SETTINGS)));
         }
 
         /// <summary>当前过滤后的字体建议（供 AutoSuggestBox 使用）。</summary>
@@ -854,17 +779,18 @@ namespace JunEcho.ViewModel.Pages
             var page = NewBindingPage;
             if (page is null)
             {
-                ShowInline("还没有选页", "请先在左边选择要绑定的话术页。", InfoBarSeverity.Warning);
+                Notify(NoticeLevel.Warning, "还没有选页", "请先在左边选择要绑定的话术页。", "settings.binding.page-missing");
                 return;
             }
 
             var match = NewBindingMatch?.Trim() ?? string.Empty;
             if (match.Length == 0)
             {
-                ShowInline(
+                Notify(
+                    NoticeLevel.Warning,
                     "还没有填匹配文字",
                     "请填写窗口标题或程序名的一部分，例如「微信」或「WeChat.exe」。",
-                    InfoBarSeverity.Warning);
+                    "settings.binding.match-missing");
                 return;
             }
 
@@ -880,10 +806,11 @@ namespace JunEcho.ViewModel.Pages
 
             if (!added)
             {
-                ShowInline(
+                Notify(
+                    NoticeLevel.Warning,
                     "没有添加",
                     "这条匹配可能已经绑定过，或绑定数量已达上限。",
-                    InfoBarSeverity.Warning);
+                    "settings.binding.add-failed");
                 return;
             }
 
@@ -912,7 +839,7 @@ namespace JunEcho.ViewModel.Pages
 
             if (!removed)
             {
-                ShowInline("没有删除", "没有找到这条绑定，可能已经被删除了。", InfoBarSeverity.Warning);
+                Notify(NoticeLevel.Warning, "没有删除", "没有找到这条绑定，可能已经被删除了。", "settings.binding.remove-failed");
             }
 
             ReloadScriptPageBindingRows();
@@ -942,7 +869,7 @@ namespace JunEcho.ViewModel.Pages
             if (!replaced)
             {
                 row.RestoreSavedSelection();
-                ShowInline("没有改绑", "没有找到这条绑定，可能已经被删除了。", InfoBarSeverity.Warning);
+                Notify(NoticeLevel.Warning, "没有改绑", "没有找到这条绑定，可能已经被删除了。", "settings.binding.replace-failed");
                 return;
             }
 
@@ -1753,10 +1680,11 @@ namespace JunEcho.ViewModel.Pages
                 SelectedProfile = Profiles.FirstOrDefault(
                     p => string.Equals(p.Id, _profile.Id, StringComparison.OrdinalIgnoreCase));
                 _syncing = false;
-                ShowInline(
+                Notify(
+                    NoticeLevel.Warning,
                     "有未保存的修改",
                     "请先保存并应用或撤销修改，再切换皮肤。",
-                    InfoBarSeverity.Warning);
+                    "settings.switch-blocked");
                 return;
             }
 
@@ -1847,14 +1775,14 @@ namespace JunEcho.ViewModel.Pages
         {
             if (_theme.Document.Profiles.Count <= 1)
             {
-                ShowInline("无法删除", "至少需要保留一套皮肤。", InfoBarSeverity.Warning);
+                Notify(NoticeLevel.Warning, "无法删除", "至少需要保留一套皮肤。", "settings.profile-keep-one");
                 return;
             }
 
             var name = _profile.Name;
             if (!_theme.DeleteProfile(_profile.Id))
             {
-                ShowInline("删除失败", $"皮肤「{name}」不存在或已被删除。", InfoBarSeverity.Error);
+                Notify(NoticeLevel.Error, "删除失败", $"皮肤「{name}」不存在或已被删除。", "settings.profile-delete-failed");
                 return;
             }
 
@@ -1894,10 +1822,11 @@ namespace JunEcho.ViewModel.Pages
             var key = CustomScopeKey?.Trim() ?? string.Empty;
             if (!key.StartsWith(CustomScopePrefix, StringComparison.OrdinalIgnoreCase))
             {
-                ShowInline(
+                Notify(
+                    NoticeLevel.Warning,
                     "键名无效",
                     "自定义控件键需以 control. 开头，例如 control.button.primary。",
-                    InfoBarSeverity.Warning);
+                    "settings.scope-key-invalid");
                 return;
             }
 

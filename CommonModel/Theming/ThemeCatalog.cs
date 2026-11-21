@@ -1,5 +1,3 @@
-using CommonModel.Common.Enums;
-
 namespace CommonModel.Theming
 {
     /// <summary>
@@ -84,6 +82,58 @@ namespace CommonModel.Theming
             }
         }
 
+        private static readonly object _defaultsLock = new();
+        private static readonly List<Action<ThemeProfile, ThemePresetKind, bool>> _profileDefaults = new();
+
+        /// <summary>
+        /// 注册“内置皮肤默认样式”回调（幂等：同一委托引用只注册一次）。
+        /// 回调参数为（皮肤、预设、是否只补空）：模块据此为不同预设写入不同默认值；
+        /// fillEmptyOnly 为 true 时只处理样式为空的条目，不覆盖用户已存的值。
+        /// </summary>
+        public static void RegisterProfileDefaults(Action<ThemeProfile, ThemePresetKind, bool> apply)
+        {
+            ArgumentNullException.ThrowIfNull(apply);
+            lock (_defaultsLock)
+            {
+                if (!_profileDefaults.Contains(apply))
+                {
+                    _profileDefaults.Add(apply);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 应用已注册的模块默认值。创建内置皮肤时覆盖写入；
+        /// 加载旧皮肤时传 fillEmptyOnly=true，只补样式为空的条目。
+        /// </summary>
+        public static void ApplyRegisteredDefaults(
+            ThemeProfile profile,
+            ThemePresetKind preset,
+            bool fillEmptyOnly = false)
+        {
+            ArgumentNullException.ThrowIfNull(profile);
+
+            Action<ThemeProfile, ThemePresetKind, bool>[] callbacks;
+            lock (_defaultsLock)
+            {
+                callbacks = _profileDefaults.ToArray();
+            }
+
+            foreach (var apply in callbacks)
+            {
+                apply(profile, preset, fillEmptyOnly);
+            }
+        }
+
+        /// <summary>按皮肤标识推断预设；自定义皮肤按深色处理。</summary>
+        public static ThemePresetKind GetPreset(string? profileId) => profileId?.ToLowerInvariant() switch
+        {
+            "light" => ThemePresetKind.Light,
+            "glass" => ThemePresetKind.Glass,
+            "wallpaper" => ThemePresetKind.Wallpaper,
+            _ => ThemePresetKind.Dark
+        };
+
         private static void AddScopes(Dictionary<string, ScopeDescriptor> target, IEnumerable<ScopeDescriptor>? scopes)
         {
             if (scopes is null)
@@ -117,22 +167,15 @@ namespace CommonModel.Theming
             "Cascadia Code"
         };
 
-        /// <summary>默认区域/页面作用域。</summary>
+        /// <summary>通用区域作用域（业务页面/浮层由各模块自行注册）。</summary>
         public static IReadOnlyList<ScopeDescriptor> DefaultRegions { get; } = new[]
         {
             new ScopeDescriptor(ThemeKeys.RegionNavigation, "导航栏"),
             new ScopeDescriptor(ThemeKeys.RegionContent, "内容区"),
-            new ScopeDescriptor(ThemeKeys.RegionTitleBar, "标题栏"),
-            new ScopeDescriptor(ThemeKeys.RegionOverlay, "超级输入浮窗"),
-            new ScopeDescriptor(ThemeKeys.RegionNotification, "通知提示"),
-            new ScopeDescriptor(ThemeKeys.Page("script"), "脚本页"),
-            new ScopeDescriptor(ThemeKeys.Page(PageTag.SETTINGS), "设置页"),
-            new ScopeDescriptor(ThemeKeys.Page(PageTag.EMOJI), "表情页"),
-            // 历史别名：脚本页的导航 tag 为 custom，保留该键便于旧配置继续生效。
-            new ScopeDescriptor(ThemeKeys.Page(PageTag.CUSTOM), "脚本页（兼容键）")
+            new ScopeDescriptor(ThemeKeys.RegionTitleBar, "标题栏")
         };
 
-        /// <summary>默认控件类型作用域（key 为 ThemeKeys.ControlType）。</summary>
+        /// <summary>通用控件类型作用域（业务实例键由各模块自行注册）。</summary>
         public static IReadOnlyList<ScopeDescriptor> DefaultControls { get; } = new[]
         {
             new ScopeDescriptor(ThemeKeys.ControlType("Button"), "按钮"),
@@ -148,25 +191,8 @@ namespace CommonModel.Theming
             new ScopeDescriptor(ThemeKeys.ControlType("TreeViewItem"), "树节点"),
             new ScopeDescriptor(ThemeKeys.ControlType("Expander"), "折叠面板"),
             new ScopeDescriptor(ThemeKeys.ControlType("InfoBar"), "提示条"),
-            new ScopeDescriptor(ThemeKeys.ControlType("TextBlock"), "文本"),
-            // Emoji 页专用实例作用域（字体键由 ThemeResourceBridge 生成）
-            new ScopeDescriptor(ThemeKeys.ControlInstance("emoji.tooltip.tags"), "表情提示标签"),
-            new ScopeDescriptor(ThemeKeys.ControlInstance("emoji.group.header"), "表情分组标题"),
-            new ScopeDescriptor(ThemeKeys.ControlInstance("emoji.group.zoomout"), "表情缩放标题"),
-            // 超级输入浮窗候选行：独立实例键，不跟随主列表改色
-            new ScopeDescriptor(ThemeKeys.ControlInstance("superinput.candidate"), "候选行"),
-            // 通知提示：按级别区分的实例键，Icon 槽承载级别强调色
-            new ScopeDescriptor(ThemeKeys.ControlInstance("notification.info"), "通知-信息"),
-            new ScopeDescriptor(ThemeKeys.ControlInstance("notification.success"), "通知-成功"),
-            new ScopeDescriptor(ThemeKeys.ControlInstance("notification.warning"), "通知-警告"),
-            new ScopeDescriptor(ThemeKeys.ControlInstance("notification.error"), "通知-错误")
+            new ScopeDescriptor(ThemeKeys.ControlType("TextBlock"), "文本")
         };
-
-        /// <summary>候选行默认行高（DIP），引擎默认数据源。</summary>
-        public const double DefaultCandidateRowHeight = 34;
-
-        /// <summary>候选行默认内边距（DIP），引擎默认数据源。</summary>
-        public const double DefaultCandidateContentPadding = 6;
 
         /// <summary>通知条目默认行高（DIP），取自统一尺寸来源。</summary>
         public const double DefaultNotificationMinHeight = NotificationMetrics.ItemHeight;
@@ -268,11 +294,6 @@ namespace CommonModel.Theming
             SetRegion(profile, ThemeKeys.RegionContent, ThemeColorSlot.Background, "#B31F1F1F");
             SetRegion(profile, ThemeKeys.RegionTitleBar, ThemeColorSlot.Background, "#001F1F1F");
 
-            // Emoji 页现有悬停/选中色，保持迁移前后一致。
-            var emojiDark = ThemeKeys.Page(PageTag.EMOJI);
-            SetRegion(profile, emojiDark, ThemeColorSlot.HoverBackground, "#0EA5E97D");
-            SetRegion(profile, emojiDark, ThemeColorSlot.SelectedBackground, "#1A0EA5E9");
-
             SetControl(profile, ThemeKeys.ControlType("Button"), ThemeColorSlot.Background, "#33FFFFFF");
             SetControl(profile, ThemeKeys.ControlType("Button"), ThemeColorSlot.Foreground, "#FFF2F2F2");
             SetControl(profile, ThemeKeys.ControlType("Button"), ThemeColorSlot.Border, "#33FFFFFF");
@@ -294,20 +315,7 @@ namespace CommonModel.Theming
             SetControl(profile, ThemeKeys.ControlType("NavigationViewItem"), ThemeColorSlot.SelectedBackground, "#334CC2FF");
             SetControl(profile, ThemeKeys.ControlType("TextBlock"), ThemeColorSlot.Foreground, "#FFF2F2F2");
 
-            SetControlFont(profile, ThemeKeys.ControlInstance("emoji.tooltip.tags"), 12, null);
-            SetControlFont(profile, ThemeKeys.ControlInstance("emoji.group.header"), 16, 600);
-            SetControlFont(profile, ThemeKeys.ControlInstance("emoji.group.zoomout"), 18, null);
-
-            ApplyCandidateMetrics(profile);
-            ApplyNotificationDefaults(
-                profile,
-                "#F21F1F1F",
-                "#33FFFFFF",
-                8,
-                "#FF4CC2FF",
-                "#FF6BD48A",
-                "#FFF2C14E",
-                "#FFFF6B6B");
+            ApplyRegisteredDefaults(profile, ThemePresetKind.Dark);
 
             return profile;
         }
@@ -343,10 +351,6 @@ namespace CommonModel.Theming
             SetRegion(profile, ThemeKeys.RegionContent, ThemeColorSlot.Background, "#B3F3F3F3");
             SetRegion(profile, ThemeKeys.RegionTitleBar, ThemeColorSlot.Background, "#00FFFFFF");
 
-            var emojiLight = ThemeKeys.Page(PageTag.EMOJI);
-            SetRegion(profile, emojiLight, ThemeColorSlot.HoverBackground, "#0F0EA5E9");
-            SetRegion(profile, emojiLight, ThemeColorSlot.SelectedBackground, "#1A0EA5E9");
-
             SetControl(profile, ThemeKeys.ControlType("Button"), ThemeColorSlot.Background, "#0F000000");
             SetControl(profile, ThemeKeys.ControlType("Button"), ThemeColorSlot.Foreground, "#FF1A1A1A");
             SetControl(profile, ThemeKeys.ControlType("Button"), ThemeColorSlot.Border, "#22000000");
@@ -368,19 +372,7 @@ namespace CommonModel.Theming
             SetControl(profile, ThemeKeys.ControlType("NavigationViewItem"), ThemeColorSlot.SelectedBackground, "#1A0067C0");
             SetControl(profile, ThemeKeys.ControlType("TextBlock"), ThemeColorSlot.Foreground, "#FF1A1A1A");
 
-            SetControlFont(profile, ThemeKeys.ControlInstance("emoji.tooltip.tags"), 12, null);
-            SetControlFont(profile, ThemeKeys.ControlInstance("emoji.group.header"), 16, 600);
-            SetControlFont(profile, ThemeKeys.ControlInstance("emoji.group.zoomout"), 18, null);
-
-            ApplyNotificationDefaults(
-                profile,
-                "#FFF9F9F9",
-                "#22000000",
-                8,
-                "#FF0067C0",
-                "#FF107C10",
-                "#FF9D5D00",
-                "#FFC42B1C");
+            ApplyRegisteredDefaults(profile, ThemePresetKind.Light);
 
             return profile;
         }
@@ -424,16 +416,7 @@ namespace CommonModel.Theming
             SetControlCorner(profile, ThemeKeys.ControlType("TextBox"), 8);
             SetControl(profile, ThemeKeys.ControlType("TextBlock"), ThemeColorSlot.Foreground, "#FFFFFFFF");
 
-            ApplyCandidateMetrics(profile);
-            ApplyNotificationDefaults(
-                profile,
-                "#E61F1F1F",
-                "#4DFFFFFF",
-                12,
-                "#FF66D9FF",
-                "#FF7DE0A6",
-                "#FFFFD166",
-                "#FFFF8A80");
+            ApplyRegisteredDefaults(profile, ThemePresetKind.Glass);
 
             return profile;
         }
@@ -477,16 +460,7 @@ namespace CommonModel.Theming
             SetControlCorner(profile, ThemeKeys.ControlType("TextBox"), 6);
             SetControl(profile, ThemeKeys.ControlType("TextBlock"), ThemeColorSlot.Foreground, "#FFFFFFFF");
 
-            ApplyCandidateMetrics(profile);
-            ApplyNotificationDefaults(
-                profile,
-                "#F21F1F1F",
-                "#4DFFFFFF",
-                8,
-                "#FF7FD1FF",
-                "#FF7DE0A6",
-                "#FFFFD166",
-                "#FFFF8A80");
+            ApplyRegisteredDefaults(profile, ThemePresetKind.Wallpaper);
 
             return profile;
         }
@@ -515,25 +489,25 @@ namespace CommonModel.Theming
 
         private static void SetRegion(ThemeProfile profile, string key, ThemeColorSlot slot, string hex)
         {
-            var display = DefaultRegions.FirstOrDefault(r => string.Equals(r.Key, key, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? key;
+            var display = ResolveRegionDisplayName(key);
             profile.EnsureRegion(key, display).Style.SetColor(slot, hex);
         }
 
         private static void SetControl(ThemeProfile profile, string key, ThemeColorSlot slot, string hex)
         {
-            var display = DefaultControls.FirstOrDefault(c => string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? key;
+            var display = ResolveControlDisplayName(key);
             profile.EnsureControl(key, display).Style.SetColor(slot, hex);
         }
 
         private static void SetControlCorner(ThemeProfile profile, string key, double cornerRadius)
         {
-            var display = DefaultControls.FirstOrDefault(c => string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? key;
+            var display = ResolveControlDisplayName(key);
             profile.EnsureControl(key, display).Style.CornerRadius = cornerRadius;
         }
 
         private static void SetControlFont(ThemeProfile profile, string key, double size, int? weight)
         {
-            var display = DefaultControls.FirstOrDefault(c => string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? key;
+            var display = ResolveControlDisplayName(key);
             profile.EnsureControl(key, display).Style.Font = new ThemeFontSpec
             {
                 Size = size,
@@ -541,48 +515,14 @@ namespace CommonModel.Theming
             };
         }
 
-        /// <summary>写入超级输入候选行的默认度量，只在内置皮肤数据源中出现一次。</summary>
-        private static void ApplyCandidateMetrics(ThemeProfile profile)
-        {
-            var entry = profile.EnsureControl(
-                ThemeKeys.ControlInstance("superinput.candidate"),
-                "候选行");
-            entry.Style.ItemHeight = DefaultCandidateRowHeight;
-            entry.Style.ContentPadding = DefaultCandidateContentPadding;
-        }
+        private static string ResolveRegionDisplayName(string key)
+            => DefaultRegions.Concat(RegisteredRegions)
+                .FirstOrDefault(r => string.Equals(r.Key, key, StringComparison.OrdinalIgnoreCase))?.DisplayName
+                ?? key;
 
-        /// <summary>写入通知提示的区域表面与级别强调色；级别色走 Icon 槽，不新增槽位。</summary>
-        private static void ApplyNotificationDefaults(
-            ThemeProfile profile,
-            string background,
-            string border,
-            double cornerRadius,
-            string info,
-            string success,
-            string warning,
-            string error)
-        {
-            var region = profile.EnsureRegion(ThemeKeys.RegionNotification, "通知提示");
-            region.Style.SetColor(ThemeColorSlot.Background, background);
-            region.Style.SetColor(ThemeColorSlot.Border, border);
-            region.Style.CornerRadius = cornerRadius;
-
-            SetNotificationLevel(profile, "notification.info", "通知-信息", info);
-            SetNotificationLevel(profile, "notification.success", "通知-成功", success);
-            SetNotificationLevel(profile, "notification.warning", "通知-警告", warning);
-            SetNotificationLevel(profile, "notification.error", "通知-错误", error);
-        }
-
-        private static void SetNotificationLevel(
-            ThemeProfile profile,
-            string instanceKey,
-            string displayName,
-            string iconColor)
-        {
-            var entry = profile.EnsureControl(ThemeKeys.ControlInstance(instanceKey), displayName);
-            entry.Style.SetColor(ThemeColorSlot.Icon, iconColor);
-            entry.Style.ItemHeight = DefaultNotificationMinHeight;
-            entry.Style.ContentPadding = DefaultNotificationContentPadding;
-        }
+        private static string ResolveControlDisplayName(string key)
+            => DefaultControls.Concat(RegisteredControls)
+                .FirstOrDefault(c => string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase))?.DisplayName
+                ?? key;
     }
 }

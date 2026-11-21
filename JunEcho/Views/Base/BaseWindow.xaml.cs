@@ -131,10 +131,9 @@ namespace JunEcho.Views.Base
 
         private void SetCloaked(bool cloaked)
         {
-            int value = cloaked ? 1 : 0;
             try
             {
-                DwmSetWindowAttribute(this.GetWindowHandle(), DwmwaCloak, ref value, sizeof(int));
+                WindowAppearanceHelper.SetDwmCloak(this.GetWindowHandle(), cloaked);
             }
             catch
             {
@@ -241,24 +240,18 @@ namespace JunEcho.Views.Base
         private const int HtClient = 1;
         private const int MaActivate = 1;
         private const int GwlWndProc = -4;
-        private const int DwmwaCloak = 13;
-
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(nint hWnd, int attribute, ref int value, int size);
 
         private delegate nint WindowProc(nint hWnd, uint msg, nint wParam, nint lParam);
 
+        // 这两项保留在主程序，不迁入 Win32Library：
+        // 子类化靠字段持有 WindowProc 委托存活，卸载时必须先恢复旧 proc 再释放委托；
+        // 转发必须走 CallWindowProc，换成 DefWindowProc 会绕过 WinUI/WinUIEx 的 proc 链；
+        // x64 下也不能用 SetWindowLong 代替 SetWindowLongPtr。
         [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
         private static extern nint SetWindowLongPtr(nint hWnd, int index, nint newProc);
 
         [DllImport("user32.dll")]
         private static extern nint CallWindowProc(nint oldProc, nint hWnd, uint msg, nint wParam, nint lParam);
-
-        [DllImport("user32.dll")]
-        private static extern uint GetDpiForWindow(nint hWnd);
-
-        [DllImport("user32.dll")]
-        private static extern bool SetForegroundWindow(nint hWnd);
 
         /// <summary>托盘图标左键：窗口已完成显示与激活，未请求页面跳转。</summary>
         public event EventHandler? ShowRequested;
@@ -289,7 +282,7 @@ namespace JunEcho.Views.Base
             var hwnd = this.GetWindowHandle();
             if (hwnd != 0)
             {
-                SetForegroundWindow(hwnd);
+                WindowHelper.SetForegroundWindow(hwnd);
             }
 
             ViewModel.IsVisiblity = true;
@@ -306,7 +299,7 @@ namespace JunEcho.Views.Base
 
         private double GetWindowScale()
         {
-            var dpi = GetDpiForWindow(this.GetWindowHandle());
+            var dpi = WindowHelper.GetDpiForWindow(this.GetWindowHandle());
             return dpi == 0 ? 1d : dpi / 96d;
         }
 
@@ -372,7 +365,7 @@ namespace JunEcho.Views.Base
 
             if (msg == WmGetMinMaxInfo && lParam != nint.Zero)
             {
-                var dpi = GetDpiForWindow(hWnd);
+                var dpi = WindowHelper.GetDpiForWindow(hWnd);
                 if (dpi == 0)
                 {
                     dpi = 96;

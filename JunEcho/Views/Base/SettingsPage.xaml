@@ -186,13 +186,6 @@
 
                 <TextBlock Style="{StaticResource SettingsPageTitleStyle}" Text="设置" />
 
-                <InfoBar
-                    Closed="Notice_Closed"
-                    IsOpen="{x:Bind ViewModel.IsNoticeOpen, Mode=OneWay}"
-                    Message="{x:Bind ViewModel.NoticeMessage, Mode=OneWay}"
-                    Severity="{x:Bind ViewModel.NoticeSeverity, Mode=OneWay}"
-                    Title="{x:Bind ViewModel.NoticeTitle, Mode=OneWay}" />
-
                 <!--
                     大类容器：外观设置。后续“行为 / 快捷键 / 账号”等类别作为同级 Border 平行添加，
                     不要把内容写死在这一块里。

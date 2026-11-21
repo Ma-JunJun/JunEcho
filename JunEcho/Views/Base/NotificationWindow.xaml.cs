@@ -34,8 +34,6 @@ namespace JunEcho.Views.Base
         private const double MarginDip = NotificationMetrics.Margin;
         private const double SpacingDip = NotificationMetrics.Spacing;
         private const double MinCornerRadiusDip = 8;
-        private const int DwmwaBorderColor = 34;
-        private const uint DwmwaColorNone = 0xFFFFFFFE;
 
         private readonly Action<long> _dismiss;
         private readonly Action<bool> _hover;
@@ -119,7 +117,7 @@ namespace JunEcho.Views.Base
             Surface.Children.Clear();
 
             var hwnd = this.GetWindowHandle();
-            var scale = hwnd == 0 ? 1d : GetDpiForWindow(hwnd) / 96d;
+            var scale = hwnd == 0 ? 1d : WindowHelper.GetDpiForWindow(hwnd) / 96d;
             if (scale <= 0)
             {
                 scale = 1d;
@@ -300,7 +298,7 @@ namespace JunEcho.Views.Base
                 _windowAppearance.SetWindowOpacity(hwnd, Math.Clamp(surface.Opacity?.Value ?? 1, 0, 1));
                 _windowAppearance.SetImmersiveDarkMode(hwnd, isDark);
                 _windowAppearance.SetWindowCornerPreference(hwnd, _cornerRadius);
-                DisableDwmBorder(hwnd);
+                WindowAppearanceHelper.SetDwmBorderColorNone(hwnd);
             }
         }
 
@@ -428,24 +426,6 @@ namespace JunEcho.Views.Base
             var color = brush.Color;
             return new SolidColorBrush(Color.FromArgb(0xFF, color.R, color.G, color.B));
         }
-
-        private static void DisableDwmBorder(IntPtr hwnd)
-        {
-            try
-            {
-                var value = DwmwaColorNone;
-                DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref value, sizeof(uint));
-            }
-            catch
-            {
-            }
-        }
-
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref uint value, int size);
-
-        [DllImport("user32.dll")]
-        private static extern uint GetDpiForWindow(IntPtr hwnd);
 
         private void OnWindowClosed(object sender, WindowEventArgs args)
         {

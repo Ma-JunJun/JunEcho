@@ -54,13 +54,6 @@ namespace JunEcho.ViewModel.Pages
         [ObservableProperty]
         private EmojiItem rightGroupChildItemData = new();
 
-        /// <summary>吸附未开启时的页面内就地提示开关（不走全局通知）。</summary>
-        [ObservableProperty]
-        private bool isAdsorptionWarningOpen;
-
-        /// <summary>每次因未开启吸附而拦截发送时触发，供页面重置就地提示的计时。</summary>
-        public event EventHandler? AdsorptionWarningRaised;
-
         
 
 
@@ -121,15 +114,17 @@ namespace JunEcho.ViewModel.Pages
             if (item == null)
                 return;
 
-            // 需要用户就地处理，保留页面内提示
+            // 纯操作反馈（被拦截），统一走全局通知。
             if (!_adsorptionSettings.AdsorptionState)
             {
-                IsAdsorptionWarningOpen = true;
-                AdsorptionWarningRaised?.Invoke(this, EventArgs.Empty);
+                _notification.Show(new NoticeRequest(
+                    NoticeLevel.Warning,
+                    "请先开启吸附功能",
+                    "发送失败",
+                    DedupeKey: "emoji.send.no-adsorption",
+                    Scope: PageScope));
                 return;
             }
-
-            IsAdsorptionWarningOpen = false;
 
             if (string.IsNullOrEmpty(item.Source) || !File.Exists(item.Source))
             {

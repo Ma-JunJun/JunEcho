@@ -9,7 +9,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:theming="using:JunEcho.Theming"
     x:Name="RootPage"
-    theming:ThemeScope.Region="page.emoji"
     mc:Ignorable="d">
 
     <Page.Resources>
@@ -98,21 +97,19 @@
             <DataTemplate x:Key="ZoomedInGroupHeaderTemplate">
                 <StackPanel>
                     <TextBlock
-                        Loaded="ThemedText_Loaded"
-                        Text="{Binding Group}"
-                        theming:ThemeProperties.ControlKey="control.emoji.group.header" />
+                        Loaded="GroupHeaderText_Loaded"
+                        Text="{Binding Group}" />
                 </StackPanel>
             </DataTemplate>
 
             <!--  缩小视图模板: 显示分组名称，支持拖放  -->
             <DataTemplate x:Key="ZoomedOutTemplate">
                 <TextBlock
-                    Loaded="ThemedText_Loaded"
+                    Loaded="GroupZoomOutText_Loaded"
                     AllowDrop="True"
                     Tag="{Binding Group.Id}"
                     Text="{Binding Group.Group}"
-                    TextWrapping="Wrap"
-                    theming:ThemeProperties.ControlKey="control.emoji.group.zoomout">
+                    TextWrapping="Wrap">
                     <Behavios:Interaction.Behaviors>
                         <Behavios:EventTriggerBehavior EventName="DragOver">
                             <Behavios:InvokeCommandAction Command="{Binding ViewModel.ZoomOutItem_DragOverCommand, ElementName=RootPage}" />
@@ -172,13 +169,5 @@
             DefaultButton="Primary"
             PrimaryButtonText="删除"
             CloseButtonText="取消" />
-        <!--  仅保留需要用户就地处理的提示；其余结果提示走全局通知  -->
-        <InfoBar
-            Title="发送失败"
-            VerticalAlignment="Bottom"
-            IsClosable="True"
-            IsOpen="{x:Bind ViewModel.IsAdsorptionWarningOpen, Mode=TwoWay}"
-            Message="请先开启吸附功能"
-            Severity="Warning" />
     </Grid>
 </Page>

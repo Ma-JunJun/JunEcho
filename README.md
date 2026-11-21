@@ -78,8 +78,6 @@ JunEcho/              <- 主程序 (Views + ViewModels + Services)
 
     IAdsorptionSettings / AdsorptionSettings
 
-    IDispatcherService / DispatcherService
-
   Model/
 
     Entities/         <- ResultMessage, AdsorptionTargetInfo

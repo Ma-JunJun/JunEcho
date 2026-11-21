@@ -82,6 +82,38 @@ namespace Win32Library.Window
             return (nint)PInvoke.GetForegroundWindow();
         }
 
+        /// <summary>获取指定窗口的 DPI 值（96 为 100%）；句柄为 0 时返回 0。</summary>
+        public static uint GetDpiForWindow(IntPtr hwnd)
+        {
+            return PInvoke.GetDpiForWindow((HWND)hwnd);
+        }
+
+        /// <summary>把指定窗口置前；句柄为 0 或系统拒绝时返回 false。</summary>
+        public static bool SetForegroundWindow(IntPtr hwnd)
+        {
+            return hwnd != IntPtr.Zero && PInvoke.SetForegroundWindow((HWND)hwnd);
+        }
+
+        /// <summary>读取 32 位窗口属性（如 GWL_STYLE / GWL_EXSTYLE）；指针类索引不适用。</summary>
+        public static int GetWindowLongValue(IntPtr hwnd, int index)
+        {
+            return PInvoke.GetWindowLong((HWND)hwnd, (WINDOW_LONG_PTR_INDEX)index);
+        }
+
+        /// <summary>把窗口客户区坐标转换为屏幕坐标。</summary>
+        public static bool ClientToScreen(IntPtr hwnd, ref int x, ref int y)
+        {
+            var point = new System.Drawing.Point(x, y);
+            if (!PInvoke.ClientToScreen((HWND)hwnd, ref point))
+            {
+                return false;
+            }
+
+            x = point.X;
+            y = point.Y;
+            return true;
+        }
+
         /// <summary>判断窗口是否属于当前进程（主窗口、浮窗等自有窗口）。</summary>
         public static bool IsOwnProcessWindow(IntPtr hwnd)
         {

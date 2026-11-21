@@ -51,7 +51,6 @@ namespace JunEcho
                 services.AddSingleton<SqliteHelper>();
                 services.AddSingleton<DispatcherQueue>(DispatcherQueue.GetForCurrentThread());
                 services.AddSingleton<IAdsorptionSettings, AdsorptionSettings>();
-                services.AddTransient<IDispatcherService, DispatcherService>();
                 // Theming
                 services.AddSingleton<IThemeSettingsStore>(_ => new JsonThemeSettingsStore());
                 services.AddSingleton<IThemeProfileExchange, JsonThemeProfileExchange>();

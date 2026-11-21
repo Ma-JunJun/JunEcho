@@ -142,14 +142,6 @@
             IsActive="{x:Bind ViewModel.IsLoading}"
             theme:ThemeProperties.ControlKey="control.script.progress"
             theme:ThemeProperties.Roles="Foreground" />
-        <InfoBar
-            Title="{x:Bind ViewModel.InlineNoticeTitle, Mode=OneWay}"
-            VerticalAlignment="Bottom"
-            Content="{x:Bind ViewModel.InlineNoticeMessage, Mode=OneWay}"
-            IsOpen="{x:Bind ViewModel.IsInlineNoticeOpen, Mode=TwoWay}"
-            Severity="{x:Bind ViewModel.InlineNoticeSeverity, Mode=OneWay}"
-            theme:ThemeProperties.ControlKey="control.script.infobar"
-            theme:ThemeProperties.Roles="Background,Foreground,Border" />
     </Grid>
 </Page>
 

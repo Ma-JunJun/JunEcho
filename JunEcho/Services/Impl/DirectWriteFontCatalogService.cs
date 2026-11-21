@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 
 using CommonModel.Theming;
 
+using Win32Library.Graphics;
+
 namespace JunEcho.Services.Impl
 {
     /// <summary>
@@ -228,7 +230,7 @@ namespace JunEcho.Services.Impl
         private static IDWriteFactory CreateFactory()
         {
             var iid = typeof(IDWriteFactory).GUID;
-            var hr = DWriteCreateFactory(0, ref iid, out var factoryPointer);
+            var hr = DirectWriteNative.CreateFactory(0, ref iid, out var factoryPointer);
             Marshal.ThrowExceptionForHR(hr);
 
             if (factoryPointer == IntPtr.Zero)
@@ -245,12 +247,6 @@ namespace JunEcho.Services.Impl
                 Marshal.Release(factoryPointer);
             }
         }
-
-        [DllImport("dwrite.dll", ExactSpelling = true)]
-        private static extern int DWriteCreateFactory(
-            int factoryType,
-            ref Guid iid,
-            out IntPtr factory);
 
         // 只声明实际调用的槽位；未调用方法的签名不影响已调用槽位的偏移。
         [ComImport]

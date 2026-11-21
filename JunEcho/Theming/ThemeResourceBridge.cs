@@ -32,9 +32,13 @@ namespace JunEcho.Theming
             ApplyFontFallback(resources, theme.Resolve());
 
             var profile = theme.ActiveProfile;
-            // 控件键取“内置清单 ∪ 皮肤条目”，保证新增/旧配置缺失条目时键依然存在。
+            // 控件键取“内置清单 ∪ 模块注册 ∪ 皮肤条目”，保证新增/旧配置缺失条目时键依然存在。
             var controlKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var descriptor in ThemeCatalog.DefaultControls)
+            {
+                controlKeys.TryAdd(descriptor.Key, descriptor.DisplayName);
+            }
+            foreach (var descriptor in ThemeCatalog.RegisteredControls)
             {
                 controlKeys.TryAdd(descriptor.Key, descriptor.DisplayName);
             }
@@ -48,9 +52,13 @@ namespace JunEcho.Theming
                 ApplyStyle(resources, "ThemeControl" + ToPascal(key), theme.Resolve(null, key, key));
             }
 
-            // 区域/页面键取“内置清单 ∪ 皮肤条目”，保证 page.script 等键始终存在。
+            // 区域/页面键取“内置清单 ∪ 模块注册 ∪ 皮肤条目”，保证各模块页面/浮层键始终存在。
             var regionKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var descriptor in ThemeCatalog.DefaultRegions)
+            {
+                regionKeys.TryAdd(descriptor.Key, descriptor.DisplayName);
+            }
+            foreach (var descriptor in ThemeCatalog.RegisteredRegions)
             {
                 regionKeys.TryAdd(descriptor.Key, descriptor.DisplayName);
             }

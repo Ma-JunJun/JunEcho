@@ -41,6 +41,43 @@ namespace Win32Library.Window
         private int _lastBackdrop;
         private bool _frameExtended;
 
+        // ---- DWM 属性薄封装契约 ----
+        // 1) payload 恒为 4 字节：cbAttribute 固定传 sizeof(int)，0xFFFFFFFE 用 -2 承载（位型相同）；
+        // 2) 一律返回 HRESULT、绝不抛异常：Win10 上设置 34 号可能返回 E_INVALIDARG，由调用方忽略；
+        // 3) 不校验属性号枚举，避免 CsWin32 元数据缺项导致静默失效；
+        // 4) 不做可变参数/泛型。
+        private const int DwmCloakedAttribute = 13;
+        private const int DwmBorderColorAttribute = 34;
+
+        /// <summary>设置窗口 cloaked 状态（true 隐藏于合成器）。返回 HRESULT，调用方可忽略。</summary>
+        public static unsafe int SetDwmCloak(nint windowHandle, bool cloaked)
+        {
+            int value = cloaked ? 1 : 0;
+            return PInvoke.DwmSetWindowAttribute((HWND)windowHandle,
+                (DWMWINDOWATTRIBUTE)DwmCloakedAttribute, &value, sizeof(int));
+        }
+
+        /// <summary>去掉 DWM 的 1px 系统描边。返回 HRESULT；不支持该属性的系统返回 E_INVALIDARG，调用方忽略即可。</summary>
+        public static unsafe int SetDwmBorderColorNone(nint windowHandle)
+        {
+            int value = unchecked((int)0xFFFFFFFE);
+            return PInvoke.DwmSetWindowAttribute((HWND)windowHandle,
+                (DWMWINDOWATTRIBUTE)DwmBorderColorAttribute, &value, sizeof(int));
+        }
+
+        /// <summary>
+        /// 读取 DWM 整型属性，仅用于诊断：返回 HRESULT，不支持 Get 的属性（如 34 号）返回非 0，
+        /// 不抛异常，由调用方打印 n/a。
+        /// </summary>
+        public static unsafe int GetDwmIntAttribute(nint windowHandle, int attribute, out int value)
+        {
+            int local = 0;
+            var hr = PInvoke.DwmGetWindowAttribute((HWND)windowHandle,
+                (DWMWINDOWATTRIBUTE)attribute, &local, sizeof(int));
+            value = local;
+            return hr;
+        }
+
         /// <summary>设置整窗不透明度（0-1）；等于 1 时移除分层窗口，避免常驻合成开销。</summary>
         public void SetWindowOpacity(nint windowHandle, double opacity)
         {

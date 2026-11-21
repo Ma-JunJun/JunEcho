@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 using Test.Testing;
 
@@ -11,23 +10,16 @@ namespace Test.Suites
     /// <summary>
     /// 提示迁移护栏（源码扫描）：
     /// 1) 页面 XAML 不得再绑定旧的 ResultMessage 转发类；
-    /// 2) 页面保留的 InfoBar 只能绑定页面自己的就地提示状态，不得指向全局通知状态。
+    /// 2) 所有页面提示统一走全局通知，页面不再保留 InfoBar 就地提示。
     /// </summary>
     internal static class NotificationGuardTests
     {
-        private static readonly Regex BindingPattern = new(@"\{(?:x:Bind|Binding)\s+([^},]+)", RegexOptions.Compiled);
-
-        private static readonly string[] ForbiddenGlobalTokens =
-        {
-            "Notification", "NoticeQueue", "NoticeHandle", "Silent", "NoticeSnapshot"
-        };
-
         internal static void Register(TestRunner runner)
         {
             runner
                 .Add("notify.guard", "业务代码不再直接调用旧 ShowMessage", NoLegacyShowMessageCallSites)
                 .Add("notify.guard", "页面 XAML 不绑定 MessageInfo / ResultMessage", NoLegacyForwarderBindings)
-                .Add("notify.guard", "InfoBar 只绑定页面就地提示状态", InfoBarBindsPageLocalState);
+                .Add("notify.guard", "页面不再保留 InfoBar 就地提示", NoPageInfoBar);
         }
 
         private static void NoLegacyShowMessageCallSites()
@@ -58,40 +50,16 @@ namespace Test.Suites
                 $"以下位置仍在绑定旧转发类：{string.Join("、", violations)}");
         }
 
-        private static void InfoBarBindsPageLocalState()
+        private static void NoPageInfoBar()
         {
-            var problems = new List<string>();
-            var blocks = EnumerateInfoBarBlocks().ToList();
-            Assert.True(blocks.Count > 0, "未扫描到任何 InfoBar，护栏会失去意义。");
+            var leftovers = EnumerateInfoBarBlocks()
+                .Select(item => Path.GetFileName(item.File))
+                .Distinct()
+                .ToList();
 
-            foreach (var (file, block) in blocks)
-            {
-                var name = Path.GetFileName(file);
-
-                if (!block.Contains("IsOpen=", StringComparison.Ordinal))
-                {
-                    problems.Add($"{name}: InfoBar 缺少 IsOpen 绑定");
-                }
-
-                foreach (Match match in BindingPattern.Matches(block))
-                {
-                    var target = match.Groups[1].Value.Trim();
-                    if (!target.StartsWith("ViewModel.", StringComparison.Ordinal))
-                    {
-                        problems.Add($"{name}: 绑定目标「{target}」不是页面自己的 ViewModel 状态");
-                    }
-
-                    foreach (var token in ForbiddenGlobalTokens)
-                    {
-                        if (target.Contains(token, StringComparison.OrdinalIgnoreCase))
-                        {
-                            problems.Add($"{name}: 绑定目标「{target}」指向全局通知状态");
-                        }
-                    }
-                }
-            }
-
-            Assert.True(problems.Count == 0, string.Join("；", problems));
+            Assert.True(
+                leftovers.Count == 0,
+                $"以下页面仍有 InfoBar 就地提示：{string.Join("、", leftovers)}");
         }
 
         private static int CountLegacyCallSites()
@@ -103,7 +71,6 @@ namespace Test.Suites
             }
 
             return Directory.GetFiles(junEcho, "*.cs", SearchOption.AllDirectories)
-                .Where(file => !file.EndsWith("ResultMessage.cs", StringComparison.OrdinalIgnoreCase))
                 .Sum(file => File.ReadAllLines(file).Count(line => line.Contains("ShowMessage(", StringComparison.Ordinal)));
         }
 

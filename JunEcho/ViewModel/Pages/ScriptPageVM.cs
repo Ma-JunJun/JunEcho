@@ -4,7 +4,6 @@ using CommonModel.Entities.Navigation.Impl;
 using JunEcho.Services;
 using CommonModel.Entities.Navigation;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -22,7 +21,7 @@ namespace JunEcho.ViewModel.Pages;
 public partial class ScriptPageVM : ObservableObject
 {
     private readonly IScriptService _scriptService;
-    private readonly IDispatcherService _dispatcher;
+    private readonly DispatcherQueue? _uiQueue = DispatcherQueue.GetForCurrentThread();
     private readonly INotificationService _notifications;
 
     [ObservableProperty]
@@ -37,18 +36,6 @@ public partial class ScriptPageVM : ObservableObject
     [ObservableProperty]
     private bool isLoading;
 
-    [ObservableProperty]
-    private bool isInlineNoticeOpen;
-
-    [ObservableProperty]
-    private string inlineNoticeTitle = string.Empty;
-
-    [ObservableProperty]
-    private string inlineNoticeMessage = string.Empty;
-
-    [ObservableProperty]
-    private InfoBarSeverity inlineNoticeSeverity = InfoBarSeverity.Success;
-
 
     public ObservableCollection<Chat> RootChats { get; } = [];
 
@@ -58,16 +45,14 @@ public partial class ScriptPageVM : ObservableObject
     private readonly IWindowAdsorptionService _windowAdsorption;
     private readonly IAppSettingsService _settings;
     private static readonly Random _rng = new();
-    private DispatcherQueueTimer? _inlineCloseTimer;
     private nint _boundRootHwnd;
     private bool _detached;
     private bool _randomSendFromParent;
 
-    public ScriptPageVM(IScriptService scriptService, IDispatcherService dispatcher, IAdsorptionSettings adsorption, IWindowAdsorptionService windowAdsorption, INotificationService notifications, IAppSettingsService settings)
+    public ScriptPageVM(IScriptService scriptService, IAdsorptionSettings adsorption, IWindowAdsorptionService windowAdsorption, INotificationService notifications, IAppSettingsService settings)
     {
         IsLoading = true;
         _scriptService = scriptService;
-        _dispatcher = dispatcher;
         _adsorption = adsorption;
         _windowAdsorption = windowAdsorption;
         _notifications = notifications;
@@ -279,7 +264,7 @@ public partial class ScriptPageVM : ObservableObject
     private async Task LoadTreeAsync(NavigationItem value)
     {
         var full = await BuildFullTreeAsync();
-        _dispatcher.TryEnqueue(() =>
+        RunOnUi(() =>
         {
             if (selectdItem != value) return;
             RootChats.Clear();
@@ -327,7 +312,13 @@ public partial class ScriptPageVM : ObservableObject
         var leaf = isLeaf ? chat : FindRandomLeaf(chat);
         if (leaf == null)
         {
-            ShowInline("错误", "额哦~ 没选中哦~", InfoBarSeverity.Error);
+            _notifications.Show(new NoticeRequest(
+                NoticeLevel.Error,
+                "额哦~ 没选中哦~",
+                "错误",
+                DedupeKey: ScriptPageNoticeKeys.ChatPickFailed,
+                DedupeMode: DedupeMode.Merge,
+                Scope: ScriptPageNoticeKeys.Scope));
             return;
         }
         if (_adsorption.AdsorptionState)
@@ -356,81 +347,38 @@ public partial class ScriptPageVM : ObservableObject
                 Scope: ScriptPageNoticeKeys.Scope));
             return;
         }
-        ShowInline("警告", "嗯... 没打开吸附模式呢~", InfoBarSeverity.Warning);
+        _notifications.Show(new NoticeRequest(
+            NoticeLevel.Warning,
+            "嗯... 没打开吸附模式呢~",
+            "警告",
+            DedupeKey: ScriptPageNoticeKeys.ChatSendNoAdsorption,
+            DedupeMode: DedupeMode.Merge,
+            Scope: ScriptPageNoticeKeys.Scope));
     }
 
     /// <summary>
-    /// 页面内 InfoBar 专用：这两类提示必须留在页面内，直接驱动本页自己的通知属性，
-    /// 不经过全局通知服务，也不复用旧的转发类。
+    /// 这两类提示属于纯操作反馈（未选中、吸附未开启），已收敛到全局通知服务。
     /// </summary>
-    private void ShowInline(string title, string message, InfoBarSeverity severity)
-    {
-        InlineNoticeTitle = title;
-        InlineNoticeMessage = message;
-        InlineNoticeSeverity = severity;
-        IsInlineNoticeOpen = true;
-
-        RestartInlineCloseTimer(severity);
-    }
-
-    /// <summary>
-    /// 页面内 InfoBar 的自动收起：信息 4 秒、警告 5 秒、错误常驻（沿用迁移前行为）。
-    /// 计时器归本页所有；同一页面连续提示会先停掉旧计时器，不会叠加。
-    /// </summary>
-    private void RestartInlineCloseTimer(InfoBarSeverity severity)
-    {
-        CancelInlineCloseTimer();
-
-        var seconds = severity switch
-        {
-            InfoBarSeverity.Error => 0,
-            InfoBarSeverity.Warning => 5,
-            InfoBarSeverity.Informational => 4,
-            _ => 3,
-        };
-        if (seconds <= 0) return;
-
-        var queue = DispatcherQueue.GetForCurrentThread();
-        if (queue is null) return;
-
-        var timer = queue.CreateTimer();
-        timer.Interval = TimeSpan.FromSeconds(seconds);
-        timer.IsRepeating = false;
-        timer.Tick += OnInlineCloseTick;
-        _inlineCloseTimer = timer;
-        timer.Start();
-    }
-
-    private void OnInlineCloseTick(DispatcherQueueTimer sender, object args)
-    {
-        sender.Stop();
-        if (!ReferenceEquals(sender, _inlineCloseTimer)) return;
-
-        _inlineCloseTimer = null;
-        IsInlineNoticeOpen = false;
-    }
-
-    /// <summary>页面卸载时调用，避免计时器在页面销毁后回写。</summary>
-    public void CancelInlineCloseTimer()
-    {
-        if (_inlineCloseTimer is null) return;
-
-        _inlineCloseTimer.Stop();
-        _inlineCloseTimer.Tick -= OnInlineCloseTick;
-        _inlineCloseTimer = null;
-    }
 
     // ── 目标窗口 → 话术页绑定 ──
+
+    /// <summary>已在该线程则直接执行，否则入队；拿不到 UI 队列时宁可不执行，也不跨线程写。</summary>
+    private void RunOnUi(Action action)
+    {
+        if (_uiQueue is null) return;
+        if (_uiQueue.HasThreadAccess) action();
+        else _uiQueue.TryEnqueue(() => action());
+    }
 
     private void OnTargetEntered(AdsorptionTargetInfo info)
     {
         // 事件可能来自监控线程，切页与读设置统一回 UI 线程。
-        _dispatcher.TryEnqueue(() => TryApplyScriptPageBinding(info));
+        RunOnUi(() => TryApplyScriptPageBinding(info));
     }
 
     private void OnTargetLeft()
     {
-        _dispatcher.TryEnqueue(() => _boundRootHwnd = 0);
+        RunOnUi(() => _boundRootHwnd = 0);
     }
 
     /// <summary>
@@ -499,7 +447,6 @@ public partial class ScriptPageVM : ObservableObject
         _settings.Changed -= OnSettingsChanged;
         _windowAdsorption.TargetEntered -= OnTargetEntered;
         _windowAdsorption.TargetLeft -= OnTargetLeft;
-        CancelInlineCloseTimer();
     }
 
     public async Task OnNodeDroppedAsync(Chat dragged)
@@ -524,6 +471,8 @@ internal static class ScriptPageNoticeKeys
     public const string ChatAdd = "script.chat.add";
     public const string ChatSend = "script.chat.send";
     public const string ChatSendFailed = "script.chat.send.failed";
+    public const string ChatPickFailed = "script.chat.pick.failed";
+    public const string ChatSendNoAdsorption = "script.chat.send.no-adsorption";
 }
 
 

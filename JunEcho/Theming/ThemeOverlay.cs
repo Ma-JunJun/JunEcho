@@ -50,8 +50,8 @@ namespace JunEcho.Theming
                     ?? new SolidColorBrush(Colors.Transparent),
                 surface.CornerRadius?.Value ?? 8,
                 Math.Clamp(surface.Opacity?.Value ?? 1, 0, 1),
-                candidate.ItemHeight?.Value ?? ThemeCatalog.DefaultCandidateRowHeight,
-                candidate.ContentPadding?.Value ?? ThemeCatalog.DefaultCandidateContentPadding);
+                candidate.ItemHeight?.Value ?? SuperInputThemeScopes.DefaultCandidateRowHeight,
+                candidate.ContentPadding?.Value ?? SuperInputThemeScopes.DefaultCandidateContentPadding);
         }
     }
 }

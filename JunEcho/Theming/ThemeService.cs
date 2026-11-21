@@ -37,6 +37,12 @@ namespace JunEcho.Theming
             foreach (var profile in _document.Profiles)
             {
                 ThemeCatalog.EnsureScopes(profile);
+
+                // 补齐空条目：旧皮肤缺少模块新增键时补默认值，已有样式一律不动。
+                ThemeCatalog.ApplyRegisteredDefaults(
+                    profile,
+                    ThemeCatalog.GetPreset(profile.Id),
+                    fillEmptyOnly: true);
             }
 
             _active = _document.ActiveOrDefault().Clone();

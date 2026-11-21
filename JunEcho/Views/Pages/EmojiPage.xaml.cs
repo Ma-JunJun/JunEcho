@@ -15,7 +15,6 @@ using Microsoft.UI.Xaml.Input;
 
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
@@ -27,14 +26,11 @@ namespace JunEcho.Views.Pages
 {
     public sealed partial class EmojiPage : Page
     {
-        private static readonly string EmojiRegionKey = ThemeKeys.Page(PageTag.EMOJI);
+        private static readonly string EmojiRegionKey = EmojiThemeKeys.Page;
 
         private static IThemeService Theme => App.Current.Services.GetService<IThemeService>()!;
 
         private static INotificationService Notification => App.Current.Services.GetRequiredService<INotificationService>();
-
-        /// <summary>页面内就地提示的自动收起计时（与警告类 5 秒一致）。</summary>
-        private readonly DispatcherTimer _adsorptionWarningTimer = new() { Interval = TimeSpan.FromSeconds(5) };
 
         /// <summary>操作结果走全局通知，同一操作反复触发时按 DedupeKey 合并。</summary>
         private static void NotifyResult(string title, string message, string dedupeKey)
@@ -53,39 +49,10 @@ namespace JunEcho.Views.Pages
         public EmojiPage()
         {
             InitializeComponent();
+            ThemeScope.SetRegion(this, EmojiThemeKeys.Page);
             this.DataContext = ViewModel;
             this.Loaded += EmojiPage_Loaded;
             this.Unloaded += EmojiPage_Unloaded;
-
-            _adsorptionWarningTimer.Tick += AdsorptionWarningTimer_Tick;
-            ViewModel.PropertyChanged += ViewModel_PropertyChanged;
-            ViewModel.AdsorptionWarningRaised += ViewModel_AdsorptionWarningRaised;
-        }
-
-        /// <summary>连续触发时重置计时，始终只有一个计时器在跑。</summary>
-        private void ViewModel_AdsorptionWarningRaised(object? sender, EventArgs e)
-        {
-            _adsorptionWarningTimer.Stop();
-            _adsorptionWarningTimer.Start();
-        }
-
-        /// <summary>提示被关闭（含用户手动关闭）后停止计时。</summary>
-        private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(EmojiPageVM.IsAdsorptionWarningOpen) && ViewModel?.IsAdsorptionWarningOpen != true)
-            {
-                _adsorptionWarningTimer.Stop();
-            }
-        }
-
-        private void AdsorptionWarningTimer_Tick(object? sender, object e)
-        {
-            _adsorptionWarningTimer.Stop();
-
-            if (ViewModel != null)
-            {
-                ViewModel.IsAdsorptionWarningOpen = false;
-            }
         }
 
         private async void EmojiPage_Loaded(object sender, RoutedEventArgs e)
@@ -97,22 +64,24 @@ namespace JunEcho.Views.Pages
         }
 
         /// <summary>数据模板内元素按当前主题落值（覆盖虚拟化后新建的元素）。</summary>
-        private void ThemedText_Loaded(object sender, RoutedEventArgs e)
+        private void GroupHeaderText_Loaded(object sender, RoutedEventArgs e)
+            => ApplyEmojiText(sender, EmojiThemeKeys.GroupHeader);
+
+        private void GroupZoomOutText_Loaded(object sender, RoutedEventArgs e)
+            => ApplyEmojiText(sender, EmojiThemeKeys.GroupZoomOut);
+
+        private void ApplyEmojiText(object sender, string controlKey)
         {
             if (sender is FrameworkElement element)
             {
+                ThemeProperties.SetControlKey(element, controlKey);
                 ThemeVisualTree.ApplyTo(element, Theme, EmojiRegionKey);
             }
         }
 
         private void EmojiPage_Unloaded(object sender, RoutedEventArgs e)
         {
-            _adsorptionWarningTimer.Stop();
-
             if (ViewModel == null) return;
-
-            ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
-            ViewModel.AdsorptionWarningRaised -= ViewModel_AdsorptionWarningRaised;
 
             DataContext = null;
             foreach (var group in ViewModel.ItemGroups)

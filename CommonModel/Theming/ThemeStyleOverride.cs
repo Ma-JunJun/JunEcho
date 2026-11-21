@@ -34,6 +34,18 @@ namespace CommonModel.Theming
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? Extensions { get; set; }
 
+        /// <summary>该层是否没有任何覆盖（用于加载旧皮肤时只补空条目）。</summary>
+        [JsonIgnore]
+        public bool IsEmpty
+            => Colors.Count == 0
+                && Font is null
+                && CornerRadius is null
+                && Opacity is null
+                && BorderThickness is null
+                && ItemHeight is null
+                && ContentPadding is null
+                && (Extensions is null || Extensions.Count == 0);
+
         public string? GetColor(ThemeColorSlot slot)
             => Colors.TryGetValue(slot, out var value) ? value : null;
 
