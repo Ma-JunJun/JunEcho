@@ -7,8 +7,10 @@ namespace CommonModel.Settings
     /// <summary>
     /// app-settings.json 的默认实现：原子写、损坏备份、延迟合并保存。
     /// 与主题配置完全分离，互不影响。
+    /// <para>默认路径只能来自 <see cref="Common.AppDataPaths.AppSettings"/>；
+    /// 构造传入的路径仅用于测试/宿主替换，本类不拼接任何基准目录。</para>
     /// </summary>
-    public sealed class JsonAppSettingsService : IAppSettingsService, IDisposable
+    public sealed class JsonAppSettingsService : IAppSettingsService, IAppSettingsDiagnostics, IDisposable
     {
         /// <summary>延迟合并保存的等待时间（拖动类高频设置使用）。</summary>
         private const int DebounceMilliseconds = 400;
@@ -39,6 +41,9 @@ namespace CommonModel.Settings
 
         /// <summary>最近一次保存/备份失败的原因；成功时为 null。</summary>
         public Exception? LastError { get; private set; }
+
+        /// <inheritdoc />
+        public string? LastBackupFilePath { get; private set; }
 
         public bool AdsorptionEnabled
         {
@@ -658,6 +663,7 @@ namespace CommonModel.Settings
                 }
 
                 File.Move(_filePath, backupPath);
+                LastBackupFilePath = backupPath;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

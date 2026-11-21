@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using JunEcho.Model.Entities;
 using JunEcho.Services;
 using JunEcho.Theming;
+using JunEcho.Threading;
 using JunEcho.ViewModel.Base;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -161,7 +162,7 @@ namespace JunEcho.Views.Base
             ApplyWindowAppearance();
             SetCloaked(false);
 
-            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            UiThread.TryPost(DispatcherQueue, DispatcherQueuePriority.Low, () =>
             {
                 _opacityUnlocked = true;
                 ApplyWindowAppearance();
@@ -180,7 +181,7 @@ namespace JunEcho.Views.Base
             }
 
             _revealQueued = true;
-            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, RevealWindow);
+            UiThread.TryPost(DispatcherQueue, DispatcherQueuePriority.Low, RevealWindow);
         }
 
         /// <summary>
@@ -495,7 +496,7 @@ namespace JunEcho.Views.Base
 
             // 可见后：主模块的 ThemeRuntimeHost 同步应用内容层样式，
             // 这里排到 UI 队列末尾，保证窗口级设置最终生效。
-            DispatcherQueue.TryEnqueue(ApplyWindowAppearance);
+            UiThread.TryPost(DispatcherQueue, DispatcherQueuePriority.Normal, ApplyWindowAppearance);
         }
 
         private void ApplyWindowAppearance()
@@ -600,7 +601,7 @@ namespace JunEcho.Views.Base
 
         private void MessageListenerProc(object recipient, WindowMessage<object> message)
         {
-            DispatcherQueue.TryEnqueue(async () =>
+            UiThread.TryInvoke(DispatcherQueue, async () =>
             {
                 switch (message.action)
                 {
@@ -642,7 +643,7 @@ namespace JunEcho.Views.Base
                         // 改扩展样式位、创建浮窗这类副作用一律延后到当前布局周期之外，
                         // 不插在吸附几何通知之间，避免瞬态尺寸被采样后回写。
                         var adsorptionHwnd = this.GetWindowHandle();
-                        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+                        UiThread.TryPost(DispatcherQueue, DispatcherQueuePriority.Low, () =>
                         {
                             WindowHelper.NoActivateWindow(adsorptionHwnd);
                             SyncSuperInputWindow();
@@ -657,7 +658,7 @@ namespace JunEcho.Views.Base
                         _adsorptionNoActivate = false;
                         _interactionOverride = false;
                         var unadsorptionHwnd = this.GetWindowHandle();
-                        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low,
+                        UiThread.TryPost(DispatcherQueue, DispatcherQueuePriority.Low,
                             () => WindowHelper.ActivateWindow(unadsorptionHwnd));
                         break;
                 }
@@ -789,12 +790,12 @@ namespace JunEcho.Views.Base
                 return;
             }
 
-            DispatcherQueue.TryEnqueue(SyncSuperInputWindow);
+            UiThread.TryInvoke(DispatcherQueue, SyncSuperInputWindow);
         }
 
         private void OnAdsorptionTargetEntered(AdsorptionTargetInfo info)
         {
-            DispatcherQueue.TryEnqueue(() =>
+            UiThread.TryInvoke(DispatcherQueue, () =>
             {
                 if (_appSettings?.SuperInputEnabled != true || !_adsorptionActive)
                 {
@@ -818,7 +819,7 @@ namespace JunEcho.Views.Base
 
             var overlay = _superInputWindow;
             var geometry = rect;
-            DispatcherQueue.TryEnqueue(() => overlay.UpdateTargetGeometry(geometry));
+            UiThread.TryInvoke(DispatcherQueue, () => overlay.UpdateTargetGeometry(geometry));
         }
 
         private void SyncSuperInputWindow()

@@ -7,6 +7,17 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildProjectDirectory)\..\</RepoRoot>
+    <JunEchoDir>$(RepoRoot)JunEcho\</JunEchoDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 仓库布局的唯一定义处：C# 侧通过 RepoLayout 读取，禁止再写死目录名与解决方案名。 -->
+    <AssemblyMetadata Include="RepositoryRoot" Value="$(RepoRoot)" />
+    <AssemblyMetadata Include="JunEchoProjectDirectory" Value="$(JunEchoDir)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Win32Library\Win32Library.csproj" />
   </ItemGroup>
@@ -15,10 +26,10 @@
        以“链接编译”方式把同一份生产源码编进测试程序集，保证测的是实现本身，
        不改动 JunEcho 目录；源码路径变更时此处会编译失败并暴露出来。 -->
   <ItemGroup>
-    <Compile Include="..\JunEcho\Services\INotificationService.cs" Link="Linked\INotificationService.cs" />
-    <Compile Include="..\JunEcho\Services\Impl\NotificationQueue.cs" Link="Linked\NotificationQueue.cs" />
-    <Compile Include="..\JunEcho\Services\Impl\NoticeLayout.cs" Link="Linked\NoticeLayout.cs" />
-    <Compile Include="..\JunEcho\Services\Impl\SilentNoticeLedger.cs" Link="Linked\SilentNoticeLedger.cs" />
+    <Compile Include="$(JunEchoDir)Services\INotificationService.cs" Link="Linked\INotificationService.cs" />
+    <Compile Include="$(JunEchoDir)Services\Impl\NotificationQueue.cs" Link="Linked\NotificationQueue.cs" />
+    <Compile Include="$(JunEchoDir)Services\Impl\NoticeLayout.cs" Link="Linked\NoticeLayout.cs" />
+    <Compile Include="$(JunEchoDir)Services\Impl\SilentNoticeLedger.cs" Link="Linked\SilentNoticeLedger.cs" />
   </ItemGroup>
 
 </Project>

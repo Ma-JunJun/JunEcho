@@ -14,6 +14,8 @@ using Win32Library.Window;
 
 using CommonModel.Common.Enums;
 using CommonModel.Settings;
+using CommonModel.Theming;
+using JunEcho.Threading;
 using JunEcho.Model.Entities;
 
 namespace JunEcho.ViewModel.Pages;
@@ -21,7 +23,7 @@ namespace JunEcho.ViewModel.Pages;
 public partial class ScriptPageVM : ObservableObject
 {
     private readonly IScriptService _scriptService;
-    private readonly DispatcherQueue? _uiQueue = DispatcherQueue.GetForCurrentThread();
+    private readonly DispatcherQueue? _uiQueue = UiThread.Capture();
     private readonly INotificationService _notifications;
 
     [ObservableProperty]
@@ -264,7 +266,7 @@ public partial class ScriptPageVM : ObservableObject
     private async Task LoadTreeAsync(NavigationItem value)
     {
         var full = await BuildFullTreeAsync();
-        RunOnUi(() =>
+        UiThread.TryInvoke(_uiQueue, () =>
         {
             if (selectdItem != value) return;
             RootChats.Clear();
@@ -362,23 +364,15 @@ public partial class ScriptPageVM : ObservableObject
 
     // ── 目标窗口 → 话术页绑定 ──
 
-    /// <summary>已在该线程则直接执行，否则入队；拿不到 UI 队列时宁可不执行，也不跨线程写。</summary>
-    private void RunOnUi(Action action)
-    {
-        if (_uiQueue is null) return;
-        if (_uiQueue.HasThreadAccess) action();
-        else _uiQueue.TryEnqueue(() => action());
-    }
-
     private void OnTargetEntered(AdsorptionTargetInfo info)
     {
         // 事件可能来自监控线程，切页与读设置统一回 UI 线程。
-        RunOnUi(() => TryApplyScriptPageBinding(info));
+        UiThread.TryInvoke(_uiQueue, () => TryApplyScriptPageBinding(info));
     }
 
     private void OnTargetLeft()
     {
-        RunOnUi(() => _boundRootHwnd = 0);
+        UiThread.TryInvoke(_uiQueue, () => _boundRootHwnd = 0);
     }
 
     /// <summary>
@@ -462,7 +456,8 @@ public partial class ScriptPageVM : ObservableObject
 /// <summary>话术页通知的去重键与作用域，集中管理避免散落字符串。</summary>
 internal static class ScriptPageNoticeKeys
 {
-    public const string Scope = "page.script";
+    // 与主题区域共用同一页作用域名，走公共门的工厂而不是另写字符串。
+    public static readonly string Scope = ThemeKeys.Page("script");
     public const string PageDelete = "script.page.delete";
     public const string PageRename = "script.page.rename";
     public const string PageAdd = "script.page.add";

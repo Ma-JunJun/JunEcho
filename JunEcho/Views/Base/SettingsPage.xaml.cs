@@ -9,6 +9,7 @@ using CommonModel.Theming;
 
 using JunEcho.Services;
 using JunEcho.Theming;
+using JunEcho.Threading;
 using JunEcho.ViewModel.Pages;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -89,7 +90,7 @@ namespace JunEcho.Views.Base
             }
 
             // 首帧 TwoWay 绑定会把 Slider/NumberBox 的初始值回写一次，延后一帧清掉误判的脏标记。
-            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ViewModel.ResetDirtyState);
+            UiThread.TryPost(DispatcherQueue, DispatcherQueuePriority.Low, ViewModel.ResetDirtyState);
 
             // 字体目录异步加载：不阻塞首屏，加载完成后自动填充下拉。
             _ = ViewModel.LoadFontCatalogAsync();
@@ -636,7 +637,7 @@ namespace JunEcho.Views.Base
             FontPicker.IsSuggestionListOpen = false;
 
             // 部分情况下 AutoSuggestBox 会在文本回写后异步再弹一次，这里补一次关闭。
-            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            UiThread.TryPost(DispatcherQueue, DispatcherQueuePriority.Low, () =>
             {
                 if (_fontSuggestionsSuppressed)
                 {
@@ -687,7 +688,7 @@ namespace JunEcho.Views.Base
         private void FontPicker_LostFocus(object sender, RoutedEventArgs e)
         {
             var version = _fontEditVersion;
-            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            UiThread.TryPost(DispatcherQueue, DispatcherQueuePriority.Low, () =>
             {
                 if (version != _fontEditVersion)
                 {

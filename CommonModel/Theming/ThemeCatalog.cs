@@ -194,12 +194,6 @@ namespace CommonModel.Theming
             new ScopeDescriptor(ThemeKeys.ControlType("TextBlock"), "文本")
         };
 
-        /// <summary>通知条目默认行高（DIP），取自统一尺寸来源。</summary>
-        public const double DefaultNotificationMinHeight = NotificationMetrics.ItemHeight;
-
-        /// <summary>通知条目默认内边距（DIP），取自统一尺寸来源。</summary>
-        public const double DefaultNotificationContentPadding = NotificationMetrics.ContentPadding;
-
         /// <summary>全部颜色槽位。</summary>
         public static IReadOnlyList<ThemeColorSlot> AllSlots { get; } =
             Enum.GetValues<ThemeColorSlot>();

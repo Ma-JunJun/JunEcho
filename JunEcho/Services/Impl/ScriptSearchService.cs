@@ -1,5 +1,6 @@
 using JunEcho.Services;
 
+using CommonModel.Utility;
 using SqlClient;
 using SqlClient.Entity;
 
@@ -20,8 +21,8 @@ namespace JunEcho.Services.Impl
         /// <summary>父链解析的深度上限，防止脏数据成环导致死循环。</summary>
         private const int MaxPageDepth = 64;
 
-        /// <summary>同一批写操作的合并窗口：期间多次失效只发一次 Changed。</summary>
-        private static readonly TimeSpan ChangedCoalesceDelay = TimeSpan.FromMilliseconds(120);
+        /// <summary>同一批写操作的合并窗口（毫秒）：期间多次失效只发一次 Changed。</summary>
+        private const int ChangedCoalesceMilliseconds = 120;
 
         /// <summary>优先队列比较器：值越小越"差"，堆顶即最该被淘汰的候选（更长、ID 更大）。</summary>
         private static readonly IComparer<Candidate> WorstFirst = Comparer<Candidate>.Create((a, b) =>
@@ -39,12 +40,12 @@ namespace JunEcho.Services.Impl
 
         private readonly SqliteHelper _sql;
         private readonly object _rebuildLock = new();
+        private readonly DebounceTimer _changedDebounce;
 
         private IReadOnlyList<Entry> _entries = Array.Empty<Entry>();
         private int _builtVersion = -1;
         private DateTime _builtFileTimeUtc;
         private Task? _rebuildTask;
-        private int _changedPending;
 
         private sealed record Entry(string ChatId, string Text, string? PageId, string? PageName);
 
@@ -59,6 +60,8 @@ namespace JunEcho.Services.Impl
         public ScriptSearchService(SqliteHelper sql)
         {
             _sql = sql;
+            // 复用公共层的防抖计时器：后台线程回调，连续失效只保留最后一次。
+            _changedDebounce = new DebounceTimer(ChangedCoalesceMilliseconds, RaiseChanged);
             ScriptSearchVersion.Subscribe(this);
         }
 
@@ -70,44 +73,32 @@ namespace JunEcho.Services.Impl
         /// 索引已失效后的通知入口：合并短时间内的多次失效，延迟到后台线程触发一次 Changed。
         /// 由版本号变更（写操作）与查询时的文件时间检测共同调用。
         /// </summary>
-        internal void NotifyInvalidated()
-        {
-            if (Interlocked.Exchange(ref _changedPending, 1) == 1)
-                return;
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await Task.Delay(ChangedCoalesceDelay).ConfigureAwait(false);
-                    Interlocked.Exchange(ref _changedPending, 0);
-                    RaiseChanged();
-                }
-                catch
-                {
-                    // 后台调度失败也不能影响写操作或查询。
-                    Interlocked.Exchange(ref _changedPending, 0);
-                }
-            });
-        }
+        internal void NotifyInvalidated() => _changedDebounce.Reset();
 
         private void RaiseChanged()
         {
-            var handlers = Changed;
-            if (handlers is null)
-                return;
-
-            // 逐个调用并吞掉订阅方异常：通知不能把写操作或查询带崩。
-            foreach (EventHandler handler in handlers.GetInvocationList())
+            try
             {
-                try
+                var handlers = Changed;
+                if (handlers is null)
+                    return;
+
+                // 逐个调用并吞掉订阅方异常：通知不能把写操作或查询带崩。
+                foreach (EventHandler handler in handlers.GetInvocationList())
                 {
-                    handler(this, EventArgs.Empty);
+                    try
+                    {
+                        handler(this, EventArgs.Empty);
+                    }
+                    catch
+                    {
+                        // ignored
+                    }
                 }
-                catch
-                {
-                    // ignored
-                }
+            }
+            catch
+            {
+                // 计时器回调里不允许抛出未处理异常。
             }
         }
 

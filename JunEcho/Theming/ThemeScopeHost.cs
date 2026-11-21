@@ -2,6 +2,9 @@ using System;
 
 using CommonModel.Theming;
 
+using JunEcho.Threading;
+
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
 namespace JunEcho.Theming
@@ -73,11 +76,7 @@ namespace JunEcho.Theming
                 return;
             }
 
-            var dispatcher = _root.DispatcherQueue;
-            if (dispatcher is null || !dispatcher.TryEnqueue(() => ApplyPopups()))
-            {
-                ApplyPopups();
-            }
+            UiThread.TryPost(_root.DispatcherQueue, DispatcherQueuePriority.Normal, ApplyPopups);
         }
 
         /// <summary>更新作用域键并立即重放。</summary>

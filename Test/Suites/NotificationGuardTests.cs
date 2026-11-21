@@ -9,8 +9,10 @@ namespace Test.Suites
 {
     /// <summary>
     /// 提示迁移护栏（源码扫描）：
-    /// 1) 页面 XAML 不得再绑定旧的 ResultMessage 转发类；
-    /// 2) 所有页面提示统一走全局通知，页面不再保留 InfoBar 就地提示。
+    /// 1) 业务代码不得再调用旧的 ShowMessage；
+    /// 2) 页面 XAML 不得再绑定旧的 MessageInfo / ResultMessage 转发类；
+    /// 3) 页面不再保留 InfoBar 就地提示。
+    /// 路径统一取自 RepoLayout（Test.csproj 的 MSBuild 元数据），不在用例里拼目录。
     /// </summary>
     internal static class NotificationGuardTests
     {
@@ -24,14 +26,22 @@ namespace Test.Suites
 
         private static void NoLegacyShowMessageCallSites()
         {
-            var callSites = CountLegacyCallSites();
+            var files = EnumerateSourceFiles();
+            Assert.True(files.Count > 0, $"未在 {RepoLayout.JunEchoDirectory} 扫描到源文件，护栏无法生效。");
+
+            var callSites = files.Sum(file =>
+                File.ReadAllLines(file).Count(line => line.Contains("ShowMessage(", StringComparison.Ordinal)));
+
             Assert.Equal(0, callSites, $"仍有 {callSites} 处业务代码直接调用 ShowMessage。");
         }
 
         private static void NoLegacyForwarderBindings()
         {
+            var files = EnumeratePageXaml();
+            Assert.True(files.Count > 0, $"未在 {RepoLayout.PageXamlDirectory} 扫描到页面 XAML，护栏无法生效。");
+
             var violations = new List<string>();
-            foreach (var file in EnumeratePageXaml())
+            foreach (var file in files)
             {
                 var name = Path.GetFileName(file);
                 var lines = File.ReadAllLines(file);
@@ -52,7 +62,10 @@ namespace Test.Suites
 
         private static void NoPageInfoBar()
         {
-            var leftovers = EnumerateInfoBarBlocks()
+            var files = EnumeratePageXaml();
+            Assert.True(files.Count > 0, $"未在 {RepoLayout.PageXamlDirectory} 扫描到页面 XAML，护栏无法生效。");
+
+            var leftovers = EnumerateInfoBarBlocks(files)
                 .Select(item => Path.GetFileName(item.File))
                 .Distinct()
                 .ToList();
@@ -62,30 +75,36 @@ namespace Test.Suites
                 $"以下页面仍有 InfoBar 就地提示：{string.Join("、", leftovers)}");
         }
 
-        private static int CountLegacyCallSites()
+        /// <summary>只扫生产源文件，排除构建产物，避免 obj 下生成的 XAML 代码造成误判。</summary>
+        private static List<string> EnumerateSourceFiles()
         {
-            var junEcho = Path.Combine(FindRepositoryRoot() ?? string.Empty, "JunEcho");
-            if (!Directory.Exists(junEcho))
-            {
-                return -1;
-            }
-
-            return Directory.GetFiles(junEcho, "*.cs", SearchOption.AllDirectories)
-                .Sum(file => File.ReadAllLines(file).Count(line => line.Contains("ShowMessage(", StringComparison.Ordinal)));
+            return Directory.Exists(RepoLayout.JunEchoDirectory)
+                ? Directory.GetFiles(RepoLayout.JunEchoDirectory, "*.cs", SearchOption.AllDirectories)
+                    .Where(file => !IsBuildOutput(file))
+                    .ToList()
+                : new List<string>();
         }
 
-        private static IEnumerable<string> EnumeratePageXaml()
+        private static List<string> EnumeratePageXaml()
         {
-            var views = Path.Combine(FindRepositoryRoot() ?? string.Empty, "JunEcho", "Views");
-            return Directory.Exists(views)
-                ? Directory.GetFiles(views, "*.xaml", SearchOption.AllDirectories)
-                : Array.Empty<string>();
+            return Directory.Exists(RepoLayout.PageXamlDirectory)
+                ? Directory.GetFiles(RepoLayout.PageXamlDirectory, "*.xaml", SearchOption.AllDirectories)
+                    .Where(file => !IsBuildOutput(file))
+                    .ToList()
+                : new List<string>();
+        }
+
+        private static bool IsBuildOutput(string path)
+        {
+            var separator = Path.DirectorySeparatorChar;
+            return path.Contains($"{separator}obj{separator}", StringComparison.OrdinalIgnoreCase)
+                   || path.Contains($"{separator}bin{separator}", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>把每个 InfoBar 元素（含多行属性）切成独立文本块。</summary>
-        private static IEnumerable<(string File, string Block)> EnumerateInfoBarBlocks()
+        private static IEnumerable<(string File, string Block)> EnumerateInfoBarBlocks(IEnumerable<string> files)
         {
-            foreach (var file in EnumeratePageXaml())
+            foreach (var file in files)
             {
                 var lines = File.ReadAllLines(file);
                 for (var i = 0; i < lines.Length; i++)
@@ -110,22 +129,6 @@ namespace Test.Suites
                     yield return (file, builder.ToString());
                 }
             }
-        }
-
-        private static string? FindRepositoryRoot()
-        {
-            var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            for (var i = 0; i < 8 && directory is not null; i++)
-            {
-                if (File.Exists(Path.Combine(directory.FullName, "JunEcho.slnx")))
-                {
-                    return directory.FullName;
-                }
-
-                directory = directory.Parent;
-            }
-
-            return null;
         }
     }
 }

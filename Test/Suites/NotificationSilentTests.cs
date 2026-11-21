@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
 
 using JunEcho.Services;
@@ -16,7 +14,8 @@ namespace Test.Suites
         {
             runner
                 .Add("notify.silent", "静默矩阵：只有非错误的显式静默才走静默", ShouldSilenceMatrix)
-                .Add("notify.silent", "错误 + Silent 强制进入可见队列", ErrorSilentIsPresented)
+                .Add("notify.silent", "错误 + Silent 在策略层不允许静默", ErrorCannotBeSilenced)
+                .Add("notify.silent", "错误 + Silent 路由为可见并进入可见队列", ErrorSilentRoutesToVisible)
                 .Add("notify.silent", "静默事件不占可见队列容量", SilentDoesNotConsumeVisibleCapacity)
                 .Add("notify.silent", "账本写满 200 后挤出最旧", LedgerEvictsOldestBeyondCapacity)
                 .Add("notify.silent", "快照返回副本，外部修改与后续写入互不影响", SnapshotIsCopy);
@@ -33,21 +32,31 @@ namespace Test.Suites
             Assert.False(NoticePolicy.ShouldSilence(NoticeLevel.Warning, silent: false));
         }
 
-        private static void ErrorSilentIsPresented()
+        /// <summary>
+        /// 只断言生产层的策略结果；路由由 NotificationService 负责，测试不再自己写
+        /// "if 静默则入账本，否则入队列" 的第二套实现。
+        /// </summary>
+        private static void ErrorCannotBeSilenced()
+        {
+            Assert.False(NoticePolicy.ShouldSilence(NoticeLevel.Error, silent: true));
+            Assert.False(NoticePolicy.ShouldSilence(NoticeLevel.Error, silent: false));
+        }
+
+        /// <summary>
+        /// 走向由生产层 <see cref="NoticePolicy.Route"/> 决定，测试只按结果投放，
+        /// 不再自行判断级别与 Silent。
+        /// </summary>
+        private static void ErrorSilentRoutesToVisible()
         {
             var clock = new FakeClock();
             var queue = new NotificationQueue(() => clock.Now);
             var ledger = new SilentNoticeLedger();
 
             var request = new NoticeRequest(NoticeLevel.Error, "必须被看到", Silent: true);
-            if (NoticePolicy.ShouldSilence(request.Level, request.Silent))
-            {
-                ledger.Add(request);
-            }
-            else
-            {
-                queue.Enqueue(request);
-            }
+            var route = NoticePolicy.Route(request);
+            Assert.Equal(NoticeRoute.Visible, route, "错误即使标记静默也必须可见。");
+
+            Dispatch(route, request, queue, ledger);
 
             Assert.Equal(1, queue.Items.Count);
             Assert.Equal(NoticeLevel.Error, queue.Items[0].Level);
@@ -67,11 +76,14 @@ namespace Test.Suites
 
             for (var i = 1; i <= 5; i++)
             {
-                var silent = new NoticeRequest(NoticeLevel.Success, $"静默{i}", Silent: true);
-                if (NoticePolicy.ShouldSilence(silent.Level, silent.Silent))
-                {
-                    ledger.Add(silent);
-                }
+                var request = new NoticeRequest(
+                    i % 2 == 0 ? NoticeLevel.Warning : NoticeLevel.Info,
+                    $"静默{i}",
+                    Silent: true);
+                var route = NoticePolicy.Route(request);
+                Assert.Equal(NoticeRoute.Silent, route, "显式静默的信息/警告应走静默通道。");
+
+                Dispatch(route, request, queue, ledger);
             }
 
             Assert.Equal(3, queue.Items.Count);
@@ -79,6 +91,26 @@ namespace Test.Suites
             Assert.Equal(5, ledger.Count);
             Assert.SequenceEqual(new[] { "静默1", "静默2", "静默3", "静默4", "静默5" },
                 ledger.Snapshot().Select(r => r.Message));
+        }
+
+        /// <summary>执行层：把生产层的路由结果投放到对应通道。</summary>
+        private static void Dispatch(
+            NoticeRoute route,
+            NoticeRequest request,
+            NotificationQueue queue,
+            SilentNoticeLedger ledger)
+        {
+            switch (route)
+            {
+                case NoticeRoute.Visible:
+                    queue.Enqueue(request);
+                    break;
+                case NoticeRoute.Silent:
+                    ledger.Add(request);
+                    break;
+                default:
+                    throw new InvalidOperationException($"未知的路由：{route}");
+            }
         }
 
         private static void LedgerEvictsOldestBeyondCapacity()
@@ -112,11 +144,10 @@ namespace Test.Suites
             ledger.Add(new NoticeRequest(NoticeLevel.Info, "C", Silent: true));
             Assert.Equal(2, snapshot.Count);
 
-            // 外部修改快照数组不得污染账本内部。
-            if (snapshot is NoticeRequest[] array)
-            {
-                array[0] = new NoticeRequest(NoticeLevel.Error, "被篡改");
-            }
+            // 外部修改快照数组不得污染账本内部；若不是数组则用例会空跑，必须显式失败。
+            Assert.True(snapshot is NoticeRequest[], "快照应返回 NoticeRequest 数组，否则副本隔离断言会空跑。");
+            var array = (NoticeRequest[])snapshot;
+            array[0] = new NoticeRequest(NoticeLevel.Error, "被篡改");
 
             Assert.SequenceEqual(new[] { "A", "B", "C" }, ledger.Snapshot().Select(r => r.Message));
         }

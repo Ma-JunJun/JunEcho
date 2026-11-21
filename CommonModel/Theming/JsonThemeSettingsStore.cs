@@ -7,6 +7,8 @@ namespace CommonModel.Theming
     /// <summary>
     /// 默认的 JSON 单文件持久化实现（主模块提供，保证设置页开箱可用）。
     /// 配置层如需更复杂的迁移/备份，可实现同一接口并在 DI 中替换。
+    /// <para>默认路径只能来自 <see cref="ThemePaths.SettingsFile"/>；
+    /// 构造传入的路径仅用于测试/宿主替换，本类不拼接任何基准目录。</para>
     /// </summary>
     public sealed class JsonThemeSettingsStore : IThemeSettingsStore, IThemeSettingsStoreDiagnostics
     {

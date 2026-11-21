@@ -95,8 +95,8 @@ namespace JunEcho.Theming
             }
 
             entry.Style.SetColor(ThemeColorSlot.Icon, iconColor);
-            entry.Style.ItemHeight = ThemeCatalog.DefaultNotificationMinHeight;
-            entry.Style.ContentPadding = ThemeCatalog.DefaultNotificationContentPadding;
+            entry.Style.ItemHeight = NotificationMetrics.ItemHeight;
+            entry.Style.ContentPadding = NotificationMetrics.ContentPadding;
         }
     }
 }

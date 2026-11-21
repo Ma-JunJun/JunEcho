@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
 using JunEcho.Services;
+using JunEcho.Threading;
 
 using Microsoft.UI.Dispatching;
 
@@ -58,7 +59,7 @@ namespace JunEcho.ViewModel.Base
         {
             _search = search;
             _settings = settings;
-            _dispatcher = DispatcherQueue.GetForCurrentThread();
+            _dispatcher = UiThread.Capture();
             _search.Changed += OnSearchSourceChanged;
         }
 
@@ -85,13 +86,11 @@ namespace JunEcho.ViewModel.Base
                 return;
             }
 
-            var enqueued = dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>
-            {
-                Interlocked.Exchange(ref _refreshQueued, 0);
-                QueueRefresh();
-            });
-
-            if (!enqueued)
+            if (!UiThread.TryInvoke(dispatcher, () =>
+                {
+                    Interlocked.Exchange(ref _refreshQueued, 0);
+                    QueueRefresh();
+                }))
             {
                 Interlocked.Exchange(ref _refreshQueued, 0);
             }
@@ -187,19 +186,6 @@ namespace JunEcho.ViewModel.Base
             return false;
         }
 
-        /// <summary>WinUI 3 没有可靠的 UI 同步上下文，结果一律显式切回 UI 线程再改集合。</summary>
-        private void RunOnUiThread(Action action)
-        {
-            var dispatcher = _dispatcher;
-            if (dispatcher is null || dispatcher.HasThreadAccess)
-            {
-                action();
-                return;
-            }
-
-            dispatcher.TryEnqueue(DispatcherQueuePriority.Normal, () => action());
-        }
-
         private async Task SearchAfterDebounceAsync(string? value)
         {
             if (_disposed)
@@ -217,7 +203,7 @@ namespace JunEcho.ViewModel.Base
             var keyword = value?.Trim() ?? string.Empty;
 
             // 每次输入先清空旧候选：空输入不查，非空也先清掉上一次的结果再等去抖。
-            RunOnUiThread(() =>
+            UiThread.TryInvoke(_dispatcher, () =>
             {
                 if (!_disposed && version == _searchVersion)
                 {
@@ -278,7 +264,7 @@ namespace JunEcho.ViewModel.Base
                 items.Add(new SuperInputCandidate(hit.Text, hit.PageName, hit.MatchKind, hit.MatchedIndices));
             }
 
-            RunOnUiThread(() =>
+            UiThread.TryInvoke(_dispatcher, () =>
             {
                 if (!_disposed && version == _searchVersion)
                 {

@@ -14,6 +14,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using JunEcho.Services;
 using JunEcho.Theming;
+using JunEcho.Threading;
 
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
@@ -1296,13 +1297,14 @@ namespace JunEcho.ViewModel.Pages
 
         private void ApplyPreview()
         {
-            if (_dispatcher is null || _dispatcher.HasThreadAccess)
+            if (_dispatcher is null)
             {
+                // 保留原语义：拿不到 UI 队列时直接在当前线程执行，不丢弃预览。
                 _theme.Preview(_profile.Clone());
                 return;
             }
 
-            _dispatcher.TryEnqueue(() => _theme.Preview(_profile.Clone()));
+            UiThread.TryInvoke(_dispatcher, () => _theme.Preview(_profile.Clone()));
         }
 
         /// <summary>把界面字段写回工作副本（颜色槽位由 ColorSlotEditor 直接改工作副本）。</summary>

@@ -71,7 +71,7 @@ namespace CommonModel.Entities
                 // 首次访问时，从Source推导缓存路径
                 if (string.IsNullOrEmpty(_cacheSource) && !string.IsNullOrEmpty(Source))
                 {
-                    var cacheDir = Path.Combine(CommonModel.Common.AppDataPaths.Emoji, "Cache");
+                    var cacheDir = CommonModel.Common.AppDataPaths.EmojiCache;
                     var fileName = Path.GetFileNameWithoutExtension(Path.GetFileName(Source)) + ".jpg";
                     _cacheSource = Path.Combine(cacheDir, fileName);
                 }

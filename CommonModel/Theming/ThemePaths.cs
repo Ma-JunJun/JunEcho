@@ -1,8 +1,9 @@
 namespace CommonModel.Theming
 {
     /// <summary>
-    /// 主题相关文件路径（集中管理，避免散落）。
-    /// 目录集中在 %LocalAppData%/JunEcho 下，与 AppDataPaths 保持一致。
+    /// 主题相关文件路径（主题子域门面）。
+    /// <para>必须由 <see cref="Common.AppDataPaths.Root"/> 派生，不得自行读取 LocalApplicationData；
+    /// 新代码只使用本类（或主题服务接口），不要再使用 AppDataPaths.Theme* 兼容别名。</para>
     /// </summary>
     public static class ThemePaths
     {

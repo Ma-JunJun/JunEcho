@@ -2,6 +2,7 @@
 
 using JunEcho.Model.Entities;
 using JunEcho.Services;
+using JunEcho.Threading;
 
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
@@ -88,7 +89,7 @@ namespace JunEcho.Services.Impl
             }
             else
             {
-                _dispatcher.TryEnqueue(ApplyEffectiveState);
+                UiThread.TryInvoke(_dispatcher, ApplyEffectiveState);
             }
         }
 
@@ -313,7 +314,11 @@ namespace JunEcho.Services.Impl
                     {
                         if (_window is not null)
                         {
-                            scale = _window.GetDpiForWindow() / 96d;
+                            scale = WindowHelper.GetDpiForWindow(_window.GetWindowHandle()) / 96d;
+                            if (scale <= 0)
+                            {
+                                scale = 1d;
+                            }
                         }
                     }
                     catch
@@ -371,7 +376,7 @@ namespace JunEcho.Services.Impl
                 return;
             }
 
-            _dispatcher?.TryEnqueue(() => _appWindow?.Hide());
+            UiThread.TryInvoke(_dispatcher, () => _appWindow?.Hide());
         }
 
         /// <summary>交互结束时的前台既不是本窗口也不是吸附目标，说明用户已经离开吸附场景。</summary>
@@ -464,7 +469,7 @@ namespace JunEcho.Services.Impl
                 return;
             }
 
-            _dispatcher?.TryEnqueue(() =>
+            UiThread.TryInvoke(_dispatcher, () =>
             {
                 _appWindow?.Hide();
             });
@@ -513,7 +518,7 @@ namespace JunEcho.Services.Impl
 
             var oldRect = Interlocked.Exchange(ref _rectWatcher, null);
 
-            _dispatcher?.TryEnqueue(() =>
+            UiThread.TryInvoke(_dispatcher, () =>
             {
                 _rectWatcher = new WindowRectWatcher(rootHwnd);
                 SubscribeRectWatcher();
@@ -545,7 +550,7 @@ namespace JunEcho.Services.Impl
         private void OnTargetNormalized(nint hwnd, WindowRECT target)
         {
             if (target == null) return;
-            _dispatcher?.TryEnqueue(() =>
+            UiThread.TryInvoke(_dispatcher, () =>
             {
                 VisibilityChanged?.Invoke(true);
                 TargetGeometryChanged?.Invoke(target);
@@ -556,7 +561,7 @@ namespace JunEcho.Services.Impl
         private void OnTargetRestored(nint hwnd, WindowRECT target)
         {
             if (target == null) return;
-            _dispatcher?.TryEnqueue(() =>
+            UiThread.TryInvoke(_dispatcher, () =>
             {
                 VisibilityChanged?.Invoke(true);
                 TargetGeometryChanged?.Invoke(target);
@@ -567,24 +572,24 @@ namespace JunEcho.Services.Impl
         private void OnTargetMaximized(nint hwnd, WindowRECT target)
         {
 
-            _dispatcher?.TryEnqueue(() => VisibilityChanged?.Invoke(false));
+            UiThread.TryInvoke(_dispatcher, () => VisibilityChanged?.Invoke(false));
         }
 
         private void OnTargetMinimized(nint hwnd, WindowRECT target)
         {
             
-            _dispatcher?.TryEnqueue(() => VisibilityChanged?.Invoke(false));
+            UiThread.TryInvoke(_dispatcher, () => VisibilityChanged?.Invoke(false));
         }
 
         private void OnTargetClosed(nint hwnd)
         {
 
-            _dispatcher?.TryEnqueue(() => VisibilityChanged?.Invoke(false));
+            UiThread.TryInvoke(_dispatcher, () => VisibilityChanged?.Invoke(false));
         }
 
         private void OnTargetMoved(nint hwnd, WindowRECT target)
         {
-            _dispatcher?.TryEnqueue(() =>
+            UiThread.TryInvoke(_dispatcher, () =>
             {
                 if (_appWindow is null) return;
                 EnsureAnchor();
@@ -597,7 +602,7 @@ namespace JunEcho.Services.Impl
 
         private void OnTargetResized(nint hwnd, WindowRECT target)
         {
-            _dispatcher?.TryEnqueue(() =>
+            UiThread.TryInvoke(_dispatcher, () =>
             {
                 if (_appWindow is null) return;
                 EnsureAnchor();

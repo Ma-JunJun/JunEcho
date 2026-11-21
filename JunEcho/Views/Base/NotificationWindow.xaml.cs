@@ -186,22 +186,17 @@ namespace JunEcho.Views.Base
             LogLayout(items.Count, cards, rects, union, scale);
         }
 
-        private const string DiagLogPath = @"%LocalAppData%\JunEcho\superinput-diag.log";
+        private static readonly string DiagLogPath = CommonModel.Common.AppDataPaths.NotificationLog;
 
         /// <summary>把窗口/外壳/每张卡的实际尺寸与对齐方式追加到诊断日志，供判定居中问题。</summary>
         private void LogLayout(int count, List<Border> cards, IReadOnlyList<NoticeRect> rects, NoticeRect union, double scale)
         {
             try
             {
-                var path = Environment.ExpandEnvironmentVariables(DiagLogPath);
-                var directory = System.IO.Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(directory))
-                {
-                    System.IO.Directory.CreateDirectory(directory);
-                }
+                var path = DiagLogPath;
 
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine($"--- phase=notification.render at={DateTime.Now:HH:mm:ss.fff} count={count} ---");
+                sb.AppendLine($"phase=notification.render count={count}");
                 sb.AppendLine($"win.client={AppWindow.ClientSize.Width}x{AppWindow.ClientSize.Height} scale={scale:0.###}");
                 sb.AppendLine(
                     $"shell.actual={ShellHost.ActualWidth:0.##}x{ShellHost.ActualHeight:0.##} " +
@@ -228,8 +223,21 @@ namespace JunEcho.Views.Base
                     }
                 }
 
-                sb.AppendLine();
-                System.IO.File.AppendAllText(path, sb.ToString(), System.Text.Encoding.UTF8);
+                // 公共层约定：每行一条事件，统一以时间戳开头。
+                var stamp = DateTime.Now.ToString("HH:mm:ss.fff");
+                var output = new System.Text.StringBuilder(sb.Length + 64);
+                foreach (var raw in sb.ToString().Split('\n'))
+                {
+                    var text = raw.TrimEnd('\r');
+                    if (text.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    output.Append("--- ").Append(stamp).Append(' ').AppendLine(text);
+                }
+
+                System.IO.File.AppendAllText(path, output.ToString(), System.Text.Encoding.UTF8);
             }
             catch
             {

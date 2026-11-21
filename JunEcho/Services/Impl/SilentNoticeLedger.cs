@@ -5,14 +5,34 @@ using JunEcho.Services;
 
 namespace JunEcho.Services.Impl
 {
+    /// <summary>通知的走向：上屏呈现，或只进静默账本。</summary>
+    public enum NoticeRoute
+    {
+        /// <summary>进入可见队列。</summary>
+        Visible,
+
+        /// <summary>只进静默账本，不上屏。</summary>
+        Silent,
+    }
+
     /// <summary>
-    /// 静默决策的纯函数：只有显式标注为静默、且不是错误级别时才走静默通道。
-    /// Error 永远不允许静默，避免成为"吞掉错误"的口子。
+    /// 静默决策的纯函数：Error 永远可见，避免成为"吞掉错误"的口子；
+    /// 其余级别按调用方显式给出的静默标志决定。
     /// </summary>
     public static class NoticePolicy
     {
+        public static NoticeRoute Route(NoticeRequest request)
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            return Route(request.Level, request.Silent);
+        }
+
+        /// <summary>兼容旧调用点。</summary>
         public static bool ShouldSilence(NoticeLevel level, bool silent)
-            => silent && level != NoticeLevel.Error;
+            => Route(level, silent) == NoticeRoute.Silent;
+
+        private static NoticeRoute Route(NoticeLevel level, bool silent)
+            => level == NoticeLevel.Error || !silent ? NoticeRoute.Visible : NoticeRoute.Silent;
     }
 
     /// <summary>

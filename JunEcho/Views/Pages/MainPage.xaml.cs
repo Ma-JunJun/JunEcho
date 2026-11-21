@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Messaging;
 
 using CommonModel.Entities.Navigation.Impl;
 using JunEcho.Services;
+using JunEcho.Threading;
 using JunEcho.ViewModel.Pages;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -62,7 +63,7 @@ namespace JunEcho.Views.Pages
 
         private void MessageListenerProc(object recipient, NavigationMessage<object> message)
         {
-            DispatcherQueue.TryEnqueue(() =>
+            UiThread.TryInvoke(DispatcherQueue, () =>
             {
                 _navigation.NavigateTo(mainNavigationFrame, message.pageTage);
             });

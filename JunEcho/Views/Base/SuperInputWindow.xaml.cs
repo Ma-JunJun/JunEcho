@@ -71,11 +71,8 @@ namespace JunEcho.Views.Base
         private int _lastDwmBorderHr;
         private bool _commitInProgress;
 
-        /// <summary>诊断日志：只追加，不写入用户数据目录以外的地方。</summary>
-        private static readonly string DiagLogPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "JunEcho",
-            "superinput-diag.log");
+        /// <summary>诊断日志：浮窗专属文件，路径由 <see cref="CommonModel.Common.AppDataPaths"/> 统一提供。</summary>
+        private static readonly string DiagLogPath = CommonModel.Common.AppDataPaths.SuperInputLog;
 
         private static bool _diagSessionStarted;
 
@@ -864,12 +861,6 @@ namespace JunEcho.Views.Base
         {
             try
             {
-                var directory = Path.GetDirectoryName(DiagLogPath);
-                if (!string.IsNullOrEmpty(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
                 File.AppendAllText(DiagLogPath, $"--- {DateTime.Now:HH:mm:ss.fff} {line}{Environment.NewLine}", Encoding.UTF8);
             }
             catch
@@ -953,12 +944,6 @@ namespace JunEcho.Views.Base
         {
             try
             {
-                var directory = Path.GetDirectoryName(DiagLogPath);
-                if (!string.IsNullOrEmpty(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
                 var sb = new StringBuilder();
                 if (!_diagSessionStarted)
                 {
@@ -966,7 +951,7 @@ namespace JunEcho.Views.Base
                     sb.AppendLine($"===== session={DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} pid={Environment.ProcessId} =====");
                 }
 
-                sb.AppendLine($"--- phase={phase} at={DateTime.Now:HH:mm:ss.fff} ---");
+                sb.AppendLine($"phase={phase}");
                 sb.AppendLine($"app.requestedTheme={Application.Current?.RequestedTheme}");
                 sb.AppendLine($"window.requestedTheme={ShellHost.RequestedTheme}");
                 sb.AppendLine($"window.actualTheme={ShellHost.ActualTheme}");
@@ -993,9 +978,16 @@ namespace JunEcho.Views.Base
 
                 AppendVisualTree(sb, ShellHost, 0, 6);
                 AppendWindowState(sb);
-                sb.AppendLine();
 
-                File.AppendAllText(DiagLogPath, sb.ToString(), Encoding.UTF8);
+                // 公共层约定：每行一条事件，统一以时间戳开头。
+                foreach (var raw in sb.ToString().Split('\n'))
+                {
+                    var text = raw.TrimEnd('\r');
+                    if (text.Length > 0)
+                    {
+                        LogLine(text);
+                    }
+                }
             }
             catch
             {

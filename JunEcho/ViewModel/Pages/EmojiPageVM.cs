@@ -346,12 +346,6 @@ namespace JunEcho.ViewModel.Pages
             if (targetGroup == null)
                 return;
 
-            // 获取支持的图片格式
-            var supportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp"
-            };
-
             // 确保Emoji目录存在
             CommonModel.Common.AppDataPaths.EnsureDirectories();
 
@@ -361,9 +355,8 @@ namespace JunEcho.ViewModel.Pages
             {
                 if (file is StorageFile storageFile)
                 {
-                    // 检查文件扩展名
-                    var ext = Path.GetExtension(storageFile.Name);
-                    if (!supportedExtensions.Contains(ext))
+                    // 格式判断统一走公共层
+                    if (!storageFile.Name.IsSupportedImage())
                         continue;
 
                     string destPath;
@@ -372,14 +365,14 @@ namespace JunEcho.ViewModel.Pages
                     using var stream = await storageFile.OpenStreamForReadAsync();
 
                     // webp格式需要转换（静态->png，动画->gif）
-                    if (ext.Equals(".webp", StringComparison.OrdinalIgnoreCase))
+                    if (storageFile.Name.IsWebp())
                     {
                         destPath = await stream.ConvertWebpFromStreamAsync(CommonModel.Common.AppDataPaths.Emoji);
                     }
                     else
                     {
                         // 复制文件到AppDataPaths.Emoji目录
-                        var destFileName = $"{Guid.NewGuid()}{ext}";
+                        var destFileName = $"{Guid.NewGuid()}{Path.GetExtension(storageFile.Name)}";
                         destPath = System.IO.Path.Combine(CommonModel.Common.AppDataPaths.Emoji, destFileName);
                         
                         using var destStream = File.Create(destPath);
