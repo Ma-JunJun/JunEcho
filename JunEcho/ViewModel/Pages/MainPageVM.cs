@@ -4,6 +4,8 @@ using CommonModel.Common.Enums;
 using CommonModel.Entities.Navigation;
 using CommonModel.Entities.Navigation.Impl;
 
+using JunEcho.Navigation;
+
 using System.Collections.ObjectModel;
 
 namespace JunEcho.ViewModel.Pages
@@ -18,31 +20,29 @@ namespace JunEcho.ViewModel.Pages
 
         public MainPageVM()
         {
-            var data = GetNavigationItems();
-            foreach (var item in data)
+            // 导航项一律由 PageCatalog 派生：标题、路由 id、图标、分组全部取描述符，不在这里写页面字面量。
+            foreach (var page in PageCatalog.NavigationItems)
             {
-                switch (item.NavType)
+                var item = new NavigationItem
                 {
-                    case NavigationItemTypes.Content:
-                        NavigationContentList.Add(item);
-                        break;
-                    case NavigationItemTypes.Footer:
-                        NavigationFooterList.Add(item);
-                        break;
-                    case NavigationItemTypes.Custom:
-                        NavigationFooterList.Add(item);
-                        break;
+                    NavType = page.Slot == PageSlot.Footer
+                        ? NavigationItemTypes.Footer
+                        : NavigationItemTypes.Content,
+                    DisplayName = page.Title,
+                    TagName = page.RouteId,
+                    Icon = page.Icon,
+                    IsVisible = true,
+                };
+
+                if (item.NavType == NavigationItemTypes.Footer)
+                {
+                    NavigationFooterList.Add(item);
+                }
+                else
+                {
+                    NavigationContentList.Add(item);
                 }
             }
-        }
-
-        private static BaseNavigationItem[] GetNavigationItems()
-        {
-            return new BaseNavigationItem[]
-            {
-                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "话术", TagName = "custom",    Icon = NavigationIcon.Message,      IsVisible = true },
-                new NavigationItem { NavType = NavigationItemTypes.Content, DisplayName = "表情", TagName = "emoji",     Icon = NavigationIcon.Emoji,        IsVisible = true },
-            };
         }
 
         public void UpdateFooterPanelVisibility(bool isExpanded)
@@ -55,5 +55,3 @@ namespace JunEcho.ViewModel.Pages
         }
     }
 }
-
-

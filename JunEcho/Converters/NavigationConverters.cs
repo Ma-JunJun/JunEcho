@@ -16,21 +16,25 @@ namespace JunEcho.Converters
     {
         public object Convert(object value, Type targetType, object parameter, string language)
         {
-            if (value is NavigationIcon icon)
+            if (value is not NavigationIcon icon)
             {
-                return icon switch
-                {
-                    NavigationIcon.Message => Symbol.Message,
-                    NavigationIcon.Emoji => Symbol.Emoji,
-                    NavigationIcon.OpenFile => Symbol.OpenFile,
-                    NavigationIcon.Video => Symbol.Video,
-                    NavigationIcon.BrowsePhotos => Symbol.BrowsePhotos,
-                    NavigationIcon.Scan => Symbol.Scan,
-                    NavigationIcon.People => Symbol.People,
-                    _ => Symbol.Add,
-                };
+                throw new ArgumentException(
+                    $"期望 NavigationIcon，实际为 {value?.GetType().Name ?? "null"}。",
+                    nameof(value));
             }
-            return Symbol.Add;
+
+            // 穷尽映射，不留兜底：新增 NavigationIcon 成员时这里会编译报错（CS8509 已提升为错误）。
+            return icon switch
+            {
+                NavigationIcon.Message => Symbol.Message,
+                NavigationIcon.Emoji => Symbol.Emoji,
+                NavigationIcon.OpenFile => Symbol.OpenFile,
+                NavigationIcon.Video => Symbol.Video,
+                NavigationIcon.BrowsePhotos => Symbol.BrowsePhotos,
+                NavigationIcon.Scan => Symbol.Scan,
+                NavigationIcon.People => Symbol.People,
+                NavigationIcon.Add => Symbol.Add,
+            };
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, string language)

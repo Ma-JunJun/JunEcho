@@ -22,6 +22,8 @@ namespace Test
             Suites.NotificationSilentTests.Register(runner);
             Suites.NoticeLayoutTests.Register(runner);
             Suites.NotificationGuardTests.Register(runner);
+            Suites.PageIdentityTests.Register(runner);
+            Suites.PageRegistrationGuardTests.Register(runner);
             return runner.Run(args);
         }
     }

@@ -1,3 +1,4 @@
+using JunEcho.Navigation;
 using JunEcho.ViewModel.Base;
 using JunEcho.ViewModel.Pages;
 using JunEcho.Services;
@@ -19,6 +20,7 @@ using SqlClient;
 
 using System;
 using System.Diagnostics;
+using System.Linq;
 
 using Win32Library.Window;
 
@@ -67,9 +69,18 @@ namespace JunEcho
                 services.AddTransient<IEmojiService, EmojiService>();
                 // ViewModels
                 services.AddSingleton<BaseWindowVM>();
+                // MainPageVM 不属于页面登记（它承载导航壳），单独注册，不能进入下面的循环。
                 services.AddTransient<MainPageVM>();
-                services.AddTransient<ScriptPageVM>();
-                services.AddTransient<EmojiPageVM>();
+
+                // 页面 ViewModel 统一由页面清单派生；新增页面只改 PageCatalog，不再写类型字面量。
+                foreach (var viewModelType in PageCatalog.All.Select(page => page.ViewModelType).Distinct())
+                {
+                    services.AddTransient(viewModelType);
+                }
+
+                // 登记缺失/冲突在构建容器前直接失败，不带着残缺清单进入运行期。
+                PageCatalog.Validate();
+
                 return services.BuildServiceProvider();
             }
         }

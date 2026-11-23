@@ -7,7 +7,7 @@ namespace CommonModel.Theming
     /// <para>
     /// 固定键：见 <see cref="Global"/>、<see cref="Window"/>。
     /// 区域/页面：<c>region.navigation</c>、<c>region.content</c>、<c>region.titlebar</c>、
-    /// <c>page.settings</c>、<c>page.emoji</c>、<c>page.custom</c>，以及更细的 <c>page.&lt;页面&gt;.&lt;区域&gt;</c>。
+    /// <c>page.settings</c>、<c>page.emoji</c>、<c>page.script</c>（旧键 <c>page.custom</c> 为兼容别名），以及更细的 <c>page.&lt;页面&gt;.&lt;区域&gt;</c>。
     /// 控件类型：<c>control.type.&lt;控件类型名小写&gt;</c>（如 control.type.button）。
     /// 控件实例/变体：任意实例键（如 control.button.primary），通过附加属性 ControlKey 挂到元素上。
     /// </para>
@@ -41,8 +41,8 @@ namespace CommonModel.Theming
             => string.Equals(key, RegionOverlay, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(key, RegionNotification, StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>由页面枚举生成页面键，例如 page.settings。</summary>
-        public static string Page(PageTag tag) => "page." + tag.ToString().ToLowerInvariant();
+        /// <summary>由页面身份生成页面键，例如 <c>page.script</c>。</summary>
+        public static string Page(PageTag tag) => "page." + PageIds.Get(tag);
 
         /// <summary>由页面名生成页面键。</summary>
         public static string Page(string pageName) => "page." + Normalize(pageName);

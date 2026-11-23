@@ -60,14 +60,7 @@ namespace JunEcho.Views.Base
 
         public SettingsPage()
         {
-            ViewModel = new SettingsPageVM(
-                App.Current.Services.GetRequiredService<IThemeService>(),
-                App.Current.Services.GetRequiredService<IThemeBackgroundLibrary>(),
-                App.Current.Services.GetRequiredService<IFontCatalogService>(),
-                App.Current.Services.GetService<CommonModel.Settings.IAppSettingsService>(),
-                App.Current.Services.GetService<IWindowAdsorptionService>(),
-                App.Current.Services.GetService<INotificationService>(),
-                App.Current.Services.GetService<IScriptService>());
+            ViewModel = App.Current.Services.GetRequiredService<SettingsPageVM>();
 
             InitializeComponent();
             DataContext = ViewModel;

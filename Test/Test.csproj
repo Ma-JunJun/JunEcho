@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Win32Library\Win32Library.csproj" />
+    <!-- 页面身份与主题键是纯逻辑，直接引用公共层，不复制常量。 -->
+    <ProjectReference Include="..\CommonModel\CommonModel.csproj" />
   </ItemGroup>
 
   <!-- 通知队列/布局是纯逻辑，但当前位于 WinUI 程序集且队列为 internal。

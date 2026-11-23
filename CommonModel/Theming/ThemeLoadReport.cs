@@ -37,7 +37,8 @@ namespace CommonModel.Theming
 
         internal void AddError(string message) => _errors.Add(message);
 
-        internal void AddWarning(string message) => _warnings.Add(message);
+        /// <summary>记录一条不阻断加载的告警（含加载期兼容归并说明）。</summary>
+        public void AddWarning(string message) => _warnings.Add(message);
     }
 
     /// <summary>

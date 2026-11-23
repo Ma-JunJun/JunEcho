@@ -5,6 +5,7 @@ using CommonModel.Common.Tokens;
 using CommunityToolkit.Mvvm.Messaging;
 
 using CommonModel.Entities.Navigation.Impl;
+using JunEcho.Navigation;
 using JunEcho.Services;
 using JunEcho.Threading;
 using JunEcho.ViewModel.Pages;
@@ -89,7 +90,8 @@ namespace JunEcho.Views.Pages
         {
             if(args.IsSettingsInvoked)
             {
-                _navigation.NavigateTo(mainNavigationFrame, PageTag.SETTINGS);
+                // 设置页仍由内置齿轮入口触发，但类型与路由一律取登记表，不写字面量。
+                _navigation.NavigateTo(mainNavigationFrame, PageCatalog.Get(PageTag.SETTINGS).RouteId);
             }
         }
     }

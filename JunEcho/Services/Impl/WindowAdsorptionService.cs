@@ -74,6 +74,8 @@ namespace JunEcho.Services.Impl
             }
         }
 
+        private bool IsAttached => _window is not null && _appWindow is not null && _dispatcher is not null;
+
         private void OnAppSettingsChanged(object? sender, AppSettingsChangedEventArgs e)
         {
             bool enabled = ReadEnabled(true);
@@ -83,14 +85,14 @@ namespace JunEcho.Services.Impl
             }
 
             _settingsEnabled = enabled;
-            if (_dispatcher is null)
+
+            // Attach 之前只更新意图，不驱动监听：Attach() 末尾会按最新状态补一次应用。
+            if (!IsAttached)
             {
-                ApplyEffectiveState();
+                return;
             }
-            else
-            {
-                UiThread.TryInvoke(_dispatcher, ApplyEffectiveState);
-            }
+
+            UiThread.TryInvoke(_dispatcher, ApplyEffectiveState);
         }
 
         /// <summary>按“用户要求启用 + 全局开关允许”决定是否真正监听。</summary>
@@ -226,6 +228,14 @@ namespace JunEcho.Services.Impl
         public void Start()
         {
             _requestedActive = true;
+
+            // Attach 之前只记录意图：外壳在构造期夹取初始宽度会先触发一次尺寸变更，
+            // 其吸附开关同步早于 App.OnLaunched 里的 Attach；Attach() 末尾会补一次应用。
+            if (!IsAttached)
+            {
+                return;
+            }
+
             ApplyEffectiveState();
         }
 

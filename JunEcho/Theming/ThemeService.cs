@@ -36,6 +36,20 @@ namespace JunEcho.Theming
             // 旧配置文件可能缺少新增作用域条目，加载时统一补齐。
             foreach (var profile in _document.Profiles)
             {
+                // 旧页面键（如 page.custom）在内存中归并到规范键（page.script），只做这一次。
+                var mergeNotes = ThemeLegacyMerge.MergeLegacyPageScopes(profile);
+                if (mergeNotes.Count > 0)
+                {
+                    foreach (var note in mergeNotes)
+                    {
+                        System.Diagnostics.Debug.WriteLine(note);
+                        if (_store is IThemeSettingsStoreDiagnostics diagnostics)
+                        {
+                            diagnostics.LastLoadReport.AddWarning(note);
+                        }
+                    }
+                }
+
                 ThemeCatalog.EnsureScopes(profile);
 
                 // 补齐空条目：旧皮肤缺少模块新增键时补默认值，已有样式一律不动。

@@ -1,43 +1,64 @@
 ﻿using CommonModel.Common.Enums;
+
+using JunEcho.Navigation;
 using JunEcho.Services;
-using JunEcho.Views.Base;
-using JunEcho.Views.Pages;
 
 using Microsoft.UI.Xaml.Controls;
 
 using System;
-using System.Collections.Generic;
+using System.Diagnostics;
 
 namespace JunEcho.Services.Impl
 {
     /// <summary>
-    /// Maps tag-name strings / PageTag enums to page Types, consolidating
-    /// navigation logic previously scattered across MainPage.xaml.cs switch statements.
+    /// 按 <see cref="PageCatalog"/> 解析页面类型；页面元数据只在登记表里维护。
     /// </summary>
     public sealed class NavigationService : INavigationService
     {
-        private static readonly Dictionary<string, Type> _tagToPage = new()
+        private readonly INotificationService? _notifications;
+
+        public NavigationService(INotificationService? notifications = null)
         {
-            ["custom"]    = typeof(ScriptPage),
-            ["emoji"]     = typeof(EmojiPage),
-            ["settings"]  = typeof(SettingsPage)
-        };
+            _notifications = notifications;
+        }
 
         public void NavigateTo(Frame frame, string tagName)
         {
-            var type = GetPageType(tagName) ?? typeof(ScriptPage);
-            frame.Navigate(type);
+            if (!PageCatalog.TryGet(tagName, out var page))
+            {
+                ReportMissing(tagName);
+                return;
+            }
+
+            frame.Navigate(page.PageType);
         }
 
         public void NavigateTo(Frame frame, PageTag pageTag)
         {
-            NavigateTo(frame, pageTag.ToString().ToLowerInvariant());
+            if (!PageCatalog.TryGet(PageIds.Get(pageTag), out var page))
+            {
+                ReportMissing(PageIds.Get(pageTag));
+                return;
+            }
+
+            frame.Navigate(page.PageType);
         }
 
         public Type? GetPageType(string tagName)
+            => PageCatalog.TryGet(tagName, out var page) ? page.PageType : null;
+
+        /// <summary>
+        /// 目标页面未登记：不导航、不猜测，留下可查记录并给用户一条警告。
+        /// </summary>
+        private void ReportMissing(string? routeId)
         {
-            _tagToPage.TryGetValue(tagName, out var type);
-            return type;
+            var shown = string.IsNullOrWhiteSpace(routeId) ? "(空)" : routeId.Trim();
+            Debug.WriteLine($"[navigation] 未登记的页面路由: {shown}");
+
+            _notifications?.Show(new NoticeRequest(
+                NoticeLevel.Warning,
+                $"目标页面不存在（{shown}），未执行跳转。",
+                DedupeKey: "navigation.page.missing"));
         }
     }
 }
