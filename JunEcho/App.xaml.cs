@@ -70,7 +70,15 @@ namespace JunEcho
             // Services
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
-            services.AddSingleton<INotificationService, NotificationService>();
+
+            // 通知服务延迟创建：退出时只在它曾被真正使用过的情况下才收尾，不为关停凭空造一个实例。
+            services.AddSingleton<Lazy<INotificationService>>(provider => new Lazy<INotificationService>(
+                () => new NotificationService(
+                    provider.GetRequiredService<DispatcherQueue>(),
+                    provider.GetService<IThemeService>())));
+            services.AddSingleton<INotificationService>(provider =>
+                provider.GetRequiredService<Lazy<INotificationService>>().Value);
+
             services.AddTransient<IScriptService, ScriptService>();
             services.AddSingleton<IScriptSearchService, ScriptSearchService>();
             services.AddTransient<IEmojiService, EmojiService>();
@@ -119,11 +127,13 @@ namespace JunEcho
             _window.Activate();
 
             // 退出路径：通知窗口在进程结束前统一收尾（停计时器再关窗，内部幂等）。
+            // 只收尾已真正创建过的实例；从未用过就不该在退出时凭空创建。
             _window.Closed += (_, _) =>
             {
-                if (Services.GetService<INotificationService>() is JunEcho.Services.Impl.NotificationService notifications)
+                var notifications = Services.GetService<Lazy<INotificationService>>();
+                if (notifications is { IsValueCreated: true })
                 {
-                    notifications.Shutdown();
+                    notifications.Value.Shutdown();
                 }
             };
         }

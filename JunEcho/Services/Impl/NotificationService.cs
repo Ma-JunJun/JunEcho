@@ -62,6 +62,11 @@ namespace JunEcho.Services.Impl
         {
             UiThread.TryInvoke(_dispatcher, () =>
             {
+                if (_shutdown)
+                {
+                    return;
+                }
+
                 _exclusions = exclusions is { Count: > 0 } ? new List<NoticeRect>(exclusions) : null;
                 _window?.SetExclusions(_exclusions);
             });
@@ -82,7 +87,7 @@ namespace JunEcho.Services.Impl
             });
         }
 
-        /// <summary>进程退出时调用：停计时、收起所有条目、关闭窗口。</summary>
+        /// <summary>进程退出时调用：停计时、收起所有条目、关闭窗口并解绑事件。</summary>
         public void Shutdown()
         {
             UiThread.TryInvoke(_dispatcher, () =>
@@ -93,19 +98,34 @@ namespace JunEcho.Services.Impl
                 }
 
                 _shutdown = true;
-                _timer?.Stop();
+
+                if (_timer is not null)
+                {
+                    _timer.Stop();
+                    _timer.Tick -= OnTimerTick;
+                    _timer = null;
+                }
+
+                // 释放外部订阅，避免服务退出后仍被持有。
+                SilentNotified = null;
+
                 DismissAll();
-                _window?.Close();
+
+                // 先摘掉字段再关窗：Close 触发的回调里不会再读到旧窗口。
+                var window = _window;
                 _window = null;
+                window?.Close();
             });
         }
+
+        private void OnTimerTick(DispatcherQueueTimer sender, object args) => OnTick();
 
         private DispatcherQueueTimer? CreateTimer()
         {
             var timer = _dispatcher.CreateTimer();
             timer.Interval = TimeSpan.FromMilliseconds(200);
             timer.IsRepeating = true;
-            timer.Tick += (_, _) => OnTick();
+            timer.Tick += OnTimerTick;
             timer.Start();
             return timer;
         }

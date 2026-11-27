@@ -102,6 +102,12 @@ namespace JunEcho.Services
         void DismissAll();
 
         /// <summary>
+        /// 进程退出前收尾：停止计时、收起全部条目、关闭承载窗口并解绑事件；此后到达的请求随后在 UI 线程关闭。
+        /// <para>可在任意线程调用，重复调用无副作用。</para>
+        /// </summary>
+        void Shutdown();
+
+        /// <summary>
         /// 静默事件（<see cref="NoticeRequest.Silent"/>）的观测出口，供将来接日志/统计。
         /// 在 UI 线程触发；当前不做任何记录行为的实现。
         /// </summary>
