@@ -398,7 +398,7 @@ namespace JunEcho.ViewModel.Pages
             }
 
             LoadAdsorptionFilters();
-            _dispatcher = DispatcherQueue.GetForCurrentThread();
+            _dispatcher = UiThread.Capture();
             _previewTimer = new DebounceTimer(80, ApplyPreview);
 
             foreach (var kind in Enum.GetValues<ThemeSurfaceKind>())
