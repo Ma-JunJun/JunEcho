@@ -37,6 +37,7 @@ namespace JunEcho
         // 容器与 App 实例同生命周期：每个 App 只构建一次容器，不复用上一个实例的容器。
         public IServiceProvider Services { get; }
         private BaseWindow? _window;
+        private CommonModel.Settings.IAppSettingsService? _appSettings;
 
         public App()
         {
@@ -112,11 +113,11 @@ namespace JunEcho
             };
 
             // 启动时先把持久化的吸附黑白名单交给吸附服务，再挂接窗口。
-            var appSettings = Services.GetRequiredService<CommonModel.Settings.IAppSettingsService>();
+            _appSettings = Services.GetRequiredService<CommonModel.Settings.IAppSettingsService>();
             var adsorptionService = Services.GetService<IWindowAdsorptionService>();
             adsorptionService?.SetFilterPatterns(
-                appSettings.AdsorptionWhitelist,
-                appSettings.AdsorptionBlacklist);
+                _appSettings.AdsorptionWhitelist,
+                _appSettings.AdsorptionBlacklist);
             adsorptionService?.Attach(_window, _window.AppWindow);
 
             // Load persisted skin and connect the theme engine to the window.
@@ -126,14 +127,26 @@ namespace JunEcho
 
             _window.Activate();
 
-            // 退出路径：通知窗口在进程结束前统一收尾（停计时器再关窗，内部幂等）。
-            // 只收尾已真正创建过的实例；从未用过就不该在退出时凭空创建。
+            // 退出路径：先把设置落盘，再收尾通知窗口。保存失败不得跳过后面的关停。
             _window.Closed += (_, _) =>
             {
-                var notifications = Services.GetService<Lazy<INotificationService>>();
-                if (notifications is { IsValueCreated: true })
+                try
                 {
-                    notifications.Value.Shutdown();
+                    _appSettings?.Save();
+                }
+                catch (Exception ex)
+                {
+                    Trace.WriteLine($"[settings] 退出时保存失败（{ex.GetType().Name}）：{ex.Message}");
+                }
+                finally
+                {
+                    // 通知窗口在进程结束前统一收尾（停计时器再关窗，内部幂等）；
+                    // 只收尾已真正创建过的实例，从未用过就不该在退出时凭空创建。
+                    var notifications = Services.GetService<Lazy<INotificationService>>();
+                    if (notifications is { IsValueCreated: true })
+                    {
+                        notifications.Value.Shutdown();
+                    }
                 }
             };
         }
