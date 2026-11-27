@@ -33,56 +33,62 @@ namespace JunEcho
     {
 
         public new static App Current => (App)Application.Current;
-        public IServiceProvider  Services { get; }
+
+        // 容器与 App 实例同生命周期：每个 App 只构建一次容器，不复用上一个实例的容器。
+        public IServiceProvider Services { get; }
         private BaseWindow? _window;
 
         public App()
         {
-            Services = BuilderServices;
-            InitializeComponent();
+            Services = BuildServices();
 
+            // 启动期预热：在 UI 线程首次解析调度器，锁定队列并让“无调度器”在启动时就失败。
+            _ = Services.GetRequiredService<DispatcherQueue>();
+
+            InitializeComponent();
         }
 
-
-        private static IServiceProvider BuilderServices
+        private static IServiceProvider BuildServices()
         {
-            get
+            var services = new ServiceCollection();
+            // Infrastructure
+            services.AddSingleton<SqliteHelper>();
+
+            // 调度器在解析时才取：构建容器不要求调用方处于 UI 线程，取不到时明确失败而不是注册 null。
+            services.AddSingleton<DispatcherQueue>(_ => DispatcherQueue.GetForCurrentThread()
+                ?? throw new InvalidOperationException(
+                    "解析 DispatcherQueue 时当前线程没有调度器：请从 UI 线程解析该服务。"));
+
+            services.AddSingleton<IAdsorptionSettings, AdsorptionSettings>();
+            // Theming
+            services.AddSingleton<IThemeSettingsStore>(_ => new JsonThemeSettingsStore());
+            services.AddSingleton<IThemeProfileExchange, JsonThemeProfileExchange>();
+            services.AddSingleton<IThemeBackgroundLibrary, ThemeBackgroundLibrary>();
+            services.AddSingleton<IThemeService, ThemeService>();
+            services.AddSingleton<IFontCatalogService, DirectWriteFontCatalogService>();
+            services.AddSingleton<CommonModel.Settings.IAppSettingsService, CommonModel.Settings.JsonAppSettingsService>();
+            // Services
+            services.AddSingleton<INavigationService, NavigationService>();
+            services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
+            services.AddSingleton<INotificationService, NotificationService>();
+            services.AddTransient<IScriptService, ScriptService>();
+            services.AddSingleton<IScriptSearchService, ScriptSearchService>();
+            services.AddTransient<IEmojiService, EmojiService>();
+            // ViewModels
+            services.AddSingleton<BaseWindowVM>();
+            // MainPageVM 不属于页面登记（它承载导航壳），单独注册，不能进入下面的循环。
+            services.AddTransient<MainPageVM>();
+
+            // 页面 ViewModel 统一由页面清单派生；新增页面只改 PageCatalog，不再写类型字面量。
+            foreach (var viewModelType in PageCatalog.All.Select(page => page.ViewModelType).Distinct())
             {
-                var services = new ServiceCollection();
-                // Infrastructure
-                services.AddSingleton<SqliteHelper>();
-                services.AddSingleton<DispatcherQueue>(DispatcherQueue.GetForCurrentThread());
-                services.AddSingleton<IAdsorptionSettings, AdsorptionSettings>();
-                // Theming
-                services.AddSingleton<IThemeSettingsStore>(_ => new JsonThemeSettingsStore());
-                services.AddSingleton<IThemeProfileExchange, JsonThemeProfileExchange>();
-                services.AddSingleton<IThemeBackgroundLibrary, ThemeBackgroundLibrary>();
-                services.AddSingleton<IThemeService, ThemeService>();
-                services.AddSingleton<IFontCatalogService, DirectWriteFontCatalogService>();
-                services.AddSingleton<CommonModel.Settings.IAppSettingsService, CommonModel.Settings.JsonAppSettingsService>();
-                // Services
-                services.AddSingleton<INavigationService, NavigationService>();
-                services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
-                services.AddSingleton<INotificationService, NotificationService>();
-                services.AddTransient<IScriptService, ScriptService>();
-                services.AddSingleton<IScriptSearchService, ScriptSearchService>();
-                services.AddTransient<IEmojiService, EmojiService>();
-                // ViewModels
-                services.AddSingleton<BaseWindowVM>();
-                // MainPageVM 不属于页面登记（它承载导航壳），单独注册，不能进入下面的循环。
-                services.AddTransient<MainPageVM>();
-
-                // 页面 ViewModel 统一由页面清单派生；新增页面只改 PageCatalog，不再写类型字面量。
-                foreach (var viewModelType in PageCatalog.All.Select(page => page.ViewModelType).Distinct())
-                {
-                    services.AddTransient(viewModelType);
-                }
-
-                // 登记缺失/冲突在构建容器前直接失败，不带着残缺清单进入运行期。
-                PageCatalog.Validate();
-
-                return services.BuildServiceProvider();
+                services.AddTransient(viewModelType);
             }
+
+            // 登记缺失/冲突在构建容器前直接失败，不带着残缺清单进入运行期。
+            PageCatalog.Validate();
+
+            return services.BuildServiceProvider();
         }
 
         protected override void OnLaunched(LaunchActivatedEventArgs args)
