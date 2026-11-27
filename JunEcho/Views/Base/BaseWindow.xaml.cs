@@ -11,6 +11,8 @@ using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.Threading;
 using JunEcho.ViewModel.Base;
+using JunEcho.ViewModel.Pages;
+using JunEcho.Views.Pages;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
@@ -34,31 +36,53 @@ namespace JunEcho.Views.Base
     {
         private const string WindowSkinDictionaryUri = "ms-appx:///Styles/Themes/WindowSkinStyle.xaml";
 
-        private readonly BaseWindowVM ViewModel = App.Current.Services.GetService<BaseWindowVM>();
+        private readonly BaseWindowVM ViewModel;
         private readonly IWindowAdsorptionService _adsorptionService;
         private readonly IThemeService? _themeService;
         private readonly IWindowAppearanceApplier _windowAppearance = new WindowAppearanceHelper();
         private readonly IAppSettingsService? _appSettings;
+        private readonly IScriptSearchService _searchService;
+        private readonly Lazy<INotificationService> _notifications;
         private SuperInputWindow? _superInputWindow;
         private bool _adsorptionActive;
         private bool _disposed;
         private bool _leaveApproved;
         private bool _leavePrompting;
         private bool _forceClose;
+        private bool _windowClosed;
 
-        public BaseWindow()
+        public BaseWindow(
+            BaseWindowVM viewModel,
+            IWindowAdsorptionService adsorptionService,
+            IThemeService? themeService,
+            IAppSettingsService? appSettings,
+            IScriptSearchService searchService,
+            Lazy<INotificationService> notifications,
+            MainPageVM mainPageViewModel,
+            INavigationService navigationService)
         {
+            ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            _adsorptionService = adsorptionService ?? throw new ArgumentNullException(nameof(adsorptionService));
+            _themeService = themeService;
+            _appSettings = appSettings;
+            _searchService = searchService ?? throw new ArgumentNullException(nameof(searchService));
+            _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+
             EnsureWindowSkinResources();
 
+            // ViewModel 必须在 InitializeComponent 之前赋值：托盘与上下文菜单的 x:Bind 首绑依赖它。
             InitializeComponent();
 
-            _adsorptionService = App.Current.Services.GetService<IWindowAdsorptionService>()!;
+            // 主页面由外壳创建后装入，页面自身不再回查容器。
+            MainHost.Content = new MainPage(
+                mainPageViewModel ?? throw new ArgumentNullException(nameof(mainPageViewModel)),
+                navigationService ?? throw new ArgumentNullException(nameof(navigationService)));
+
             _adsorptionService.VisibilityChanged += OnAdsorptionVisibilityChanged;
             _adsorptionService.TargetEntered += OnAdsorptionTargetEntered;
             _adsorptionService.TargetGeometryChanged += OnAdsorptionTargetGeometryChanged;
 
             // 超级输入浮窗只由外壳按“吸附状态 + 设置开关”协调创建/销毁。
-            _appSettings = App.Current.Services.GetService<IAppSettingsService>();
             if (_appSettings is not null)
             {
                 _appSettings.Changed += OnAppSettingsChanged;
@@ -89,7 +113,6 @@ namespace JunEcho.Views.Base
 
             // 窗口外壳消费主题契约：WinUI 侧内容由主模块 ThemeRuntimeHost 应用，
             // 这里只负责 Win32 侧外观（不透明度/DWM 背板/圆角/标题栏明暗）。
-            _themeService = App.Current.Services.GetService<IThemeService>();
             if (_themeService is not null)
             {
                 _themeService.ThemeChanged += OnThemeChanged;
@@ -99,8 +122,8 @@ namespace JunEcho.Views.Base
             Closed += OnWindowClosed;
 
             // 托盘菜单“设置”只负责显示窗口；导航由订阅方处理，外壳不直接操作 NavigationView。
-            ViewModel.TrayShowRequested += () => ShowFromTray(requestSettings: false);
-            ViewModel.TraySettingsRequested += () => ShowFromTray(requestSettings: true);
+            ViewModel.TrayShowRequested += OnTrayShowRequested;
+            ViewModel.TraySettingsRequested += OnTraySettingsRequested;
 
             // 首帧前就装好尺寸约束并按当前 DPI 夹取初始宽度，避免先按默认尺寸呈现再跳变。
             InstallMinMaxHook();
@@ -109,6 +132,10 @@ namespace JunEcho.Views.Base
             // 不显示任何未合成的内容：先 cloak，等内容首帧合成后再揭示。
             HideUntilContentReady();
         }
+
+        private void OnTrayShowRequested() => ShowFromTray(requestSettings: false);
+
+        private void OnTraySettingsRequested() => ShowFromTray(requestSettings: true);
 
         private void HideUntilContentReady()
         {
@@ -580,22 +607,47 @@ namespace JunEcho.Views.Base
 
         private void OnWindowClosed(object sender, WindowEventArgs args)
         {
+            if (_windowClosed)
+            {
+                return;
+            }
+
+            _windowClosed = true;
+
             _revealTimer?.Stop();
             _revealTimer = null;
             _revealDelayTimer?.Stop();
             _revealDelayTimer = null;
+            CompositionTarget.Rendering -= OnFirstCompositionFrame;
+
             if (_themeService is not null)
             {
                 _themeService.ThemeChanged -= OnThemeChanged;
             }
+
             _adsorptionService.VisibilityChanged -= OnAdsorptionVisibilityChanged;
             _adsorptionService.TargetEntered -= OnAdsorptionTargetEntered;
             _adsorptionService.TargetGeometryChanged -= OnAdsorptionTargetGeometryChanged;
             AppWindow.Changed -= OnAppWindowChanged;
+            AppWindow.Closing -= OnAppWindowClosing;
+            SizeChanged -= OnSizeChanged;
+            windowBackgroundHost.Loaded -= OnWindowBackgroundHostLoaded;
+
             if (_appSettings is not null)
             {
                 _appSettings.Changed -= OnAppSettingsChanged;
             }
+
+            ViewModel.TrayShowRequested -= OnTrayShowRequested;
+            ViewModel.TraySettingsRequested -= OnTraySettingsRequested;
+            ViewModel.Detach();
+
+            // 显式卸载主页面：让 MainPage.Unloaded 里的信使退订确定执行（不会被 GC 时机左右）。
+            MainHost.Content = null;
+
+            // 静态信使持有窗口引用，关窗必须退订，否则重建窗口会收到两遍消息。
+            WeakReferenceMessenger.Default.UnregisterAll(this);
+
             CloseSuperInputWindow();
         }
 
@@ -849,17 +901,11 @@ namespace JunEcho.Views.Base
                 return;
             }
 
-            var search = App.Current.Services.GetService<IScriptSearchService>();
-            if (search is null)
-            {
-                return;
-            }
-
             _superInputWindow = new SuperInputWindow(
                 _appSettings,
                 _themeService,
-                search,
-                App.Current?.Services.GetService<INotificationService>());
+                _searchService,
+                _notifications.IsValueCreated ? _notifications.Value : null);
             _superInputWindow.BoundsChanged += OnSuperInputBoundsChanged;
         }
 
@@ -869,12 +915,12 @@ namespace JunEcho.Views.Base
         /// </summary>
         private void OnSuperInputBoundsChanged(Windows.Graphics.RectInt32? bounds)
         {
-            var notification = App.Current?.Services.GetService<INotificationService>();
-            if (notification is null)
+            if (!_notifications.IsValueCreated)
             {
                 return;
             }
 
+            var notification = _notifications.Value;
             if (bounds is not { } rect)
             {
                 notification.SetExclusions(null);

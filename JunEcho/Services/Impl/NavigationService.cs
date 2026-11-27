@@ -15,9 +15,10 @@ namespace JunEcho.Services.Impl
     /// </summary>
     public sealed class NavigationService : INavigationService
     {
-        private readonly INotificationService? _notifications;
+        // 延迟注入：导航服务在启动期就被外壳构造，不能因此提前创建通知窗口。
+        private readonly Lazy<INotificationService>? _notifications;
 
-        public NavigationService(INotificationService? notifications = null)
+        public NavigationService(Lazy<INotificationService>? notifications = null)
         {
             _notifications = notifications;
         }
@@ -55,7 +56,7 @@ namespace JunEcho.Services.Impl
             var shown = string.IsNullOrWhiteSpace(routeId) ? "(空)" : routeId.Trim();
             Debug.WriteLine($"[navigation] 未登记的页面路由: {shown}");
 
-            _notifications?.Show(new NoticeRequest(
+            _notifications?.Value.Show(new NoticeRequest(
                 NoticeLevel.Warning,
                 $"目标页面不存在（{shown}），未执行跳转。",
                 DedupeKey: "navigation.page.missing"));

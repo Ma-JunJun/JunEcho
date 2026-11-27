@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using System;
 using System.Diagnostics;
 using JunEcho.Views.Base;
 
@@ -21,20 +22,24 @@ namespace JunEcho.Views.Pages
 {
     public sealed partial class MainPage : Page
     {
-        private readonly MainPageVM ViewModel = App.Current.Services.GetService<MainPageVM>();
-        private readonly INavigationService _navigation = App.Current.Services.GetService<INavigationService>();
+        private readonly MainPageVM ViewModel;
+        private readonly INavigationService _navigation;
+        private bool _messengerRegistered;
+        private bool _firstLoaded;
 
-        public MainPage()
+        // 页面只由外壳创建，构造参数含内部类型，因此不公开。
+        internal MainPage(MainPageVM viewModel, INavigationService navigation)
         {
-            InitializeComponent();
+            // 先赋值再 InitializeComponent：x:Bind 首绑发生在 InitializeComponent 内。
+            ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            _navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
 
-            WeakReferenceMessenger.Default.Register<NavigationMessage<object>, string>(
-                this, Token.NAVIGATION, MessageListenerProc);
+            InitializeComponent();
 
             mainNavigation.DisplayModeChanged += OnNavigationDisplayModeChanged;
             mainNavigation.SelectionChanged += MainNavigation_SelectionChanged;
             this.Loaded += MainPage_Loaded;
-            this.Unloaded += MainPage_Unloaded; 
+            this.Unloaded += MainPage_Unloaded;
         }
 
 
@@ -46,10 +51,39 @@ namespace JunEcho.Views.Pages
             mainNavigation.PaneClosing -= OnNavigationPaneClosing;
             this.Loaded -= MainPage_Loaded;
             this.Unloaded -= MainPage_Unloaded;
+
+            // 静态信使持有页面引用，卸载必须退订，避免重复注册与内存滞留。
+            if (_messengerRegistered)
+            {
+                _messengerRegistered = false;
+                WeakReferenceMessenger.Default.UnregisterAll(this);
+            }
+        }
+
+        /// <summary>信使随 Loaded/Unloaded 成对挂接，静态信使不再长期持有页面。</summary>
+        private void RegisterMessenger()
+        {
+            if (_messengerRegistered)
+            {
+                return;
+            }
+
+            _messengerRegistered = true;
+            WeakReferenceMessenger.Default.Register<NavigationMessage<object>, string>(
+                this, Token.NAVIGATION, MessageListenerProc);
         }
 
         private void MainPage_Loaded(object sender, RoutedEventArgs e)
         {
+            RegisterMessenger();
+
+            // 只在首次加载时选中首项；后续重新 Loaded 不把用户从设置页踢回。
+            if (_firstLoaded)
+            {
+                return;
+            }
+
+            _firstLoaded = true;
             if (ViewModel.NavigationContentList.Count > 0)
                 mainNavigation.SelectedItem = ViewModel.NavigationContentList[0];
         }

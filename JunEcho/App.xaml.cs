@@ -84,9 +84,12 @@ namespace JunEcho
             services.AddSingleton<IScriptSearchService, ScriptSearchService>();
             services.AddTransient<IEmojiService, EmojiService>();
             // ViewModels
-            services.AddSingleton<BaseWindowVM>();
+            services.AddTransient<BaseWindowVM>();
             // MainPageVM 不属于页面登记（它承载导航壳），单独注册，不能进入下面的循环。
             services.AddTransient<MainPageVM>();
+
+            // 外壳窗口按需构造：依赖全部由容器解析，不再在窗口内部回查容器。
+            services.AddTransient<BaseWindow>();
 
             // 页面 ViewModel 统一由页面清单派生；新增页面只改 PageCatalog，不再写类型字面量。
             foreach (var viewModelType in PageCatalog.All.Select(page => page.ViewModelType).Distinct())
@@ -102,7 +105,7 @@ namespace JunEcho
 
         protected override void OnLaunched(LaunchActivatedEventArgs args)
         {
-            _window = new BaseWindow();
+            _window = Services.GetRequiredService<BaseWindow>();
 
             // 托盘“设置”：窗口已由外壳显示并置前，这里只负责导航到设置页。
             _window.SettingsRequested += (_, _) =>

@@ -10,7 +10,7 @@ using System.Collections.ObjectModel;
 
 namespace JunEcho.ViewModel.Pages
 {
-    internal partial class MainPageVM : ObservableObject
+    public partial class MainPageVM : ObservableObject
     {
         [ObservableProperty]
         private ObservableCollection<BaseNavigationItem> _navigationContentList = [];

@@ -14,9 +14,10 @@ using System;
 
 namespace JunEcho.ViewModel.Base
 {
-    internal partial class BaseWindowVM : ObservableObject
+    public partial class BaseWindowVM : ObservableObject
     {
         private readonly IAdsorptionSettings _settings;
+        private bool _detached;
 
         // Two adsorption properties delegate to the shared settings singleton.
         // BaseWindow.xaml.cs bindings and SetAdsorptionStateCommand continue to work.
@@ -46,20 +47,37 @@ namespace JunEcho.ViewModel.Base
             _settings = settings;
 
             // Forward INPC for the three delegated properties so bindings stay alive
-            _settings.PropertyChanged += (s, e) =>
+            _settings.PropertyChanged += OnSettingsPropertyChanged;
+        }
+
+        // 具名处理器：窗口关闭时可退订，匿名 lambda 无法解除。
+        private void OnSettingsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is null) return;
+            switch (e.PropertyName)
             {
-                if (e.PropertyName is null) return;
-                switch (e.PropertyName)
-                {
-                    case nameof(IAdsorptionSettings.AutoAdsorptionMode):
-                        OnPropertyChanged(nameof(AutoAdsorptionMode));
-                        break;
-                    case nameof(IAdsorptionSettings.AdsorptionState):
-                        OnPropertyChanged(nameof(AdsorptionState));
-                        OnAdsorptionStateChanged(_settings.AdsorptionState); // messenger
-                        break;
-                }
-            };
+                case nameof(IAdsorptionSettings.AutoAdsorptionMode):
+                    OnPropertyChanged(nameof(AutoAdsorptionMode));
+                    break;
+                case nameof(IAdsorptionSettings.AdsorptionState):
+                    OnPropertyChanged(nameof(AdsorptionState));
+                    OnAdsorptionStateChanged(_settings.AdsorptionState); // messenger
+                    break;
+            }
+        }
+
+        /// <summary>窗口关闭时调用：解除共享设置的订阅并清空托盘事件；重复调用无副作用。</summary>
+        internal void Detach()
+        {
+            if (_detached)
+            {
+                return;
+            }
+
+            _detached = true;
+            _settings.PropertyChanged -= OnSettingsPropertyChanged;
+            TrayShowRequested = null;
+            TraySettingsRequested = null;
         }
 
         private void OnAdsorptionStateChanged(bool value)

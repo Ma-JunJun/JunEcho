@@ -9,13 +9,15 @@
     xmlns:local="using:JunEcho.Views.Base"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tb="using:H.NotifyIcon"
-    xmlns:view="using:JunEcho.Views.Pages"
     Title="JunEcho"
     mc:Ignorable="d">
     <Window.Content>
         <controls:WindowBackgroundHost x:Name="windowBackgroundHost">
             <Grid>
-                <view:MainPage />
+                <ContentControl
+                    x:Name="MainHost"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch" />
                 <tb:TaskbarIcon
                     x:Name="taskbarIcon"
                     IconSource="/Assets/icon/appicon.ico"
