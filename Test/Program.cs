@@ -24,6 +24,7 @@ namespace Test
             Suites.NotificationGuardTests.Register(runner);
             Suites.PageIdentityTests.Register(runner);
             Suites.PageRegistrationGuardTests.Register(runner);
+            Suites.AppSettingsSaveTests.Register(runner);
             return runner.Run(args);
         }
     }

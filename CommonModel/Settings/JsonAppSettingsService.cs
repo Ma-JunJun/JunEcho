@@ -12,25 +12,37 @@ namespace CommonModel.Settings
     /// </summary>
     public sealed class JsonAppSettingsService : IAppSettingsService, IAppSettingsDiagnostics, IDisposable
     {
-        /// <summary>延迟合并保存的等待时间（拖动类高频设置使用）。</summary>
-        private const int DebounceMilliseconds = 400;
+        /// <summary>默认的延迟合并保存等待时间（拖动类高频设置使用）。</summary>
+        private static readonly TimeSpan DefaultDebounceDelay = TimeSpan.FromMilliseconds(400);
 
         private static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
 
         private readonly object _sync = new();
         private readonly object _ioLock = new();
         private readonly string _filePath;
+        private readonly TimeSpan _debounceDelay;
         private readonly Timer _saveTimer;
 
         private AppSettingsDocument _document;
         private bool _disposed;
 
         /// <param name="filePath">配置文件路径；为空时使用 <see cref="Common.AppDataPaths.AppSettings"/>。</param>
-        public JsonAppSettingsService(string? filePath = null)
+        /// <param name="debounceDelay">
+        /// 延迟合并保存的等待时间；为空时使用生产默认的 400ms。
+        /// 仅供测试或宿主替换，生产调用不要传此参数。
+        /// </param>
+        public JsonAppSettingsService(string? filePath = null, TimeSpan? debounceDelay = null)
         {
             _filePath = string.IsNullOrWhiteSpace(filePath)
                 ? Common.AppDataPaths.AppSettings
                 : Path.GetFullPath(filePath);
+
+            _debounceDelay = debounceDelay ?? DefaultDebounceDelay;
+            if (_debounceDelay <= TimeSpan.Zero)
+                throw new ArgumentOutOfRangeException(
+                    nameof(debounceDelay),
+                    _debounceDelay,
+                    "延迟保存间隔必须大于零。");
 
             _document = LoadDocument();
             _saveTimer = new Timer(_ => SavePending(), null, Timeout.Infinite, Timeout.Infinite);
@@ -442,7 +454,7 @@ namespace CommonModel.Settings
             else
             {
                 lock (_sync)
-                    _saveTimer.Change(DebounceMilliseconds, Timeout.Infinite);
+                    _saveTimer.Change(_debounceDelay, Timeout.InfiniteTimeSpan);
             }
 
             Changed?.Invoke(this, new AppSettingsChangedEventArgs(keys));
