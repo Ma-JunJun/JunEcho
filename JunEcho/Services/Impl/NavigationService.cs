@@ -4,6 +4,8 @@ using CommonModel.Common.Navigation;
 using JunEcho.Navigation;
 using JunEcho.Services;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Microsoft.UI.Xaml.Controls;
 
 using System;
@@ -27,11 +29,14 @@ namespace JunEcho.Services.Impl
         private readonly Dictionary<Frame, FrameEntry> _frames = new();
         private int _shutdown;
 
-        public NavigationService(IServiceProvider services, Lazy<INotificationService>? notifications = null)
+        public NavigationService(
+            IServiceProvider services,
+            IServiceProviderIsService serviceProbe,
+            Lazy<INotificationService>? notifications = null)
         {
             ArgumentNullException.ThrowIfNull(services);
 
-            _pageFactory = new PageFactory(services);
+            _pageFactory = new PageFactory(services, serviceProbe);
             _notifications = notifications;
         }
 

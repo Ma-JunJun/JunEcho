@@ -15,12 +15,13 @@ namespace JunEcho.Navigation
     public sealed class PageFactory
     {
         private readonly IServiceProvider _services;
-        private readonly IServiceProviderIsService? _serviceProbe;
+        private readonly IServiceProviderIsService _serviceProbe;
 
-        public PageFactory(IServiceProvider services)
+        public PageFactory(IServiceProvider services, IServiceProviderIsService serviceProbe)
         {
             _services = services ?? throw new ArgumentNullException(nameof(services));
-            _serviceProbe = services.GetService<IServiceProviderIsService>();
+            _serviceProbe = serviceProbe ?? throw new InvalidOperationException(
+                "容器缺少 IServiceProviderIsService，无法校验页面构造形状。");
         }
 
         /// <summary>创建一次页面实例；失败直接抛，由导航编排层统一归类。</summary>
@@ -48,7 +49,7 @@ namespace JunEcho.Navigation
         }
 
         /// <summary>只探测注册关系，避免为了判定形状提前构造瞬时服务。</summary>
-        private bool IsService(Type type) => _serviceProbe?.IsService(type) == true;
+        private bool IsService(Type type) => _serviceProbe.IsService(type);
 
         private static void DetachQuietly(object? viewModel)
         {

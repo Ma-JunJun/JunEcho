@@ -24,7 +24,9 @@ namespace Test.Suites
                 .Add("shell.guard", "BaseWindow 不再内嵌 MainPage，改由 MainHost 承载", BaseWindowXamlIsHosted)
                 .Add("shell.guard", "外壳与主页面不再回查容器", ShellHasNoServiceLocator)
                 .Add("shell.guard", "服务定位器仅存在于白名单文件", LocatorOnlyInAllowlist)
-                .Add("shell.guard", "外壳窗口只由容器创建", WindowCreatedFromContainer);
+                .Add("shell.guard", "外壳窗口只由容器创建", WindowCreatedFromContainer)
+                .Add("shell.guard", "容器启动开启 ValidateOnBuild / ValidateScopes", ContainerValidationEnabled)
+                .Add("shell.guard", "PageFactory 不得使用 GetService(type) 回退", PageFactoryHasNoGetService);
         }
 
         private static void BaseWindowXamlIsHosted()
@@ -84,6 +86,29 @@ namespace Test.Suites
             }
 
             Assert.True(offenders.Count == 0, $"仍有直接 new BaseWindow：{string.Join("、", offenders)}");
+        }
+
+        private static void ContainerValidationEnabled()
+        {
+            var app = Read("App.xaml.cs");
+            Assert.True(
+                app.Contains("ValidateOnBuild = true", StringComparison.Ordinal),
+                "App.xaml.cs 未开启 ValidateOnBuild。");
+            Assert.True(
+                app.Contains("ValidateScopes = true", StringComparison.Ordinal),
+                "App.xaml.cs 未开启 ValidateScopes。");
+        }
+
+        private static void PageFactoryHasNoGetService()
+        {
+            var path = Path.Combine(
+                RepoLayout.JunEchoDirectory,
+                "Navigation",
+                "PageFactory.cs");
+            var text = File.ReadAllText(path);
+            Assert.False(
+                text.Contains("GetService(", StringComparison.Ordinal),
+                "PageFactory.cs 仍存在 GetService(type) 回退。");
         }
 
         /// <summary>枚举外壳源码；测试内的说明文字不会参与扫描，因此不需要排除 Test 工程。</summary>
