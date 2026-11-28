@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 
 using CommunityToolkit.Mvvm.Input;
 using CommonModel.Common;
+using CommonModel.Common.Navigation;
 using CommonModel.Common.Enums;
 using CommonModel.Theming;
 using CommonModel.Utility;
@@ -31,8 +32,10 @@ using JunEcho.Model.Utility;
 
 namespace JunEcho.ViewModel.Pages
 {
-    public partial class EmojiPageVM : ObservableObject
+    public partial class EmojiPageVM : ObservableObject, IDetachable
     {
+        private bool _detached;
+
         private readonly IEmojiService _emojiService;
         private readonly IWindowAdsorptionService _adsorptionService;
         private readonly IAdsorptionSettings _adsorptionSettings;
@@ -83,6 +86,17 @@ namespace JunEcho.ViewModel.Pages
                 ItemsPath = new PropertyPath(nameof(EmojiItemGroup.Children)),
                 Source = _itemGroups
             };
+        }
+
+        /// <summary>页面退订：本 VM 没有外部订阅，仅保持幂等契约。</summary>
+        public void Detach()
+        {
+            if (_detached)
+            {
+                return;
+            }
+
+            _detached = true;
         }
 
 

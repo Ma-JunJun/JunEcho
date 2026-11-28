@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 
 using CommonModel.Common.Enums;
+using CommonModel.Common.Navigation;
 using CommonModel.Theming;
 using CommonModel.Settings;
 using CommonModel.Utility;
@@ -338,8 +339,10 @@ namespace JunEcho.ViewModel.Pages
     /// 设置页 ViewModel：皮肤管理、窗口背景、控件级颜色、字体与实时预览。
     /// 只通过 IThemeService / ThemeResolver / ThemeCatalog 与主题引擎对接。
     /// </summary>
-    public sealed partial class SettingsPageVM : ObservableObject
+    public sealed partial class SettingsPageVM : ObservableObject, IDetachable
     {
+        private bool _detached;
+
         private const string CustomScopePrefix = "control.";
         private const int DefaultWeight = 400;
 
@@ -429,6 +432,18 @@ namespace JunEcho.ViewModel.Pages
 
             LoadFromSaved();
             _initialized = true;
+        }
+
+        /// <summary>页面退订：停止预览计时器，丢弃待执行回调；可重复调用。</summary>
+        public void Detach()
+        {
+            if (_detached)
+            {
+                return;
+            }
+
+            _detached = true;
+            _previewTimer.Dispose();
         }
 
         /// <summary>皮肤列表（副本，避免直接改动文档对象）。</summary>

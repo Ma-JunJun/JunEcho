@@ -12,11 +12,9 @@ namespace Test.Suites
     /// </summary>
     internal static class ShellSourceGuardTests
     {
-        /// <summary>允许继续使用服务定位器的文件（尚未迁移的业务页面与主题引擎），相对 JunEcho 目录；新增即失败。</summary>
+        /// <summary>允许继续使用服务定位器的文件（仅主题引擎需要从静态入口取当前容器），相对 JunEcho 目录；新增即失败。</summary>
         private static readonly string[] LocatorAllowlist =
         {
-            "Views/Base/SettingsPage.xaml.cs",
-            "Views/Pages/EmojiPage.xaml.cs",
             "Theming/ThemeScope.cs",
         };
 

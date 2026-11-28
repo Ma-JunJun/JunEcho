@@ -7,11 +7,9 @@ using System;
 namespace JunEcho.Navigation
 {
     /// <summary>
-    /// 按 <see cref="PageFactoryPlan"/> 创建页面。
-    /// <para>legacy 页面（唯一 public 无参构造）只走 <see cref="Activator.CreateInstance(Type)"/>，
-    /// 完全不解析 ViewModel；新式页面先解析登记 ViewModel，再用
-    /// <see cref="ActivatorUtilities"/> 把同一实例注入页面构造。</para>
-    /// <para>新式建页失败时，对已经解析出来的同一个 ViewModel 调用 <see cref="IDetachable.Detach"/>
+    /// 按 <see cref="PageFactoryPlan"/> 创建页面：先解析登记 ViewModel，再用
+    /// <see cref="ActivatorUtilities"/> 把同一实例注入页面构造。
+    /// <para>建页失败时，对已经解析出来的同一个 ViewModel 调用 <see cref="IDetachable.Detach"/>
     /// 后原样重抛；退订异常不得覆盖原始建页异常。</para>
     /// </summary>
     public sealed class PageFactory
@@ -35,13 +33,6 @@ namespace JunEcho.Navigation
 
             var plan = PageFactoryPlan.Create(pageType, viewModelType, IsService);
             plan.ThrowIfInvalid();
-
-            // TODO(b2): legacy 分支仅服务尚未迁移的表情/设置页；两页迁完并删除 Legacy 形状后一并移除。
-            if (plan.IsLegacy)
-            {
-                return Activator.CreateInstance(plan.PageType)
-                    ?? throw new InvalidOperationException($"页面工厂为 {plan.PageType.Name} 返回了 null。");
-            }
 
             object? viewModel = null;
             try

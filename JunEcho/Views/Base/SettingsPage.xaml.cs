@@ -7,6 +7,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 
+using CommonModel.Common.Navigation;
 using CommonModel.Theming;
 
 using JunEcho.Services;
@@ -14,7 +15,6 @@ using JunEcho.Theming;
 using JunEcho.Threading;
 using JunEcho.ViewModel.Pages;
 
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
@@ -34,7 +34,7 @@ namespace JunEcho.Views.Base
     /// 只操作 IThemeService 暴露的契约；具体控件外观由 Styles/Pages/SettingsPageStyle.xaml 负责。
     /// 主题作用域由 theming:ThemeScope.Region 声明式挂载（Loaded 立即下发、Unloaded 自动退订）。
     /// </summary>
-    public sealed partial class SettingsPage : Page, IFrameLeaveGuard
+    public sealed partial class SettingsPage : Page, IFrameLeaveGuard, IPageViewModelHost, IDetachable
     {
         // ==== 临时诊断（实验用，默认关闭；JUNECHO_LAYOUT_DIAG=1 时把布局数值写入 %TEMP%\junecho_layout_diag.txt）====
         private static readonly bool LayoutDiagEnabled = string.Equals(
@@ -48,10 +48,14 @@ namespace JunEcho.Views.Base
 
         public SettingsPageVM ViewModel { get; }
 
+        object? IPageViewModelHost.ViewModel => ViewModel;
+
         // 离开确认单飞：多个入口（导航/关窗/托盘）同时询问时复用同一个任务。
         // 任务由调用方清理，避免把 faulted task 永久缓存；下一次询问可自愈。
         private Task<bool>? _leaveTask;
         private bool _forceLeave;
+        private bool _detached;
+        private bool _layoutDiagActive;
 
         // 字体输入框编辑态：清空只是显示层行为，不改工作副本、不置脏。
         private string _fontQueryBeforeEdit = string.Empty;
@@ -61,9 +65,9 @@ namespace JunEcho.Views.Base
         private int _fontEditVersion;
         private FontFamilyOption? _pendingFont;
 
-        public SettingsPage()
+        public SettingsPage(SettingsPageVM viewModel)
         {
-            ViewModel = App.Current.Services.GetRequiredService<SettingsPageVM>();
+            ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
 
             InitializeComponent();
             DataContext = ViewModel;
@@ -73,7 +77,6 @@ namespace JunEcho.Views.Base
             FontPicker.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(FontPicker_PointerPressed), true);
 
             Loaded += SettingsPage_Loaded;
-            Unloaded += SettingsPage_Unloaded;
         }
 
         private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
@@ -199,6 +202,13 @@ namespace JunEcho.Views.Base
         // ==== 临时诊断（实验用）====
         private void StartLayoutDiagnostics()
         {
+            if (_layoutDiagActive)
+            {
+                return;
+            }
+
+            _layoutDiagActive = true;
+
             try
             {
                 File.WriteAllText(LayoutDiagPath, string.Empty);
@@ -395,11 +405,26 @@ namespace JunEcho.Views.Base
         private static string F(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
         // ==== 临时诊断结束 ====
 
-        private void SettingsPage_Unloaded(object sender, RoutedEventArgs e)
+        /// <summary>页级退订：只解绑本页挂接的视图事件，主题作用域由声明式 Region 管理。</summary>
+        public void Detach()
         {
-            // 非破坏性卸载：只收掉本页挂接的视图事件；VM 数据由页面生命周期之外的导航层负责。
-            this.Loaded -= SettingsPage_Loaded;
-            this.Unloaded -= SettingsPage_Unloaded;
+            if (_detached)
+            {
+                return;
+            }
+
+            _detached = true;
+            Loaded -= SettingsPage_Loaded;
+            FontPicker.RemoveHandler(UIElement.KeyDownEvent, new KeyEventHandler(FontPicker_KeyDown));
+            FontPicker.RemoveHandler(UIElement.PointerPressedEvent, new PointerEventHandler(FontPicker_PointerPressed));
+
+            if (_layoutDiagActive)
+            {
+                _layoutDiagActive = false;
+                LayoutUpdated -= OnLayoutDiagnosticsUpdated;
+                PageScroll.ViewChanged -= OnLayoutDiagnosticsScrollViewChanged;
+                ViewModel.PropertyChanged -= OnLayoutDiagnosticsViewModelPropertyChanged;
+            }
         }
 
         /// <summary>删除一条窗口绑定。</summary>

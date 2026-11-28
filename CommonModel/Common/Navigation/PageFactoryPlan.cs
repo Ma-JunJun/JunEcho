@@ -32,9 +32,6 @@ namespace CommonModel.Common.Navigation
         /// <summary>无法创建时的全部原因。</summary>
         public IReadOnlyList<string> Violations => _shape.Violations;
 
-        /// <summary>是否为旧式无参构造页面。</summary>
-        public bool IsLegacy => _shape.IsLegacy;
-
         /// <summary>是否为构造注入 ViewModel 的新式页面。</summary>
         public bool IsViewModelInjected => _shape.IsViewModelInjected;
 
@@ -62,9 +59,7 @@ namespace CommonModel.Common.Navigation
                 return $"页面类型 {PageType.Name} 的构造形状无效：{string.Join(" ", Violations)}";
             }
 
-            return IsLegacy
-                ? $"页面类型 {PageType.Name} 使用无参构造（legacy）。"
-                : $"页面类型 {PageType.Name} 在参数 {ViewModelParameterIndex} 注入 {ViewModelType.Name}。";
+            return $"页面类型 {PageType.Name} 在参数 {ViewModelParameterIndex} 注入 {ViewModelType.Name}。";
         }
     }
 }

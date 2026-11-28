@@ -4,17 +4,14 @@ using System.Reflection;
 
 namespace CommonModel.Common.Navigation
 {
-    /// <summary>页面构造形状：决定工厂走旧式无参构造还是新式 VM 注入。</summary>
+    /// <summary>页面构造形状：只支持构造注入 VM 的新式页面。</summary>
     public enum PageCtorShapeKind
     {
         /// <summary>无法安全创建：构造数量、参数或依赖不满足规则。</summary>
         Invalid = 0,
 
-        /// <summary>旧式页面：唯一 public 无参构造，ViewModel 由页面自己获取。</summary>
-        Legacy = 1,
-
         /// <summary>新式页面：唯一 public 构造，恰好一个参数精确匹配登记 ViewModel。</summary>
-        ViewModelInjected = 2,
+        ViewModelInjected = 1,
     }
 
     /// <summary>
@@ -64,9 +61,6 @@ namespace CommonModel.Common.Navigation
         /// <summary>判定为 <see cref="PageCtorShapeKind.Invalid"/> 时的全部原因。</summary>
         public IReadOnlyList<string> Violations { get; }
 
-        /// <summary>是否为旧式无参构造页面。</summary>
-        public bool IsLegacy => Kind == PageCtorShapeKind.Legacy;
-
         /// <summary>是否为构造注入 ViewModel 的新式页面。</summary>
         public bool IsViewModelInjected => Kind == PageCtorShapeKind.ViewModelInjected;
 
@@ -100,13 +94,14 @@ namespace CommonModel.Common.Navigation
             var parameters = constructor.GetParameters();
             if (parameters.Length == 0)
             {
-                return new PageCtorShape(
-                    PageCtorShapeKind.Legacy,
+                return Invalid(
                     pageType,
                     viewModelType,
                     constructor,
-                    -1,
-                    NoViolations);
+                    new[]
+                    {
+                        $"页面类型 {pageType.Name} 只有无参构造；legacy 页面已不再支持，必须通过构造注入 {viewModelType.Name}。",
+                    });
             }
 
             var violations = new List<string>();

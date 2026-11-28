@@ -10,8 +10,8 @@ using Test.Testing;
 namespace Test.Suites
 {
     /// <summary>
-    /// S3a 工厂与护栏：构造形状判定、工厂创建归属、Frame 内容宿主唯一赋值点、
-    /// 以及“登记校验器尚未接线”的显式约束。
+    /// b2 工厂与护栏：构造形状判定、工厂创建归属、Frame 内容宿主唯一赋值点、
+    /// 登记校验启动期接线，以及三个已迁移页面的构造注入约束。
     /// </summary>
     internal static class NavigationFactoryTests
     {
@@ -23,7 +23,7 @@ namespace Test.Suites
         internal static void Register(TestRunner runner)
         {
             runner
-                .Add("nav.factory", "无参构造判定为 Legacy 且不解析 VM", LegacyShapeDetected)
+                .Add("nav.factory", "无参构造不再支持，判定为 Invalid", ParameterlessShapeInvalid)
                 .Add("nav.factory", "精确匹配 VM 参数判定为 ViewModelInjected", ModernShapeDetected)
                 .Add("nav.factory", "服务与默认值参数不影响新式判定", ServiceAndDefaultParametersAccepted)
                 .Add("nav.factory", "缺少或重复 VM 参数判定为 Invalid", ViewModelParameterCountInvalid)
@@ -33,25 +33,27 @@ namespace Test.Suites
                 .Add("nav.guard", "PageFactory 使用 ActivatorUtilities，NavigationService 不直接创建页面", FactoryOwnsActivation)
                 .Add("nav.guard", "frame.Content 赋值只允许出现在 FrameContentHost", FrameContentAssignedOnlyInHost)
                 .Add("nav.guard", "PageRegistrar.Validate 只在 App 启动期接线", RegistrarValidateWiredInApp)
-                .Add("nav.guard", "所有导航相关源码不得出现 .Navigate(", NoFrameNavigateAnywhere)
+                .Add("nav.guard", "JunEcho 源码不得出现 .Navigate(", NoFrameNavigateAnywhere)
                 .Add("nav.guard", "SettingsPage 不得残留 Navigating 拦截与 _allowLeave", SettingsPageHasNoNavigatingHook)
                 .Add("nav.guard", "SettingsPage 离开确认不缓存 faulted task", SettingsPageLeaveTaskSelfHeals)
                 .Add("nav.guard", "ScriptPage 改为构造注入且页级 Detach 不碰 VM", ScriptPageMigratedToConstructorInjection)
-                .Add("nav.guard", "已迁移的 ScriptPage 不使用 legacy 无参构造", ScriptPageIsNotLegacy);
+                .Add("nav.guard", "三个已迁移页面都使用构造注入", MigratedPagesUseConstructorInjection);
         }
 
-        private static void LegacyShapeDetected()
+        private static void ParameterlessShapeInvalid()
         {
             var plan = PageFactoryPlan.Create(
-                typeof(NavFactoryLegacyPage),
+                typeof(NavFactoryParameterlessPage),
                 typeof(NavTestViewModel),
                 _ => false);
 
-            Assert.True(plan.IsLegacy, $"无参构造应判定为 Legacy，实际 {plan.Kind}：{plan.Describe()}");
-            Assert.Equal(PageCtorShapeKind.Legacy, plan.Kind);
-            Assert.Equal(-1, plan.ViewModelParameterIndex, "Legacy 页面不应有 VM 参数位置。");
-            Assert.NotNull(plan.Constructor, "Legacy 页面应记录唯一 public 构造。");
-            Assert.Equal(0, plan.Violations.Count);
+            Assert.True(plan.IsInvalid, $"无参构造应判定为 Invalid，实际 {plan.Kind}：{plan.Describe()}");
+            Assert.Equal(PageCtorShapeKind.Invalid, plan.Kind);
+            Assert.Equal(-1, plan.ViewModelParameterIndex, "无参构造不应有 VM 参数位置。");
+            Assert.NotNull(plan.Constructor, "Invalid 计划仍应记录被检查的 public 构造。");
+            Assert.True(
+                plan.Violations.Any(v => v.Contains("无参构造", StringComparison.Ordinal)),
+                $"无参构造应给出明确原因，实际：{string.Join(" | ", plan.Violations)}");
         }
 
         private static void ModernShapeDetected()
@@ -149,6 +151,9 @@ namespace Test.Suites
             Assert.True(
                 factory.Contains("ActivatorUtilities", StringComparison.Ordinal),
                 "PageFactory 必须使用 ActivatorUtilities 创建新式页面。");
+            Assert.False(
+                factory.Contains("Activator.CreateInstance", StringComparison.Ordinal),
+                "PageFactory 不得保留 legacy 的 Activator.CreateInstance 分支。");
 
             var navigation = ReadJunEcho("Services", "Impl", "NavigationService.cs");
             Assert.False(
@@ -230,15 +235,34 @@ namespace Test.Suites
                 "页级 Detach 不得调用 ViewModel.Detach，VM 退订只由导航器负责。");
         }
 
-        private static void ScriptPageIsNotLegacy()
+        private static void MigratedPagesUseConstructorInjection()
         {
-            var page = ReadJunEcho("Views", "Pages", "ScriptPage.xaml.cs");
-            Assert.True(
-                page.Contains("public ScriptPage(ScriptPageVM", StringComparison.Ordinal),
-                "已迁移的 ScriptPage 构造必须含 VM 参数，不得回退为无参构造。");
-            Assert.False(
-                page.Contains("public ScriptPage()", StringComparison.Ordinal),
-                "已迁移的 ScriptPage 不得保留 legacy 无参构造。");
+            var pages = new[]
+            {
+                (File: "Views/Pages/ScriptPage.xaml.cs", Ctor: "public ScriptPage(ScriptPageVM", Page: "ScriptPage"),
+                (File: "Views/Pages/EmojiPage.xaml.cs", Ctor: "EmojiPageVM viewModel", Page: "EmojiPage"),
+                (File: "Views/Base/SettingsPage.xaml.cs", Ctor: "public SettingsPage(SettingsPageVM", Page: "SettingsPage"),
+            };
+
+            foreach (var page in pages)
+            {
+                var text = ReadJunEcho(page.File.Split('/'));
+                Assert.True(
+                    text.Contains("public " + page.Page + "(", StringComparison.Ordinal),
+                    $"{page.Page} 必须提供 public 构造。");
+                Assert.True(
+                    text.Contains(page.Ctor, StringComparison.Ordinal),
+                    $"{page.Page} 构造必须接收登记的 ViewModel。");
+                Assert.True(
+                    text.Contains("IPageViewModelHost", StringComparison.Ordinal),
+                    $"{page.Page} 必须实现 IPageViewModelHost。");
+                Assert.True(
+                    text.Contains("IDetachable", StringComparison.Ordinal),
+                    $"{page.Page} 必须实现页级 IDetachable。");
+                Assert.False(
+                    text.Contains("public " + page.Page + "()", StringComparison.Ordinal),
+                    $"{page.Page} 不得保留 legacy 无参构造。");
+            }
         }
 
         private static void RegistrarValidateWiredInApp()
@@ -293,9 +317,9 @@ namespace Test.Suites
 
     // ---- 形状判定用的顶层替身：只关心构造签名，不参与生产登记 ----
 
-    public sealed class NavFactoryLegacyPage
+    public sealed class NavFactoryParameterlessPage
     {
-        public NavFactoryLegacyPage()
+        public NavFactoryParameterlessPage()
         {
         }
     }

@@ -1,4 +1,5 @@
 using CommonModel.Common.Enums;
+using CommonModel.Common.Navigation;
 using CommonModel.Entities;
 using CommonModel.Theming;
 
@@ -6,7 +7,6 @@ using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.ViewModel.Pages;
 
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -24,18 +24,18 @@ using Windows.Storage;
 
 namespace JunEcho.Views.Pages
 {
-    public sealed partial class EmojiPage : Page
+    public sealed partial class EmojiPage : Page, IPageViewModelHost, IDetachable
     {
         private static readonly string EmojiRegionKey = EmojiThemeKeys.Page;
 
-        private static IThemeService Theme => App.Current.Services.GetService<IThemeService>()!;
-
-        private static INotificationService Notification => App.Current.Services.GetRequiredService<INotificationService>();
+        private readonly IThemeService _theme;
+        private readonly INotificationService _notification;
+        private bool _detached;
 
         /// <summary>操作结果走全局通知，同一操作反复触发时按 DedupeKey 合并。</summary>
-        private static void NotifyResult(string title, string message, string dedupeKey)
+        private void NotifyResult(string title, string message, string dedupeKey)
         {
-            Notification.Show(new NoticeRequest(
+            _notification.Show(new NoticeRequest(
                 NoticeLevel.Success,
                 message,
                 title,
@@ -43,24 +43,40 @@ namespace JunEcho.Views.Pages
                 Scope: EmojiRegionKey));
         }
 
-        public  EmojiPageVM ViewModel { get; set; } = App.Current.Services.GetService<EmojiPageVM>();
-        
+        public EmojiPageVM ViewModel { get; }
 
-        public EmojiPage()
+        object? IPageViewModelHost.ViewModel => ViewModel;
+
+        public EmojiPage(
+            EmojiPageVM viewModel,
+            IThemeService themeService,
+            INotificationService notificationService)
         {
+            ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            _theme = themeService ?? throw new ArgumentNullException(nameof(themeService));
+            _notification = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
+
             InitializeComponent();
             ThemeScope.SetRegion(this, EmojiThemeKeys.Page);
-            this.DataContext = ViewModel;
-            this.Loaded += EmojiPage_Loaded;
-            this.Unloaded += EmojiPage_Unloaded;
+            DataContext = ViewModel;
+            Loaded += EmojiPage_Loaded;
+        }
+
+        /// <summary>页级退订：只解绑本页自身的加载事件，主题作用域由声明式 Region 管理。</summary>
+        public void Detach()
+        {
+            if (_detached)
+            {
+                return;
+            }
+
+            _detached = true;
+            Loaded -= EmojiPage_Loaded;
         }
 
         private async void EmojiPage_Loaded(object sender, RoutedEventArgs e)
         {
-            if (ViewModel != null)
-            {
-                await ViewModel.LoadAsync();
-            }
+            await ViewModel.LoadAsync();
         }
 
         /// <summary>数据模板内元素按当前主题落值（覆盖虚拟化后新建的元素）。</summary>
@@ -75,15 +91,8 @@ namespace JunEcho.Views.Pages
             if (sender is FrameworkElement element)
             {
                 ThemeProperties.SetControlKey(element, controlKey);
-                ThemeVisualTree.ApplyTo(element, Theme, EmojiRegionKey);
+                ThemeVisualTree.ApplyTo(element, _theme, EmojiRegionKey);
             }
-        }
-
-        /// <summary>非破坏性卸载：只解绑页面事件，不清 ViewModel 数据（回滚会复用同一个页面实例）。</summary>
-        private void EmojiPage_Unloaded(object sender, RoutedEventArgs e)
-        {
-            this.Loaded -= EmojiPage_Loaded;
-            this.Unloaded -= EmojiPage_Unloaded;
         }
 
         private void ZoomView_RightTapped(object sender, RightTappedRoutedEventArgs e)

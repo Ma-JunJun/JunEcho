@@ -10,8 +10,7 @@ namespace JunEcho.Navigation
     /// <summary>
     /// 页面登记校验：把 <see cref="PageCatalog"/> 的每个条目同时交给构造形状判定与
     /// <see cref="PageRegistrationRules"/>，任何一项不合法即抛异常。
-    /// <para>S3a 只提供校验能力，<b>不得有任何调用点</b>；启动期仍只调用
-    /// <see cref="PageCatalog.Validate"/>。legacy 页面在 b2 迁移完成前允许跳过完整规则。</para>
+    /// <para>所有页面都必须通过构造注入 ViewModel；启动期在容器构建完成后接线。</para>
     /// </summary>
     public static class PageRegistrar
     {
@@ -33,12 +32,6 @@ namespace JunEcho.Navigation
                         violations.Add($"PageTag.{descriptor.Tag}：{violation}");
                     }
 
-                    continue;
-                }
-
-                // legacy 页面在 b2 迁完表情/设置之前允许存在；届时这里改为直接判违规。
-                if (!plan.IsViewModelInjected)
-                {
                     continue;
                 }
 
