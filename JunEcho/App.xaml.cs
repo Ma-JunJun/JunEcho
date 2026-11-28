@@ -106,7 +106,11 @@ namespace JunEcho
             // 登记缺失/冲突在构建容器前直接失败，不带着残缺清单进入运行期。
             PageCatalog.Validate();
 
-            return services.BuildServiceProvider();
+            return services.BuildServiceProvider(new ServiceProviderOptions
+            {
+                ValidateOnBuild = true,
+                ValidateScopes = true,
+            });
         }
 
         protected override void OnLaunched(LaunchActivatedEventArgs args)

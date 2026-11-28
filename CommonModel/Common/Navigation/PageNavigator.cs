@@ -119,7 +119,8 @@ namespace CommonModel.Common.Navigation
         }
 
         /// <summary>窗口关闭时清空追踪并退订当前页与当前 VM；重复调用无副作用。必须在 UI 线程调用。</summary>
-        public void Shutdown()
+        /// <remarks>生产路径统一走 <see cref="ShutdownAsync"/>；同步入口只保留给同程序集/测试使用。</remarks>
+        internal void Shutdown()
         {
             ShutdownCore();
         }
