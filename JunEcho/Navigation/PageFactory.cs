@@ -47,11 +47,8 @@ namespace JunEcho.Navigation
             }
         }
 
-        /// <summary>先探测注册关系，避免为了判定形状提前构造瞬时服务。</summary>
-        private bool IsService(Type type)
-            => _serviceProbe is not null
-                ? _serviceProbe.IsService(type)
-                : _services.GetService(type) is not null;
+        /// <summary>只探测注册关系，避免为了判定形状提前构造瞬时服务。</summary>
+        private bool IsService(Type type) => _serviceProbe?.IsService(type) == true;
 
         private static void DetachQuietly(object? viewModel)
         {

@@ -363,30 +363,17 @@ namespace JunEcho.ViewModel.Pages
 
                 // 更新数据库
                 await _emojiService.UpdateItemParentAsync(draggedItem.Id, targetGroupId);
-                if (_detached)
-                {
-                    return;
-                }
 
-                // 更新排序
+                // 父级已写入后必须把两组的补序跑完：中途 Detach 也继续，
+                // 否则数据库会停在“父级已变、Order 只补了一半”的不一致状态。
                 for (int i = 0; i < targetGroup.Children.Count; i++)
                 {
-                    if (_detached)
-                    {
-                        return;
-                    }
-
                     targetGroup.Children[i].Order = i;
                     await _emojiService.UpdateItemOrderAsync(targetGroup.Children[i].Id, i);
                 }
 
                 for (int i = 0; i < sourceGroup.Children.Count; i++)
                 {
-                    if (_detached)
-                    {
-                        return;
-                    }
-
                     sourceGroup.Children[i].Order = i;
                     await _emojiService.UpdateItemOrderAsync(sourceGroup.Children[i].Id, i);
                 }

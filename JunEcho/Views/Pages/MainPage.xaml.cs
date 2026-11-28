@@ -27,6 +27,7 @@ namespace JunEcho.Views.Pages
         private object? _currentItem;
         private bool _navigating;
         private bool _suppressSelectionChanged;
+        private bool _navigationEventsHooked;
         private bool _messengerRegistered;
         private bool _firstLoaded;
 
@@ -39,8 +40,6 @@ namespace JunEcho.Views.Pages
 
             InitializeComponent();
 
-            mainNavigation.DisplayModeChanged += OnNavigationDisplayModeChanged;
-            mainNavigation.SelectionChanged += MainNavigation_SelectionChanged;
             this.Loaded += MainPage_Loaded;
             this.Unloaded += MainPage_Unloaded;
         }
@@ -50,12 +49,7 @@ namespace JunEcho.Views.Pages
 
         private void MainPage_Unloaded(object sender, RoutedEventArgs e)
         {
-            mainNavigation.DisplayModeChanged -= OnNavigationDisplayModeChanged;
-            mainNavigation.SelectionChanged -= MainNavigation_SelectionChanged;
-            mainNavigation.PaneOpening -= OnNavigationPaneOpening;
-            mainNavigation.PaneClosing -= OnNavigationPaneClosing;
-            this.Loaded -= MainPage_Loaded;
-            this.Unloaded -= MainPage_Unloaded;
+            UnhookNavigationEvents();
 
             // 静态信使持有页面引用，卸载必须退订，避免重复注册与内存滞留。
             if (_messengerRegistered)
@@ -63,6 +57,31 @@ namespace JunEcho.Views.Pages
                 _messengerRegistered = false;
                 WeakReferenceMessenger.Default.UnregisterAll(this);
             }
+        }
+
+        /// <summary>Loaded/Unloaded 成对挂接导航事件，允许页面被重新放回宿主后再次恢复。</summary>
+        private void HookNavigationEvents()
+        {
+            if (_navigationEventsHooked)
+            {
+                return;
+            }
+
+            _navigationEventsHooked = true;
+            mainNavigation.DisplayModeChanged += OnNavigationDisplayModeChanged;
+            mainNavigation.SelectionChanged += MainNavigation_SelectionChanged;
+        }
+
+        private void UnhookNavigationEvents()
+        {
+            if (!_navigationEventsHooked)
+            {
+                return;
+            }
+
+            _navigationEventsHooked = false;
+            mainNavigation.DisplayModeChanged -= OnNavigationDisplayModeChanged;
+            mainNavigation.SelectionChanged -= MainNavigation_SelectionChanged;
         }
 
         /// <summary>信使随 Loaded/Unloaded 成对挂接，静态信使不再长期持有页面。</summary>
@@ -80,6 +99,7 @@ namespace JunEcho.Views.Pages
 
         private void MainPage_Loaded(object sender, RoutedEventArgs e)
         {
+            HookNavigationEvents();
             RegisterMessenger();
 
             // 只在首次加载时选中首项；后续重新 Loaded 不把用户从设置页踢回。

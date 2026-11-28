@@ -25,7 +25,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
 {
     private readonly IScriptService _scriptService;
     private readonly DispatcherQueue? _uiQueue = UiThread.Capture();
-    private readonly INotificationService _notifications;
+    private readonly Lazy<INotificationService> _notifications;
 
     [ObservableProperty]
     private ObservableCollection<NavigationItem> titles = [];
@@ -52,7 +52,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
     private bool _detached;
     private bool _randomSendFromParent;
 
-    public ScriptPageVM(IScriptService scriptService, IAdsorptionSettings adsorption, IWindowAdsorptionService windowAdsorption, INotificationService notifications, IAppSettingsService settings)
+    public ScriptPageVM(IScriptService scriptService, IAdsorptionSettings adsorption, IWindowAdsorptionService windowAdsorption, Lazy<INotificationService> notifications, IAppSettingsService settings)
     {
         IsLoading = true;
         _scriptService = scriptService;
@@ -101,7 +101,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
             RootChats.Clear();
             if (titles.Count > 0) SelectdItem = titles[0];
         }
-        _notifications.Show(new NoticeRequest(
+        _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
             $"已删除页：{script.DisplayName}",
             "删除成功",
@@ -124,7 +124,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
             PShow = 1,
             PType = ""
         });
-        _notifications.Show(new NoticeRequest(
+        _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
             $"已将「{oldName}」改名为「{newName}」",
             "修改成功",
@@ -149,7 +149,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
             Icon = Enum.Parse<NavigationIcon>(iconPath),
             TagName = id
         });
-        _notifications.Show(new NoticeRequest(
+        _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
             $"已添加页：{name}",
             "添加成功",
@@ -174,7 +174,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
             p?.NotifyChildrenChanged();
         }
         if (SelectedChat == chat) SelectedChat = null;
-        _notifications.Show(new NoticeRequest(
+        _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
             "话术已删除",
             "删除成功",
@@ -188,7 +188,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         if (chat?.CId == null) return;
         chat.CContent = newContent;
         await _scriptService.UpdateChatContentAsync(chat.CId, newContent);
-        _notifications.Show(new NoticeRequest(
+        _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
             "话术已更新",
             "修改成功",
@@ -209,7 +209,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         if (parentChat != null) parentChat.Children.Add(chat);
         else RootChats.Add(chat);
         parentChat?.NotifyChildrenChanged();
-        _notifications.Show(new NoticeRequest(
+        _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
             "话术已添加",
             "添加成功",
@@ -321,7 +321,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
             if (hwnd != null)
             {
                 WindowHelper.SendText((nint)hwnd, leaf.CContent, true);
-                _notifications.Show(new NoticeRequest(
+                _notifications.Value.Show(new NoticeRequest(
                     NoticeLevel.Success,
                     "话术已发送",
                     "发送成功",
@@ -332,7 +332,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
                 return;
             }
 
-            _notifications.Show(new NoticeRequest(
+            _notifications.Value.Show(new NoticeRequest(
                 NoticeLevel.Error,
                 "没有找到可输入的目标位置，请确认目标窗口处于编辑状态。",
                 "发送失败",
@@ -341,7 +341,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
                 Scope: ScriptPageNoticeKeys.Scope));
             return;
         }
-        _notifications.Show(new NoticeRequest(
+        _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Warning,
             "嗯... 没打开吸附模式呢~",
             "警告",

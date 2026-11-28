@@ -31,7 +31,7 @@ namespace Test.Suites
                 .Add("nav.factory", "不可解析参数、无构造或多个构造判定为 Invalid", ConstructorShapeInvalid);
 
             runner
-                .Add("nav.guard", "PageFactory 使用 ActivatorUtilities，NavigationService 不直接创建页面", FactoryOwnsActivation)
+                .Add("nav.guard", "JunEcho 源码不含 Activator.CreateInstance，PageFactory 使用 ActivatorUtilities", FactoryOwnsActivation)
                 .Add("nav.guard", "frame.Content 赋值只允许出现在 FrameContentHost", FrameContentAssignedOnlyInHost)
                 .Add("nav.guard", "PageRegistrar.Validate 只在 App 启动期接线", RegistrarValidateWiredInApp)
                 .Add("nav.guard", "App 启动期校验不提前构造通知服务", StartupValidationDoesNotEagerlyCreateNotifications)
@@ -39,7 +39,8 @@ namespace Test.Suites
                 .Add("nav.guard", "SettingsPage 不得残留 Navigating 拦截与 _allowLeave", SettingsPageHasNoNavigatingHook)
                 .Add("nav.guard", "SettingsPage 离开确认不缓存 faulted task", SettingsPageLeaveTaskSelfHeals)
                 .Add("nav.guard", "ScriptPage 改为构造注入且页级 Detach 不碰 VM", ScriptPageMigratedToConstructorInjection)
-                .Add("nav.guard", "三个已迁移页面都使用构造注入", MigratedPagesUseConstructorInjection);
+                .Add("nav.guard", "三个已迁移页面都使用构造注入", MigratedPagesUseConstructorInjection)
+                .Add("nav.guard", "ScriptPageVM 通知服务使用 Lazy 且容器已注册", ScriptPageVmUsesLazyNotifications);
         }
 
         private static void ParameterlessShapeInvalid()
@@ -91,6 +92,14 @@ namespace Test.Suites
                 typeof(NavTestViewModel),
                 _ => false);
             Assert.True(withoutService.IsInvalid, "不可解析且无默认值的服务参数应判定为 Invalid。");
+
+            var withLazyService = PageFactoryPlan.Create(
+                typeof(NavPageWithLazyService),
+                typeof(NavTestViewModel),
+                type => type == typeof(Lazy<Uri>));
+            Assert.True(
+                withLazyService.IsViewModelInjected,
+                $"Lazy<T> 在容器可解析时应作为服务参数接受：{withLazyService.Describe()}");
         }
 
         private static void ViewModelParameterCountInvalid()
@@ -256,7 +265,7 @@ namespace Test.Suites
 
             foreach (var page in pages)
             {
-                var text = ReadJunEcho(page.File.Split('/'));
+                var text = StripComments(ReadJunEcho(page.File.Split('/')));
 
                 var constructors = Regex.Matches(
                     text,
@@ -288,6 +297,22 @@ namespace Test.Suites
                     text.Contains("IDetachable", StringComparison.Ordinal),
                     $"{page.Page} 必须实现页级 IDetachable。");
             }
+        }
+
+        private static void ScriptPageVmUsesLazyNotifications()
+        {
+            var vm = StripComments(ReadJunEcho("ViewModel", "Pages", "ScriptPageVM.cs"));
+            Assert.True(
+                vm.Contains("Lazy<INotificationService> notifications", StringComparison.Ordinal),
+                "ScriptPageVM 构造必须接收 Lazy<INotificationService>，避免建页时提前创建通知窗口。");
+            Assert.False(
+                vm.Contains("INotificationService notifications", StringComparison.Ordinal),
+                "ScriptPageVM 不得再直接注入 INotificationService。");
+
+            var app = StripComments(ReadJunEcho("App.xaml.cs"));
+            Assert.True(
+                app.Contains("AddSingleton<Lazy<INotificationService>>", StringComparison.Ordinal),
+                "容器必须显式注册 Lazy<INotificationService>。");
         }
 
         private static void StartupValidationDoesNotEagerlyCreateNotifications()
@@ -377,6 +402,15 @@ namespace Test.Suites
         {
             _ = first;
             _ = second;
+        }
+    }
+
+    public sealed class NavPageWithLazyService
+    {
+        public NavPageWithLazyService(NavTestViewModel viewModel, Lazy<Uri> service)
+        {
+            _ = viewModel;
+            _ = service;
         }
     }
 }
