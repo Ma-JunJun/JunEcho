@@ -51,6 +51,7 @@ namespace JunEcho.Views.Base
         private bool _leaveApproved;
         private bool _leavePrompting;
         private bool _forceClose;
+        private bool _closing;
         private bool _windowClosed;
 
         public BaseWindow(
@@ -680,15 +681,34 @@ namespace JunEcho.Views.Base
                         break;
 
                     case WindowEventType.CLOASE:
-                        if (!await RequestLeaveAsync(_mainPage.NavigationFrame))
+                        // 收口单飞：在离开确认之前就占位，重复关闭消息不会并发进入收口。
+                        if (_closing)
                         {
                             return;
                         }
-                        ExitInteraction();
-                        _disposed = true;
-                        _forceClose = true;
-                        await _navigation.ShutdownAsync();
-                        Close();
+
+                        _closing = true;
+                        try
+                        {
+                            if (!await RequestLeaveAsync(_mainPage.NavigationFrame))
+                            {
+                                _closing = false;
+                                return;
+                            }
+
+                            ExitInteraction();
+                            // 先等在途导航退出并清缓存，再置关闭标记；顺序颠倒会让导航把页面写回正在关闭的宿主。
+                            await _navigation.ShutdownAsync();
+                            _disposed = true;
+                            _forceClose = true;
+                            Close();
+                            // 由关闭路径统一退出，避免 TaskExitClick 发完消息就 Application.Exit。
+                            Application.Current.Exit();
+                        }
+                        finally
+                        {
+                            _closing = false;
+                        }
                         break;
 
                     case WindowEventType.ADSORPTION:

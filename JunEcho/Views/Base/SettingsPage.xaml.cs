@@ -49,8 +49,8 @@ namespace JunEcho.Views.Base
         public SettingsPageVM ViewModel { get; }
 
         // 离开确认单飞：多个入口（导航/关窗/托盘）同时询问时复用同一个任务。
+        // 任务由调用方清理，避免把 faulted task 永久缓存；下一次询问可自愈。
         private Task<bool>? _leaveTask;
-        private bool _dialogOpen;
         private bool _forceLeave;
 
         // 字体输入框编辑态：清空只是显示层行为，不改工作副本、不置脏。
@@ -110,12 +110,12 @@ namespace JunEcho.Views.Base
         }
 
         /// <summary>供导航层在换页/隐藏/关闭前复用同一套未保存确认；并发询问复用同一个任务。</summary>
-        public System.Threading.Tasks.Task<bool> TryLeaveAsync()
+        public async System.Threading.Tasks.Task<bool> TryLeaveAsync()
         {
             if (!ViewModel.IsDirty)
             {
                 _forceLeave = false;
-                return System.Threading.Tasks.Task.FromResult(true);
+                return true;
             }
 
             if (!IsLoaded || XamlRoot is null)
@@ -123,19 +123,47 @@ namespace JunEcho.Views.Base
                 // 弹窗不可用时不阻塞外壳：记录一次强制放行，由导航层消费。
                 Debug.WriteLine("[settings] 页面未加载或 XamlRoot 缺失，无法显示离开确认；允许强制关闭。");
                 _forceLeave = true;
-                return System.Threading.Tasks.Task.FromResult(false);
+                return false;
             }
 
-            if (_dialogOpen)
+            var task = _leaveTask;
+            if (task is null)
             {
-                return _leaveTask ?? System.Threading.Tasks.Task.FromResult(false);
+                try
+                {
+                    task = ConfirmLeaveAsync();
+                }
+                catch (Exception ex)
+                {
+                    // 对话框同步抛出时不留缓存，下一次询问重新尝试。
+                    Debug.WriteLine($"[settings] 离开确认未能启动：{ex.GetType().Name}：{ex.Message}");
+                    _leaveTask = null;
+                    return false;
+                }
+
+                _leaveTask = task;
             }
 
-            _leaveTask ??= ConfirmLeaveAsync();
-            return _leaveTask;
+            try
+            {
+                return await task;
+            }
+            catch (Exception ex)
+            {
+                // 调用方清理 faulted task：本次失败返回 false，下一次询问重新弹窗。
+                Debug.WriteLine($"[settings] 离开确认失败：{ex.GetType().Name}：{ex.Message}");
+                return false;
+            }
+            finally
+            {
+                if (ReferenceEquals(_leaveTask, task))
+                {
+                    _leaveTask = null;
+                }
+            }
         }
 
-        /// <summary>弹窗不可用时，外壳可消费一次强制放行。</summary>
+        /// <summary>弹窗不可用时，外壳可消费一次强制放行；强制离开等同放弃未保存修改。</summary>
         public bool TryTakeForceLeave()
         {
             if (!_forceLeave)
@@ -144,36 +172,28 @@ namespace JunEcho.Views.Base
             }
 
             _forceLeave = false;
+            ViewModel.DiscardUnsavedPreview();
             return true;
         }
 
         private async System.Threading.Tasks.Task<bool> ConfirmLeaveAsync()
         {
-            _dialogOpen = true;
-            try
+            var result = await ShowUnsavedDialogAsync();
+            if (result == ContentDialogResult.None)
             {
-                var result = await ShowUnsavedDialogAsync();
-                if (result == ContentDialogResult.None)
-                {
-                    return false;
-                }
-
-                if (result == ContentDialogResult.Primary)
-                {
-                    ViewModel.CommitCommand.Execute(null);
-                }
-                else
-                {
-                    ViewModel.DiscardUnsavedPreview();
-                }
-
-                return true;
+                return false;
             }
-            finally
+
+            if (result == ContentDialogResult.Primary)
             {
-                _dialogOpen = false;
-                _leaveTask = null;
+                ViewModel.CommitCommand.Execute(null);
             }
+            else
+            {
+                ViewModel.DiscardUnsavedPreview();
+            }
+
+            return true;
         }
 
         // ==== 临时诊断（实验用）====

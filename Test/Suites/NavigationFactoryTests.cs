@@ -32,9 +32,12 @@ namespace Test.Suites
             runner
                 .Add("nav.guard", "PageFactory 使用 ActivatorUtilities，NavigationService 不直接创建页面", FactoryOwnsActivation)
                 .Add("nav.guard", "frame.Content 赋值只允许出现在 FrameContentHost", FrameContentAssignedOnlyInHost)
-                .Add("nav.guard", "S3a 不接线 PageRegistrar.Validate", RegistrarValidateHasNoCallSite)
-                .Add("nav.guard", "NavigationService 不再出现 .Navigate(", NavigationServiceDoesNotCallNavigate)
-                .Add("nav.guard", "ScriptPage 改为构造注入且页级 Detach 不碰 VM", ScriptPageMigratedToConstructorInjection);
+                .Add("nav.guard", "PageRegistrar.Validate 只在 App 启动期接线", RegistrarValidateWiredInApp)
+                .Add("nav.guard", "所有导航相关源码不得出现 .Navigate(", NoFrameNavigateAnywhere)
+                .Add("nav.guard", "SettingsPage 不得残留 Navigating 拦截与 _allowLeave", SettingsPageHasNoNavigatingHook)
+                .Add("nav.guard", "SettingsPage 离开确认不缓存 faulted task", SettingsPageLeaveTaskSelfHeals)
+                .Add("nav.guard", "ScriptPage 改为构造注入且页级 Detach 不碰 VM", ScriptPageMigratedToConstructorInjection)
+                .Add("nav.guard", "已迁移的 ScriptPage 不使用 legacy 无参构造", ScriptPageIsNotLegacy);
         }
 
         private static void LegacyShapeDetected()
@@ -168,12 +171,43 @@ namespace Test.Suites
                 $"frame.Content 赋值只允许出现在 {string.Join("、", FrameContentWhitelist)}，实际：{string.Join("、", hits)}");
         }
 
-        private static void NavigationServiceDoesNotCallNavigate()
+        private static void NoFrameNavigateAnywhere()
         {
-            var navigation = ReadJunEcho("Services", "Impl", "NavigationService.cs");
+            var offenders = EnumerateJunEchoSourceFiles()
+                .Where(file => StripComments(File.ReadAllText(file))
+                    .Contains(".Navigate(", StringComparison.Ordinal))
+                .Select(file => Path.GetRelativePath(RepoLayout.JunEchoDirectory, file).Replace('\\', '/'))
+                .ToArray();
+
+            Assert.Equal(
+                0,
+                offenders.Length,
+                $"导航必须统一走 PageNavigator，不得再直接调用 Frame.Navigate：{string.Join("、", offenders)}");
+        }
+
+        private static void SettingsPageHasNoNavigatingHook()
+        {
+            var settings = ReadJunEcho("Views", "Base", "SettingsPage.xaml.cs");
             Assert.False(
-                navigation.Contains(".Navigate(", StringComparison.Ordinal),
-                "NavigationService 必须走 PageNavigator，不得再直接调用 Frame.Navigate。");
+                settings.Contains("Navigating", StringComparison.Ordinal),
+                "SettingsPage 不得再挂接 Frame.Navigating。");
+            Assert.False(
+                settings.Contains("_allowLeave", StringComparison.Ordinal),
+                "SettingsPage 不得保留旧的自助放行标记。");
+        }
+
+        private static void SettingsPageLeaveTaskSelfHeals()
+        {
+            var settings = ReadJunEcho("Views", "Base", "SettingsPage.xaml.cs");
+            Assert.False(
+                settings.Contains("??=", StringComparison.Ordinal),
+                "禁止用 ??= 缓存任务：faulted task 会被永久留存。");
+            Assert.True(
+                settings.Contains("_leaveTask = null;", StringComparison.Ordinal),
+                "调用方必须在结束或异常后清空 _leaveTask。");
+            Assert.True(
+                settings.Contains("catch (Exception", StringComparison.Ordinal),
+                "离开确认必须捕获对话框异常并返回 false，允许下一次自愈重试。");
         }
 
         private static void ScriptPageMigratedToConstructorInjection()
@@ -189,16 +223,27 @@ namespace Test.Suites
                 page.Contains("IDetachable", StringComparison.Ordinal),
                 "ScriptPage 必须实现页级 IDetachable。");
             Assert.True(
-                page.Contains("ThemeScope.Attach", StringComparison.Ordinal),
-                "ScriptPage 应在构造期挂载主题作用域。");
+                page.Contains("ThemeScope.SetRegion", StringComparison.Ordinal),
+                "ScriptPage 应使用声明式主题作用域，回滚重挂时自动恢复。");
             Assert.False(
                 page.Contains("ViewModel.Detach()", StringComparison.Ordinal),
                 "页级 Detach 不得调用 ViewModel.Detach，VM 退订只由导航器负责。");
         }
 
-        private static void RegistrarValidateHasNoCallSite()
+        private static void ScriptPageIsNotLegacy()
         {
-            var offenders = EnumerateJunEchoSourceFiles()
+            var page = ReadJunEcho("Views", "Pages", "ScriptPage.xaml.cs");
+            Assert.True(
+                page.Contains("public ScriptPage(ScriptPageVM", StringComparison.Ordinal),
+                "已迁移的 ScriptPage 构造必须含 VM 参数，不得回退为无参构造。");
+            Assert.False(
+                page.Contains("public ScriptPage()", StringComparison.Ordinal),
+                "已迁移的 ScriptPage 不得保留 legacy 无参构造。");
+        }
+
+        private static void RegistrarValidateWiredInApp()
+        {
+            var hits = EnumerateJunEchoSourceFiles()
                 .Where(file => !string.Equals(
                     Path.GetRelativePath(RepoLayout.JunEchoDirectory, file).Replace('\\', '/'),
                     "Navigation/PageRegistrar.cs",
@@ -206,9 +251,13 @@ namespace Test.Suites
                 .Where(file => StripComments(File.ReadAllText(file))
                     .Contains("PageRegistrar.Validate", StringComparison.Ordinal))
                 .Select(file => Path.GetRelativePath(RepoLayout.JunEchoDirectory, file).Replace('\\', '/'))
+                .OrderBy(path => path, StringComparer.Ordinal)
                 .ToArray();
 
-            Assert.Equal(0, offenders.Length, $"S3a 不得接线 PageRegistrar.Validate，发现调用点：{string.Join("、", offenders)}");
+            Assert.SequenceEqual(
+                new[] { "App.xaml.cs" },
+                hits,
+                $"PageRegistrar.Validate 只允许在 App 启动期接线，实际：{string.Join("、", hits)}");
         }
 
         private static IEnumerable<string> EnumerateJunEchoSourceFiles()

@@ -333,12 +333,15 @@ namespace Test.Suites
             Assert.False(shutdown.IsCompleted, "在途导航未结束时 ShutdownAsync 不应完成。");
 
             release.TrySetResult();
-            Assert.Equal(PageNavigationResult.Succeeded, navigation.GetAwaiter().GetResult());
+            Assert.Equal(
+                PageNavigationResult.Cancelled,
+                navigation.GetAwaiter().GetResult(),
+                "ShutdownAsync 先置关停标记，在途导航不得写回页面。");
             shutdown.GetAwaiter().GetResult();
 
             Assert.Null(navigator.CurrentPage, "ShutdownAsync 完成后应清空当前页。");
-            Assert.Equal(1, page.DetachCount, "ShutdownAsync 应退订在途导航创建的页面。");
-            Assert.Equal(1, page.ViewModel.DetachCount, "ShutdownAsync 应退订在途导航创建的 VM。");
+            Assert.Equal(0, page.DetachCount, "在途导航被取消，页面未创建，不应产生页级退订。");
+            Assert.Equal(0, page.ViewModel.DetachCount, "在途导航被取消，VM 未创建，不应产生 VM 退订。");
         }
 
         private static void ShutdownDuringGuardCancels()

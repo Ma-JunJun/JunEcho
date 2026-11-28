@@ -14,6 +14,7 @@ using JunEcho.ViewModel.Pages;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using JunEcho.Views.Base;
 
@@ -24,7 +25,7 @@ namespace JunEcho.Views.Pages
         private readonly MainPageVM ViewModel;
         private readonly INavigationService _navigation;
         private object? _currentItem;
-        private object? _pendingItem;
+        private bool _navigating;
         private bool _suppressSelectionChanged;
         private bool _messengerRegistered;
         private bool _firstLoaded;
@@ -111,9 +112,17 @@ namespace JunEcho.Views.Pages
         {
             UiThread.TryInvoke(DispatcherQueue, async () =>
             {
-                await NavigateAsync(
-                    PageCatalog.Get(message.pageTage).RouteId,
-                    mainNavigation.SettingsItem);
+                try
+                {
+                    await NavigateAsync(
+                        PageCatalog.Get(message.pageTage).RouteId,
+                        mainNavigation.SettingsItem);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[navigation] 信使导航失败：{ex.GetType().Name}：{ex.Message}");
+                    ApplySelection(_currentItem);
+                }
             });
         }
 
@@ -151,9 +160,14 @@ namespace JunEcho.Views.Pages
         /// </summary>
         private async Task NavigateAsync(string routeId, object? item)
         {
-            if (_pendingItem is not null)
+            // 忙时不覆盖在途请求：只有拿到具体项时才回退选中项，item 为空不碰当前选择。
+            if (_navigating)
             {
-                ApplySelection(_currentItem);
+                if (item is not null)
+                {
+                    ApplySelection(_currentItem);
+                }
+
                 return;
             }
 
@@ -164,22 +178,30 @@ namespace JunEcho.Views.Pages
                 return;
             }
 
-            _pendingItem = item;
+            _navigating = true;
             try
             {
                 var result = await _navigation.NavigateTo(mainNavigationFrame, routeId);
                 if (result == PageNavigationResult.Succeeded)
                 {
-                    _currentItem = item;
-                    ApplySelection(item);
+                    // item 为空（例如内置设置项尚未生成）时不覆盖当前项与选中项。
+                    if (item is not null)
+                    {
+                        _currentItem = item;
+                        ApplySelection(item);
+                    }
+
                     return;
                 }
 
-                ApplySelection(_currentItem);
+                if (item is not null)
+                {
+                    ApplySelection(_currentItem);
+                }
             }
             finally
             {
-                _pendingItem = null;
+                _navigating = false;
             }
         }
 

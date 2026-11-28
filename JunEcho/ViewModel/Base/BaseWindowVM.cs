@@ -8,8 +8,6 @@ using CommunityToolkit.Mvvm.Messaging;
 
 using JunEcho.Services;
 
-using Microsoft.UI.Xaml;
-
 using System;
 
 namespace JunEcho.ViewModel.Base
@@ -113,9 +111,9 @@ namespace JunEcho.ViewModel.Base
         [RelayCommand]
         private void TaskExitClick()
         {
+            // 只发关闭请求；退出由外壳在离开确认与导航收口完成后统一执行。
             WeakReferenceMessenger.Default.Send(
                 new WindowMessage<object>(WindowEventType.CLOASE), Token.WINDOWN);
-            Application.Current.Exit();
         }
     }
 }

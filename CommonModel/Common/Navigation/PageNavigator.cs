@@ -130,6 +130,10 @@ namespace CommonModel.Common.Navigation
         /// </summary>
         public async Task ShutdownAsync()
         {
+            // 先置关停标记再排队：在途导航在守卫/建页之后会看到关停并返回 Cancelled，
+            // 不会把页面写回正在关闭的宿主；随后再等待它释放串行门并清理。
+            Interlocked.Exchange(ref _shutdown, 1);
+
             await _gate.WaitAsync();
             try
             {

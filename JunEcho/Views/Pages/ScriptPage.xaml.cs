@@ -22,7 +22,8 @@ using System.Threading.Tasks;
 namespace JunEcho.Views.Pages
 {
     /// <summary>
-    /// 话术页：ViewModel 与主题服务都由构造注入；页级退订只释放本页的主题作用域。
+    /// 话术页：ViewModel 由构造注入；主题作用域改为声明式挂载，
+    /// 页面被 <c>ContentFailed</c> 回滚重新放入宿主时，<c>Loaded</c> 会自动重新挂载。
     /// </summary>
     public sealed partial class ScriptPage : Page, IPageViewModelHost, IDetachable
     {
@@ -30,50 +31,22 @@ namespace JunEcho.Views.Pages
 
         object? IPageViewModelHost.ViewModel => ViewModel;
 
-        private readonly ThemeScopeHost _scope;
-        private bool _detached;
-
-        public ScriptPage(ScriptPageVM viewModel, IThemeService themeService)
+        public ScriptPage(ScriptPageVM viewModel)
         {
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
 
             InitializeComponent();
             DataContext = ViewModel;
             treeView.AddHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped), true);
-            this.Unloaded += ScriptPage_Unloaded;
 
-            _scope = ThemeScope.Attach(
-                this,
-                themeService ?? throw new ArgumentNullException(nameof(themeService)),
-                ThemeKeys.Page("script"));
+            // 声明式主题作用域：Loaded 挂载、Unloaded 释放；回滚复用同一实例时无需手工恢复。
+            ThemeScope.SetRegion(this, ThemeKeys.Page("script"));
         }
 
-        /// <summary>页级退订：只释放构造期挂载的主题作用域；可重复调用。</summary>
+        /// <summary>页级退订：主题作用域由 <see cref="ThemeScope"/> 声明式管理，页面无额外页级资源。</summary>
         public void Detach()
         {
-            if (_detached)
-            {
-                return;
-            }
-
-            _detached = true;
-            _scope.Dispose();
-        }
-
-        /// <summary>非破坏性卸载：只解绑视图事件，不清 ViewModel 数据、不拆 x:Bind。</summary>
-        private void ScriptPage_Unloaded(object sender, RoutedEventArgs e)
-        {
-            this.Unloaded -= ScriptPage_Unloaded;
-            treeView.RemoveHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped));
-            scriptNavigation.RightTapped -= scriptNavigation_RightTapped;
-            treeViewHost.DragOver -= treeView_DragOver;
-            treeViewHost.Drop -= treeView_Drop;
-            treeViewHost.RightTapped -= treeViewHost_RightTapped;
-            treeView.DragOver -= treeView_DragOver;
-            treeView.Drop -= treeView_Drop;
-            treeView.SelectionChanged -= treeView_SelectionChanged;
-            treeView.DragItemsCompleted -= treeView_DragItemsCompleted;
-            treeView.RightTapped -= treeView_RightTapped;
+            // 声明式作用域在 Unloaded 自动释放；这里保持幂等空实现，供导航器统一调用。
         }
 
         // ── Flyout Click handlers ──
@@ -105,7 +78,7 @@ namespace JunEcho.Views.Pages
                 : $"确定删除「{script.DisplayName}」吗？删除后无法恢复。";
 
             FitDialogWidth(ConfirmDialog);
-            if (await ConfirmDialog.ShowThemedAsync(_scope) != ContentDialogResult.Primary) return;
+            if (await ConfirmDialog.ShowThemedAsync(ThemeScope.GetHost(this)) != ContentDialogResult.Primary) return;
             await ViewModel.DeleteScriptAsync(script);
         }
 
@@ -129,7 +102,7 @@ namespace JunEcho.Views.Pages
             EditDialog.Title = title;
             EditTextBox.Text = defaultText;
             FitDialogWidth(EditDialog);
-            var result = await EditDialog.ShowThemedAsync(_scope);
+            var result = await EditDialog.ShowThemedAsync(ThemeScope.GetHost(this));
             return result == ContentDialogResult.Primary ? EditTextBox.Text : null;
         }
 
@@ -165,7 +138,7 @@ namespace JunEcho.Views.Pages
         {
             // Always show Chat flyout — Grid catches events even when TreeView is empty
             ((MenuFlyout)Resources["ChatContextFlyout"]).ShowAt(treeViewHost, new FlyoutShowOptions { Position = e.GetPosition(treeViewHost) });
-            _scope?.ApplyPopupsDeferred();
+            ThemeScope.GetHost(this)?.ApplyPopupsDeferred();
         }
 
         private void treeView_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -180,7 +153,7 @@ namespace JunEcho.Views.Pages
             if (chat == null) return;
             ViewModel.SelectedChat = chat;
             ((MenuFlyout)Resources["ChatContextFlyout"]).ShowAt(treeView, new FlyoutShowOptions { Position = e.GetPosition(treeView) });
-            _scope?.ApplyPopupsDeferred();
+            ThemeScope.GetHost(this)?.ApplyPopupsDeferred();
         }
 
         private void scriptNavigation_RightTapped(object sender, RightTappedRoutedEventArgs e)
@@ -195,7 +168,7 @@ namespace JunEcho.Views.Pages
             if (script == null) return;
             ViewModel.SelectdItem = script;
             ((MenuFlyout)Resources["NavContextFlyout"]).ShowAt(scriptNavigation, new FlyoutShowOptions { Position = e.GetPosition(scriptNavigation) });
-            _scope?.ApplyPopupsDeferred();
+            ThemeScope.GetHost(this)?.ApplyPopupsDeferred();
         }
 
         // ── Drag / Drop ──

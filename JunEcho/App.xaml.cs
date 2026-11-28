@@ -43,6 +43,9 @@ namespace JunEcho
         {
             Services = BuildServices();
 
+            // b1 起启动期校验登记表：新式页面走完整规则，legacy 页面待 b2 迁移完成后再收紧。
+            PageRegistrar.Validate(type => Services.GetService(type) is not null);
+
             // 启动期预热：在 UI 线程首次解析调度器，锁定队列并让“无调度器”在启动时就失败。
             _ = Services.GetRequiredService<DispatcherQueue>();
 
