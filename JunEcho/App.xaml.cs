@@ -44,8 +44,10 @@ namespace JunEcho
             Services = BuildServices();
 
             // 启动期校验登记表：只探测注册关系，不提前构造通知等延迟服务。
-            var serviceProbe = Services.GetService<IServiceProviderIsService>();
-            PageRegistrar.Validate(type => serviceProbe?.IsService(type) == true);
+            var serviceProbe = Services.GetService<IServiceProviderIsService>()
+                ?? throw new InvalidOperationException(
+                    "容器未提供 IServiceProviderIsService，无法在不实例化服务的前提下校验页面构造参数。");
+            PageRegistrar.Validate(type => serviceProbe.IsService(type));
 
             // 启动期预热：在 UI 线程首次解析调度器，锁定队列并让“无调度器”在启动时就失败。
             _ = Services.GetRequiredService<DispatcherQueue>();

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 using CommonModel.Common.Navigation;
 
@@ -33,6 +34,7 @@ namespace Test.Suites
                 .Add("nav.guard", "PageFactory 使用 ActivatorUtilities，NavigationService 不直接创建页面", FactoryOwnsActivation)
                 .Add("nav.guard", "frame.Content 赋值只允许出现在 FrameContentHost", FrameContentAssignedOnlyInHost)
                 .Add("nav.guard", "PageRegistrar.Validate 只在 App 启动期接线", RegistrarValidateWiredInApp)
+                .Add("nav.guard", "App 启动期校验不提前构造通知服务", StartupValidationDoesNotEagerlyCreateNotifications)
                 .Add("nav.guard", "JunEcho 源码不得出现 .Navigate(", NoFrameNavigateAnywhere)
                 .Add("nav.guard", "SettingsPage 不得残留 Navigating 拦截与 _allowLeave", SettingsPageHasNoNavigatingHook)
                 .Add("nav.guard", "SettingsPage 离开确认不缓存 faulted task", SettingsPageLeaveTaskSelfHeals)
@@ -151,9 +153,17 @@ namespace Test.Suites
             Assert.True(
                 factory.Contains("ActivatorUtilities", StringComparison.Ordinal),
                 "PageFactory 必须使用 ActivatorUtilities 创建新式页面。");
-            Assert.False(
-                factory.Contains("Activator.CreateInstance", StringComparison.Ordinal),
-                "PageFactory 不得保留 legacy 的 Activator.CreateInstance 分支。");
+
+            var offenders = EnumerateJunEchoSourceFiles()
+                .Where(file => StripComments(File.ReadAllText(file))
+                    .Contains("Activator.CreateInstance", StringComparison.Ordinal))
+                .Select(file => Path.GetRelativePath(RepoLayout.JunEchoDirectory, file).Replace('\\', '/'))
+                .OrderBy(path => path, StringComparer.Ordinal)
+                .ToArray();
+            Assert.Equal(
+                0,
+                offenders.Length,
+                $"JunEcho 源码不得再出现 Activator.CreateInstance：{string.Join("、", offenders)}");
 
             var navigation = ReadJunEcho("Services", "Impl", "NavigationService.cs");
             Assert.False(
@@ -239,30 +249,67 @@ namespace Test.Suites
         {
             var pages = new[]
             {
-                (File: "Views/Pages/ScriptPage.xaml.cs", Ctor: "public ScriptPage(ScriptPageVM", Page: "ScriptPage"),
-                (File: "Views/Pages/EmojiPage.xaml.cs", Ctor: "EmojiPageVM viewModel", Page: "EmojiPage"),
-                (File: "Views/Base/SettingsPage.xaml.cs", Ctor: "public SettingsPage(SettingsPageVM", Page: "SettingsPage"),
+                (File: "Views/Pages/ScriptPage.xaml.cs", Page: "ScriptPage", Vm: "ScriptPageVM"),
+                (File: "Views/Pages/EmojiPage.xaml.cs", Page: "EmojiPage", Vm: "EmojiPageVM"),
+                (File: "Views/Base/SettingsPage.xaml.cs", Page: "SettingsPage", Vm: "SettingsPageVM"),
             };
 
             foreach (var page in pages)
             {
                 var text = ReadJunEcho(page.File.Split('/'));
+
+                var constructors = Regex.Matches(
+                    text,
+                    $@"public\s+{page.Page}\s*\((?<parameters>[^)]*)\)",
+                    RegexOptions.Singleline);
+                Assert.Equal(1, constructors.Count, $"{page.Page} 必须恰好有一个 public 构造。");
+
+                var parameters = constructors[0].Groups["parameters"].Value;
                 Assert.True(
-                    text.Contains("public " + page.Page + "(", StringComparison.Ordinal),
-                    $"{page.Page} 必须提供 public 构造。");
+                    Regex.IsMatch(parameters, $@"\b{page.Vm}\s+\w+"),
+                    $"{page.Page} 构造必须接收登记的 {page.Vm}。实际参数：{parameters.Trim()}");
+
+                Assert.False(
+                    Regex.IsMatch(text, $@"public\s+{page.Page}\s*\(\s*\)"),
+                    $"{page.Page} 不得保留 legacy 无参构造。");
+
+                var initializeIndex = text.IndexOf("InitializeComponent()", StringComparison.Ordinal);
+                var viewModelIndex = text.IndexOf("ViewModel = viewModel", StringComparison.Ordinal);
+                Assert.True(initializeIndex >= 0, $"{page.Page} 未找到 InitializeComponent()。");
+                Assert.True(viewModelIndex >= 0, $"{page.Page} 未在构造中赋值 ViewModel。");
                 Assert.True(
-                    text.Contains(page.Ctor, StringComparison.Ordinal),
-                    $"{page.Page} 构造必须接收登记的 ViewModel。");
+                    viewModelIndex < initializeIndex,
+                    $"{page.Page} 的 ViewModel 赋值必须在 InitializeComponent() 之前。");
+
                 Assert.True(
                     text.Contains("IPageViewModelHost", StringComparison.Ordinal),
                     $"{page.Page} 必须实现 IPageViewModelHost。");
                 Assert.True(
                     text.Contains("IDetachable", StringComparison.Ordinal),
                     $"{page.Page} 必须实现页级 IDetachable。");
-                Assert.False(
-                    text.Contains("public " + page.Page + "()", StringComparison.Ordinal),
-                    $"{page.Page} 不得保留 legacy 无参构造。");
             }
+        }
+
+        private static void StartupValidationDoesNotEagerlyCreateNotifications()
+        {
+            var app = StripComments(ReadJunEcho("App.xaml.cs"));
+            Assert.True(
+                app.Contains("IServiceProviderIsService", StringComparison.Ordinal),
+                "App 启动期必须使用 IServiceProviderIsService 探测服务注册。");
+            Assert.True(
+                Regex.IsMatch(
+                    app,
+                    @"GetService<IServiceProviderIsService>\(\)\s*\?\?\s*throw"),
+                "IServiceProviderIsService 缺失时必须显式抛清晰异常，不能静默把服务参数判违规。");
+            Assert.True(
+                app.Contains("PageRegistrar.Validate(type => serviceProbe.IsService(type))", StringComparison.Ordinal),
+                "PageRegistrar.Validate 必须使用探测结果，不得解析具体服务实例。");
+            Assert.False(
+                app.Contains("GetService(type)", StringComparison.Ordinal),
+                "启动期校验不得用 GetService(type) 探测服务，避免提前构造通知服务。");
+            Assert.False(
+                app.Contains("GetRequiredService(type)", StringComparison.Ordinal),
+                "启动期校验不得用 GetRequiredService(type) 探测服务。");
         }
 
         private static void RegistrarValidateWiredInApp()

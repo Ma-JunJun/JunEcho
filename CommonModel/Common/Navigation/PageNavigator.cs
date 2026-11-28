@@ -22,8 +22,8 @@ namespace CommonModel.Common.Navigation
 
         /// <summary>内容替换失败，已尝试恢复旧内容，并退订新页与新 VM。</summary>
         /// <remarks>
-        /// 回滚是把旧页**同一个实例**重新挂回宿主，不保证旧页的 Unloaded 清理可逆；
-        /// 因此页面的 Unloaded 只应解事件、收对话框，不得销毁数据。
+        /// 回滚是把旧页**同一个实例**重新挂回宿主；旧页不会经过 Detach，
+        /// 因此页面不得把 Unloaded 当作可逆清理点，也不得在 Unloaded 里销毁数据。
         /// </remarks>
         ContentFailed = 3,
 
@@ -42,8 +42,8 @@ namespace CommonModel.Common.Navigation
     /// <see cref="ShutdownAsync"/> 必须在同一个 UI 线程调用。</para>
     /// <para><b>重入约定</b>：<see cref="IContentHost.Content"/> 的 setter 不得重入导航或关停
     /// （不要在 setter 里再次调用本类的方法）。</para>
-    /// <para>退订边界：页级 <see cref="IDetachable"/> 只释放页面自有资源（含构造期手动挂载的主题作用域），
-    /// 不碰 ViewModel；ViewModel 的退订由本类单独调用。</para>
+    /// <para>退订边界：页级 <see cref="IDetachable"/> 只释放页面自有资源（视图事件、计时器等），
+    /// 不碰 ViewModel；声明式主题作用域由 ThemeScope 管理；ViewModel 的退订由本类单独调用。</para>
     /// <para>失败时保持旧页可用；退订失败不影响换页结论。</para>
     /// </summary>
     public sealed class PageNavigator

@@ -4,8 +4,9 @@ namespace CommonModel.Common.Navigation
     /// 由页面导航层调用的退订契约，页面与 ViewModel 都实现，但职责严格分工：
     /// <list type="bullet">
     /// <item>
-    /// 页面（页级资源）：只释放页面自己创建/订阅的东西，包含构造期手动 <c>ThemeScope.Attach</c> 得到的句柄、
-    /// 页面级事件与计时器；<b>不得调用 <c>ViewModel.Detach</c></b>，也不得清 VM 的数据。
+    /// 页面（页级资源）：只释放页面自己创建/订阅的东西，例如页面级视图事件、计时器；
+    /// 声明式主题作用域由 <c>ThemeScope</c> 管理，不需要页面手动释放。
+    /// <b>不得调用 <c>ViewModel.Detach</c></b>，也不得清 VM 的数据。
     /// 必须幂等、不抛异常，并且可以在“从未 Loaded”和“已 Unloaded”两种状态下各调用一次。
     /// </item>
     /// <item>
@@ -13,8 +14,8 @@ namespace CommonModel.Common.Navigation
     /// 页面代码不得调用。必须在 UI 线程执行，且幂等。
     /// </item>
     /// </list>
-    /// 页面 <c>Unloaded</c> 只解绑视图事件、收对话框、停页面计时器，不清 VM 数据；
-    /// 内容替换失败回滚时会复用同一个页面实例，因此不保证旧页 <c>Unloaded</c> 的清理可逆。
+    /// 页面不得依赖 <c>Unloaded</c> 做可逆清理；页级退订统一由导航器在换页/回收时调用 <see cref="Detach"/>。
+    /// 内容替换失败回滚时会复用同一个页面实例，此时旧页不会经过 Detach。
     /// </summary>
     public interface IDetachable
     {

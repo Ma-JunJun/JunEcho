@@ -35,6 +35,9 @@ namespace JunEcho.ViewModel.Pages
     public partial class EmojiPageVM : ObservableObject, IDetachable
     {
         private bool _detached;
+        private bool _loading;
+        private bool _moving;
+        private bool _importing;
 
         private readonly IEmojiService _emojiService;
         private readonly IWindowAdsorptionService _adsorptionService;
@@ -102,21 +105,40 @@ namespace JunEcho.ViewModel.Pages
 
         /// <summary>
         /// 从数据库异步加载 Emoji 分组数据，页面 Loaded 事件触发。
+        /// 在途或已退订时短路；await 返回后若页面已 Detach，不再写 UI。
         /// </summary>
         public async Task LoadAsync()
         {
-            var groups = await _emojiService.LoadGroupsAsync();
-
-            // 重新连接 Source（Unloaded 时可能被置空）
-            if (GroupedView.Source != ItemGroups)
+            if (_detached || _loading)
             {
-                GroupedView.Source = ItemGroups;
+                return;
             }
 
-            ItemGroups.Clear();
-            foreach (var g in groups)
+            _loading = true;
+            try
             {
-                ItemGroups.Add(g);
+                var groups = await _emojiService.LoadGroupsAsync();
+
+                if (_detached)
+                {
+                    return;
+                }
+
+                // 重新连接 Source（页面重新加载时确保分组视图指向当前集合）
+                if (GroupedView.Source != ItemGroups)
+                {
+                    GroupedView.Source = ItemGroups;
+                }
+
+                ItemGroups.Clear();
+                foreach (var g in groups)
+                {
+                    ItemGroups.Add(g);
+                }
+            }
+            finally
+            {
+                _loading = false;
             }
         }
 
@@ -125,7 +147,7 @@ namespace JunEcho.ViewModel.Pages
         /// </summary>
         public async Task SendMessageAsync(EmojiItem item)
         {
-            if (item == null)
+            if (_detached || item == null)
                 return;
 
             // 纯操作反馈（被拦截），统一走全局通知。
@@ -156,6 +178,11 @@ namespace JunEcho.ViewModel.Pages
 
             // 调用ClipboardSender发送文件
             var success = await ClipboardSender.SendFileAsync(item.Source, targetHwnd);
+
+            if (_detached)
+            {
+                return;
+            }
 
             if (success)
             {
@@ -308,43 +335,65 @@ namespace JunEcho.ViewModel.Pages
         /// </summary>
         public async Task MoveItemToGroupAsync(EmojiItem draggedItem, string targetGroupId)
         {
-            if (draggedItem == null || string.IsNullOrEmpty(targetGroupId))
+            if (_detached || _moving || draggedItem == null || string.IsNullOrEmpty(targetGroupId))
                 return;
 
-            // 找到源组和目标组
-            var sourceGroup = ItemGroups.FirstOrDefault(g => g.Children.Any(c => c.Id == draggedItem.Id));
-            var targetGroup = ItemGroups.FirstOrDefault(g => g.Id == targetGroupId);
-
-            if (sourceGroup == null || targetGroup == null)
-                return;
-
-            // 同组不需要移动
-            if (sourceGroup.Id == targetGroupId)
-                return;
-
-            // 从源组移除
-            sourceGroup.Children.Remove(draggedItem);
-
-            // 更新父级ID
-            draggedItem.PId = targetGroupId;
-
-            // 添加到目标组
-            targetGroup.Children.Add(draggedItem);
-
-            // 更新数据库
-            await _emojiService.UpdateItemParentAsync(draggedItem.Id, targetGroupId);
-
-            // 更新排序
-            for (int i = 0; i < targetGroup.Children.Count; i++)
+            _moving = true;
+            try
             {
-                targetGroup.Children[i].Order = i;
-                await _emojiService.UpdateItemOrderAsync(targetGroup.Children[i].Id, i);
+                // 找到源组和目标组
+                var sourceGroup = ItemGroups.FirstOrDefault(g => g.Children.Any(c => c.Id == draggedItem.Id));
+                var targetGroup = ItemGroups.FirstOrDefault(g => g.Id == targetGroupId);
+
+                if (sourceGroup == null || targetGroup == null)
+                    return;
+
+                // 同组不需要移动
+                if (sourceGroup.Id == targetGroupId)
+                    return;
+
+                // 从源组移除
+                sourceGroup.Children.Remove(draggedItem);
+
+                // 更新父级ID
+                draggedItem.PId = targetGroupId;
+
+                // 添加到目标组
+                targetGroup.Children.Add(draggedItem);
+
+                // 更新数据库
+                await _emojiService.UpdateItemParentAsync(draggedItem.Id, targetGroupId);
+                if (_detached)
+                {
+                    return;
+                }
+
+                // 更新排序
+                for (int i = 0; i < targetGroup.Children.Count; i++)
+                {
+                    if (_detached)
+                    {
+                        return;
+                    }
+
+                    targetGroup.Children[i].Order = i;
+                    await _emojiService.UpdateItemOrderAsync(targetGroup.Children[i].Id, i);
+                }
+
+                for (int i = 0; i < sourceGroup.Children.Count; i++)
+                {
+                    if (_detached)
+                    {
+                        return;
+                    }
+
+                    sourceGroup.Children[i].Order = i;
+                    await _emojiService.UpdateItemOrderAsync(sourceGroup.Children[i].Id, i);
+                }
             }
-
-            for (int i = 0; i < sourceGroup.Children.Count; i++)
+            finally
             {
-                sourceGroup.Children[i].Order = i;
-                await _emojiService.UpdateItemOrderAsync(sourceGroup.Children[i].Id, i);
+                _moving = false;
             }
         }
 
@@ -353,63 +402,82 @@ namespace JunEcho.ViewModel.Pages
         /// </summary>
         public async Task ImportFilesAsync(IReadOnlyList<IStorageItem> files, string targetGroupId)
         {
-            if (files == null || files.Count == 0 || string.IsNullOrEmpty(targetGroupId))
+            if (_detached || _importing || files == null || files.Count == 0 || string.IsNullOrEmpty(targetGroupId))
                 return;
 
-            var targetGroup = ItemGroups.FirstOrDefault(g => g.Id == targetGroupId);
-            if (targetGroup == null)
-                return;
-
-            // 确保Emoji目录存在
-            CommonModel.Common.AppDataPaths.EnsureDirectories();
-
-            int order = targetGroup.Children.Count;
-
-            foreach (var file in files)
+            _importing = true;
+            try
             {
-                if (file is StorageFile storageFile)
+                var targetGroup = ItemGroups.FirstOrDefault(g => g.Id == targetGroupId);
+                if (targetGroup == null)
+                    return;
+
+                // 确保Emoji目录存在
+                CommonModel.Common.AppDataPaths.EnsureDirectories();
+
+                int order = targetGroup.Children.Count;
+
+                foreach (var file in files)
                 {
-                    // 格式判断统一走公共层
-                    if (!storageFile.Name.IsSupportedImage())
-                        continue;
-
-                    string destPath;
-
-                    // 使用Stream读取文件，不依赖文件路径
-                    using var stream = await storageFile.OpenStreamForReadAsync();
-
-                    // webp格式需要转换（静态->png，动画->gif）
-                    if (storageFile.Name.IsWebp())
+                    if (_detached)
                     {
-                        destPath = await stream.ConvertWebpFromStreamAsync(CommonModel.Common.AppDataPaths.Emoji);
-                    }
-                    else
-                    {
-                        // 复制文件到AppDataPaths.Emoji目录
-                        var destFileName = $"{Guid.NewGuid()}{Path.GetExtension(storageFile.Name)}";
-                        destPath = System.IO.Path.Combine(CommonModel.Common.AppDataPaths.Emoji, destFileName);
-                        
-                        using var destStream = File.Create(destPath);
-                        await stream.CopyToAsync(destStream);
+                        return;
                     }
 
-                    // 创建EmojiItem
-                    var newItem = new EmojiItem
+                    if (file is StorageFile storageFile)
                     {
-                        Id = Guid.NewGuid().ToString(),
-                        PId = targetGroupId,
-                        Type = "Emoji",
-                        Source = destPath,
-                        Order = order++,
-                        Tags = "拖入的表情"
-                    };
+                        // 格式判断统一走公共层
+                        if (!storageFile.Name.IsSupportedImage())
+                            continue;
 
-                    // 添加到内存集合
-                    targetGroup.Children.Add(newItem);
+                        string destPath;
 
-                    // 保存到数据库
-                    await _emojiService.InsertItemAsync(newItem);
+                        // 使用Stream读取文件，不依赖文件路径
+                        using var stream = await storageFile.OpenStreamForReadAsync();
+
+                        // webp格式需要转换（静态->png，动画->gif）
+                        if (storageFile.Name.IsWebp())
+                        {
+                            destPath = await stream.ConvertWebpFromStreamAsync(CommonModel.Common.AppDataPaths.Emoji);
+                        }
+                        else
+                        {
+                            // 复制文件到AppDataPaths.Emoji目录
+                            var destFileName = $"{Guid.NewGuid()}{Path.GetExtension(storageFile.Name)}";
+                            destPath = System.IO.Path.Combine(CommonModel.Common.AppDataPaths.Emoji, destFileName);
+
+                            using var destStream = File.Create(destPath);
+                            await stream.CopyToAsync(destStream);
+                        }
+
+                        // 文件准备期间页面可能已退订：不再把新项写进旧页面的集合。
+                        if (_detached)
+                        {
+                            return;
+                        }
+
+                        // 创建EmojiItem
+                        var newItem = new EmojiItem
+                        {
+                            Id = Guid.NewGuid().ToString(),
+                            PId = targetGroupId,
+                            Type = "Emoji",
+                            Source = destPath,
+                            Order = order++,
+                            Tags = "拖入的表情"
+                        };
+
+                        // 添加到内存集合
+                        targetGroup.Children.Add(newItem);
+
+                        // 保存到数据库
+                        await _emojiService.InsertItemAsync(newItem);
+                    }
                 }
+            }
+            finally
+            {
+                _importing = false;
             }
         }
 

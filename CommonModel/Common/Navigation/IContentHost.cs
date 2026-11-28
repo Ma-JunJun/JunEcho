@@ -12,12 +12,12 @@ namespace CommonModel.Common.Navigation
 
     /// <summary>
     /// 页面把自身 ViewModel 暴露给导航层，用于换页后的退订。
-    /// <para>页面订阅事件时必须 Loaded/Unloaded 成对挂接与解除；
-    /// Unloaded 只解事件、收对话框、停页面计时器，**不得清空 ViewModel 的数据**
+    /// <para>页面自有资源（视图事件、计时器等）在导航器调用页级 <see cref="IDetachable.Detach"/> 时释放；
+    /// <c>Unloaded</c> 只能做非破坏性解绑，**不得清空 ViewModel 的数据**
     /// （数据归 VM，换页会新建页面与 VM）。</para>
     /// <para>ViewModel 的退订只由导航器调用，页面不得调用 <c>ViewModel.Detach</c>。</para>
     /// <para>内容替换失败回滚时，导航层会把**同一个旧页实例**重新挂回宿主，
-    /// 因此不保证旧页 Unloaded 里的清理可逆。</para>
+    /// 旧页不会经过 Detach，因此页面不得把 <c>Unloaded</c> 当作可逆清理点。</para>
     /// </summary>
     public interface IPageViewModelHost
     {
