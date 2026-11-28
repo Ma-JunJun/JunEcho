@@ -17,7 +17,6 @@ namespace Test.Suites
         {
             "Views/Base/SettingsPage.xaml.cs",
             "Views/Pages/EmojiPage.xaml.cs",
-            "Views/Pages/ScriptPage.xaml.cs",
             "Theming/ThemeScope.cs",
         };
 

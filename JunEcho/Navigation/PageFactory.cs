@@ -36,6 +36,7 @@ namespace JunEcho.Navigation
             var plan = PageFactoryPlan.Create(pageType, viewModelType, IsService);
             plan.ThrowIfInvalid();
 
+            // TODO(b2): legacy 分支仅服务尚未迁移的表情/设置页；两页迁完并删除 Legacy 形状后一并移除。
             if (plan.IsLegacy)
             {
                 return Activator.CreateInstance(plan.PageType)

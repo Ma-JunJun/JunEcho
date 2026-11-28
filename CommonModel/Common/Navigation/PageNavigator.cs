@@ -29,13 +29,17 @@ namespace CommonModel.Common.Navigation
 
         /// <summary>导航期间窗口已关停：不写回当前页，已创建的新页与新 VM 会立即回收。</summary>
         Cancelled = 4,
+
+        /// <summary>已有一次导航在执行：本次请求不排队、不建页，由调用方回退选择项。</summary>
+        Busy = 5,
     }
 
     /// <summary>
     /// 页面导航编排（不含任何 UI 类型）：守卫 → 建新页 → 替换内容 → 退订旧页与旧 VM。
-    /// <para>并发调用由内部信号量串行化；所有 await 都不切换同步上下文，续体留在调用方的 UI 上下文。</para>
-    /// <para><b>线程约定</b>：<see cref="NavigateAsync"/>、<see cref="Seed"/>、<see cref="Shutdown"/>
-    /// 必须在同一个 UI 线程调用。</para>
+    /// <para>并发调用不排队：已有导航执行时再次请求直接返回 <see cref="PageNavigationResult.Busy"/>，
+    /// 所有 await 都不切换同步上下文，续体留在调用方的 UI 上下文。</para>
+    /// <para><b>线程约定</b>：<see cref="NavigateAsync"/>、<see cref="Seed"/>、<see cref="Shutdown"/>、
+    /// <see cref="ShutdownAsync"/> 必须在同一个 UI 线程调用。</para>
     /// <para><b>重入约定</b>：<see cref="IContentHost.Content"/> 的 setter 不得重入导航或关停
     /// （不要在 setter 里再次调用本类的方法）。</para>
     /// <para>退订边界：页级 <see cref="IDetachable"/> 只释放页面自有资源（含构造期手动挂载的主题作用域），
@@ -79,6 +83,9 @@ namespace CommonModel.Common.Navigation
         /// <summary>当前页面的 ViewModel；由导航层持有，不从宿主回读。</summary>
         public object? CurrentViewModel { get; private set; }
 
+        /// <summary>当前没有接管页面且未关停时，才允许把宿主里已有的页面纳入追踪。</summary>
+        public bool CanSeed => CurrentPage is null && Volatile.Read(ref _shutdown) == 0;
+
         /// <summary>
         /// 接管一个外部直接塞入宿主的页面（例如外壳首次装填），使其同样纳入追踪与退订。
         /// 已有当前页时先退订它，再接管新页。必须在 UI 线程调用；关停后调用会抛异常。
@@ -114,6 +121,28 @@ namespace CommonModel.Common.Navigation
         /// <summary>窗口关闭时清空追踪并退订当前页与当前 VM；重复调用无副作用。必须在 UI 线程调用。</summary>
         public void Shutdown()
         {
+            ShutdownCore();
+        }
+
+        /// <summary>
+        /// 等待在途导航结束后再关停，保证“建页中关窗”不会留下页面与 VM；重复调用无副作用。
+        /// 必须在 UI 线程调用。
+        /// </summary>
+        public async Task ShutdownAsync()
+        {
+            await _gate.WaitAsync();
+            try
+            {
+                ShutdownCore();
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        private void ShutdownCore()
+        {
             Interlocked.Exchange(ref _shutdown, 1);
 
             var page = CurrentPage;
@@ -145,8 +174,13 @@ namespace CommonModel.Common.Navigation
             ArgumentNullException.ThrowIfNull(pageType);
             ArgumentNullException.ThrowIfNull(viewModelType);
 
-            // 同一时刻只允许一次换页；这里刻意不 ConfigureAwait(false)，续体留在调用方上下文。
-            await _gate.WaitAsync();
+            // 同一时刻只允许一次换页；正在导航时直接返回 Busy，不排队。
+            // 这里刻意不 ConfigureAwait(false)，续体留在调用方上下文。
+            if (!await _gate.WaitAsync(0))
+            {
+                return PageNavigationResult.Busy;
+            }
+
             try
             {
                 if (Volatile.Read(ref _shutdown) != 0)

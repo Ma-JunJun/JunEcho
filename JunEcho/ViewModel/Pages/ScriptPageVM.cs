@@ -13,6 +13,7 @@ using SqlClient.Entity;
 using Win32Library.Window;
 
 using CommonModel.Common.Enums;
+using CommonModel.Common.Navigation;
 using CommonModel.Settings;
 using CommonModel.Theming;
 using JunEcho.Threading;
@@ -20,7 +21,7 @@ using JunEcho.Model.Entities;
 
 namespace JunEcho.ViewModel.Pages;
 
-public partial class ScriptPageVM : ObservableObject
+public partial class ScriptPageVM : ObservableObject, IDetachable
 {
     private readonly IScriptService _scriptService;
     private readonly DispatcherQueue? _uiQueue = UiThread.Capture();

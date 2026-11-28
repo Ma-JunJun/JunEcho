@@ -1,10 +1,9 @@
-﻿using JunEcho.Services;
-using JunEcho.Theming;
+﻿using JunEcho.Theming;
 using JunEcho.ViewModel.Pages;
 
+using CommonModel.Common.Navigation;
 using CommonModel.Theming;
 
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -14,7 +13,6 @@ using Microsoft.UI.Xaml.Media;
 using SqlClient.Entity;
 
 using System;
-using System.Diagnostics;
 using System.Linq;
 
 
@@ -23,44 +21,59 @@ using System.Threading.Tasks;
 
 namespace JunEcho.Views.Pages
 {
-    public sealed partial class ScriptPage : Page
+    /// <summary>
+    /// 话术页：ViewModel 与主题服务都由构造注入；页级退订只释放本页的主题作用域。
+    /// </summary>
+    public sealed partial class ScriptPage : Page, IPageViewModelHost, IDetachable
     {
-        public  ScriptPageVM ViewModel { get; set; } = App.Current.Services.GetService<ScriptPageVM>();
+        public ScriptPageVM ViewModel { get; }
 
-        private readonly ThemeScopeHost? _scope;
+        object? IPageViewModelHost.ViewModel => ViewModel;
 
-        public ScriptPage()
+        private readonly ThemeScopeHost _scope;
+        private bool _detached;
+
+        public ScriptPage(ScriptPageVM viewModel, IThemeService themeService)
         {
+            ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+
             InitializeComponent();
-            this.DataContext = ViewModel;
+            DataContext = ViewModel;
             treeView.AddHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped), true);
             this.Unloaded += ScriptPage_Unloaded;
 
-            var theme = App.Current.Services.GetService<IThemeService>();
-            if (theme is not null)
-                _scope = ThemeScope.Attach(this, theme, ThemeKeys.Page("script"));
+            _scope = ThemeScope.Attach(
+                this,
+                themeService ?? throw new ArgumentNullException(nameof(themeService)),
+                ThemeKeys.Page("script"));
         }
 
+        /// <summary>页级退订：只释放构造期挂载的主题作用域；可重复调用。</summary>
+        public void Detach()
+        {
+            if (_detached)
+            {
+                return;
+            }
+
+            _detached = true;
+            _scope.Dispose();
+        }
+
+        /// <summary>非破坏性卸载：只解绑视图事件，不清 ViewModel 数据、不拆 x:Bind。</summary>
         private void ScriptPage_Unloaded(object sender, RoutedEventArgs e)
         {
             this.Unloaded -= ScriptPage_Unloaded;
-            ViewModel.Detach();
-            _scope?.Dispose();
+            treeView.RemoveHandler(UIElement.TappedEvent, new TappedEventHandler(treeView_Tapped));
             scriptNavigation.RightTapped -= scriptNavigation_RightTapped;
-            treeViewHost.DragOver-= treeView_DragOver;
+            treeViewHost.DragOver -= treeView_DragOver;
             treeViewHost.Drop -= treeView_Drop;
-            treeViewHost.RightTapped += treeView_RightTapped;
+            treeViewHost.RightTapped -= treeViewHost_RightTapped;
             treeView.DragOver -= treeView_DragOver;
             treeView.Drop -= treeView_Drop;
             treeView.SelectionChanged -= treeView_SelectionChanged;
             treeView.DragItemsCompleted -= treeView_DragItemsCompleted;
-            treeView.RightTapped-= treeView_RightTapped;
-            this.DataContext = null;
-            treeView.ItemsSource = null;
-            ViewModel.Titles.Clear();
-            ViewModel.RootChats.Clear();
-            this.Bindings.StopTracking();
-            ViewModel = null;
+            treeView.RightTapped -= treeView_RightTapped;
         }
 
         // ── Flyout Click handlers ──

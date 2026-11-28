@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 
 using CommonModel.Theming;
 
@@ -19,7 +21,6 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Navigation;
 using Microsoft.Windows.Storage.Pickers;
 
 using Windows.UI.Core;
@@ -47,8 +48,10 @@ namespace JunEcho.Views.Base
 
         public SettingsPageVM ViewModel { get; }
 
-        private Frame? _hookedFrame;
-        private bool _allowLeave;
+        // 离开确认单飞：多个入口（导航/关窗/托盘）同时询问时复用同一个任务。
+        private Task<bool>? _leaveTask;
+        private bool _dialogOpen;
+        private bool _forceLeave;
 
         // 字体输入框编辑态：清空只是显示层行为，不改工作副本、不置脏。
         private string _fontQueryBeforeEdit = string.Empty;
@@ -75,13 +78,6 @@ namespace JunEcho.Views.Base
 
         private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
         {
-            // 拦截导航离开：有未保存修改时先弹阻塞对话框。
-            if (Frame is Frame frame)
-            {
-                _hookedFrame = frame;
-                frame.Navigating += OnFrameNavigating;
-            }
-
             // 首帧 TwoWay 绑定会把 Slider/NumberBox 的初始值回写一次，延后一帧清掉误判的脏标记。
             UiThread.TryPost(DispatcherQueue, DispatcherQueuePriority.Low, ViewModel.ResetDirtyState);
 
@@ -94,40 +90,6 @@ namespace JunEcho.Views.Base
             if (LayoutDiagEnabled)
             {
                 StartLayoutDiagnostics();
-            }
-        }
-
-        private async void OnFrameNavigating(object? sender, NavigatingCancelEventArgs e)
-        {
-            if (_allowLeave || !ViewModel.IsDirty || sender is not Frame frame)
-            {
-                return;
-            }
-
-            e.Cancel = true;
-            var result = await ShowUnsavedDialogAsync();
-            if (result == ContentDialogResult.None)
-            {
-                return;
-            }
-
-            if (result == ContentDialogResult.Primary)
-            {
-                ViewModel.CommitCommand.Execute(null);
-            }
-            else
-            {
-                ViewModel.DiscardUnsavedPreview();
-            }
-
-            _allowLeave = true;
-            try
-            {
-                frame.Navigate(e.SourcePageType, e.Parameter);
-            }
-            finally
-            {
-                _allowLeave = false;
             }
         }
 
@@ -147,30 +109,71 @@ namespace JunEcho.Views.Base
             return await dialog.ShowThemedAsync(ThemeScope.GetHost(this));
         }
 
-        /// <summary>供窗口外壳在隐藏/关闭前复用同一套未保存确认。</summary>
-        public async System.Threading.Tasks.Task<bool> TryLeaveAsync()
+        /// <summary>供导航层在换页/隐藏/关闭前复用同一套未保存确认；并发询问复用同一个任务。</summary>
+        public System.Threading.Tasks.Task<bool> TryLeaveAsync()
         {
             if (!ViewModel.IsDirty)
             {
-                return true;
+                _forceLeave = false;
+                return System.Threading.Tasks.Task.FromResult(true);
             }
 
-            var result = await ShowUnsavedDialogAsync();
-            if (result == ContentDialogResult.None)
+            if (!IsLoaded || XamlRoot is null)
+            {
+                // 弹窗不可用时不阻塞外壳：记录一次强制放行，由导航层消费。
+                Debug.WriteLine("[settings] 页面未加载或 XamlRoot 缺失，无法显示离开确认；允许强制关闭。");
+                _forceLeave = true;
+                return System.Threading.Tasks.Task.FromResult(false);
+            }
+
+            if (_dialogOpen)
+            {
+                return _leaveTask ?? System.Threading.Tasks.Task.FromResult(false);
+            }
+
+            _leaveTask ??= ConfirmLeaveAsync();
+            return _leaveTask;
+        }
+
+        /// <summary>弹窗不可用时，外壳可消费一次强制放行。</summary>
+        public bool TryTakeForceLeave()
+        {
+            if (!_forceLeave)
             {
                 return false;
             }
 
-            if (result == ContentDialogResult.Primary)
-            {
-                ViewModel.CommitCommand.Execute(null);
-            }
-            else
-            {
-                ViewModel.DiscardUnsavedPreview();
-            }
-
+            _forceLeave = false;
             return true;
+        }
+
+        private async System.Threading.Tasks.Task<bool> ConfirmLeaveAsync()
+        {
+            _dialogOpen = true;
+            try
+            {
+                var result = await ShowUnsavedDialogAsync();
+                if (result == ContentDialogResult.None)
+                {
+                    return false;
+                }
+
+                if (result == ContentDialogResult.Primary)
+                {
+                    ViewModel.CommitCommand.Execute(null);
+                }
+                else
+                {
+                    ViewModel.DiscardUnsavedPreview();
+                }
+
+                return true;
+            }
+            finally
+            {
+                _dialogOpen = false;
+                _leaveTask = null;
+            }
         }
 
         // ==== 临时诊断（实验用）====
@@ -374,13 +377,9 @@ namespace JunEcho.Views.Base
 
         private void SettingsPage_Unloaded(object sender, RoutedEventArgs e)
         {
-            if (_hookedFrame is not null)
-            {
-                _hookedFrame.Navigating -= OnFrameNavigating;
-                _hookedFrame = null;
-            }
-
-            ViewModel.DiscardUnsavedPreview();
+            // 非破坏性卸载：只收掉本页挂接的视图事件；VM 数据由页面生命周期之外的导航层负责。
+            this.Loaded -= SettingsPage_Loaded;
+            this.Unloaded -= SettingsPage_Unloaded;
         }
 
         /// <summary>删除一条窗口绑定。</summary>

@@ -1,5 +1,6 @@
 ﻿using CommonModel.Common.Enums;
 using CommonModel.Common.Messages;
+using CommonModel.Common.Navigation;
 using CommonModel.Common.Tokens;
 
 using CommunityToolkit.Mvvm.Messaging;
@@ -10,12 +11,10 @@ using JunEcho.Services;
 using JunEcho.Threading;
 using JunEcho.ViewModel.Pages;
 
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Navigation;
 using System;
-using System.Diagnostics;
+using System.Threading.Tasks;
 using JunEcho.Views.Base;
 
 namespace JunEcho.Views.Pages
@@ -24,6 +23,9 @@ namespace JunEcho.Views.Pages
     {
         private readonly MainPageVM ViewModel;
         private readonly INavigationService _navigation;
+        private object? _currentItem;
+        private object? _pendingItem;
+        private bool _suppressSelectionChanged;
         private bool _messengerRegistered;
         private bool _firstLoaded;
 
@@ -42,6 +44,8 @@ namespace JunEcho.Views.Pages
             this.Unloaded += MainPage_Unloaded;
         }
 
+        /// <summary>供外壳在隐藏/关闭前询问当前页面是否允许离开。</summary>
+        internal Frame NavigationFrame => mainNavigationFrame;
 
         private void MainPage_Unloaded(object sender, RoutedEventArgs e)
         {
@@ -88,19 +92,28 @@ namespace JunEcho.Views.Pages
                 mainNavigation.SelectedItem = ViewModel.NavigationContentList[0];
         }
 
-        private void MainNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+        private async void MainNavigation_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
         {
-            if (sender.SelectedItem is NavigationItem item)
+            if (_suppressSelectionChanged)
             {
-                _navigation.NavigateTo(mainNavigationFrame, item.TagName ?? "");
+                return;
             }
+
+            if (sender.SelectedItem is not NavigationItem item)
+            {
+                return;
+            }
+
+            await NavigateAsync(item.TagName ?? string.Empty, item);
         }
 
         private void MessageListenerProc(object recipient, NavigationMessage<object> message)
         {
-            UiThread.TryInvoke(DispatcherQueue, () =>
+            UiThread.TryInvoke(DispatcherQueue, async () =>
             {
-                _navigation.NavigateTo(mainNavigationFrame, message.pageTage);
+                await NavigateAsync(
+                    PageCatalog.Get(message.pageTage).RouteId,
+                    mainNavigation.SettingsItem);
             });
         }
 
@@ -120,15 +133,73 @@ namespace JunEcho.Views.Pages
             ViewModel.UpdateFooterPanelVisibility(false);
         }
 
-        private void mainNavigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+        private async void mainNavigation_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
         {
-            if(args.IsSettingsInvoked)
+            if (!args.IsSettingsInvoked)
             {
-                // 设置页仍由内置齿轮入口触发，但类型与路由一律取登记表，不写字面量。
-                _navigation.NavigateTo(mainNavigationFrame, PageCatalog.Get(PageTag.SETTINGS).RouteId);
+                return;
+            }
+
+            // 设置页仍由内置齿轮入口触发，但类型与路由一律取登记表，不写字面量。
+            await NavigateAsync(
+                PageCatalog.Get(PageTag.SETTINGS).RouteId,
+                sender.SettingsItem);
+        }
+
+        /// <summary>
+        /// 一次导航请求：忙时不覆盖在途请求，失败时把选中项恢复到上一次成功的项。
+        /// </summary>
+        private async Task NavigateAsync(string routeId, object? item)
+        {
+            if (_pendingItem is not null)
+            {
+                ApplySelection(_currentItem);
+                return;
+            }
+
+            // 重复触发同一入口（例如连续点托盘“设置”）不重建页面。
+            if (item is not null && ReferenceEquals(_currentItem, item))
+            {
+                ApplySelection(item);
+                return;
+            }
+
+            _pendingItem = item;
+            try
+            {
+                var result = await _navigation.NavigateTo(mainNavigationFrame, routeId);
+                if (result == PageNavigationResult.Succeeded)
+                {
+                    _currentItem = item;
+                    ApplySelection(item);
+                    return;
+                }
+
+                ApplySelection(_currentItem);
+            }
+            finally
+            {
+                _pendingItem = null;
+            }
+        }
+
+        /// <summary>程序化改选中项时压住 SelectionChanged，避免回退本身触发第二次导航。</summary>
+        private void ApplySelection(object? item)
+        {
+            if (ReferenceEquals(mainNavigation.SelectedItem, item))
+            {
+                return;
+            }
+
+            _suppressSelectionChanged = true;
+            try
+            {
+                mainNavigation.SelectedItem = item;
+            }
+            finally
+            {
+                _suppressSelectionChanged = false;
             }
         }
     }
 }
-
-

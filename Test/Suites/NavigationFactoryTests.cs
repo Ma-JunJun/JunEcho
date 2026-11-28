@@ -32,13 +32,9 @@ namespace Test.Suites
             runner
                 .Add("nav.guard", "PageFactory 使用 ActivatorUtilities，NavigationService 不直接创建页面", FactoryOwnsActivation)
                 .Add("nav.guard", "frame.Content 赋值只允许出现在 FrameContentHost", FrameContentAssignedOnlyInHost)
-                .Add("nav.guard", "S3a 不接线 PageRegistrar.Validate", RegistrarValidateHasNoCallSite);
-
-            // S3a 旧同步路径仍在（NavigationService / SettingsPage），b1 删除后再转为正式断言。
-            runner.AddPending(
-                "nav.guard",
-                "NavigationService 不再出现 .Navigate(",
-                "S3b-b1 把导航切到 PageNavigator 后启用。");
+                .Add("nav.guard", "S3a 不接线 PageRegistrar.Validate", RegistrarValidateHasNoCallSite)
+                .Add("nav.guard", "NavigationService 不再出现 .Navigate(", NavigationServiceDoesNotCallNavigate)
+                .Add("nav.guard", "ScriptPage 改为构造注入且页级 Detach 不碰 VM", ScriptPageMigratedToConstructorInjection);
         }
 
         private static void LegacyShapeDetected()
@@ -170,6 +166,34 @@ namespace Test.Suites
                 FrameContentWhitelist.OrderBy(path => path, StringComparer.Ordinal),
                 hits,
                 $"frame.Content 赋值只允许出现在 {string.Join("、", FrameContentWhitelist)}，实际：{string.Join("、", hits)}");
+        }
+
+        private static void NavigationServiceDoesNotCallNavigate()
+        {
+            var navigation = ReadJunEcho("Services", "Impl", "NavigationService.cs");
+            Assert.False(
+                navigation.Contains(".Navigate(", StringComparison.Ordinal),
+                "NavigationService 必须走 PageNavigator，不得再直接调用 Frame.Navigate。");
+        }
+
+        private static void ScriptPageMigratedToConstructorInjection()
+        {
+            var page = ReadJunEcho("Views", "Pages", "ScriptPage.xaml.cs");
+            Assert.False(
+                page.Contains("App.Current.Services", StringComparison.Ordinal),
+                "ScriptPage 不得再回查容器。");
+            Assert.True(
+                page.Contains("IPageViewModelHost", StringComparison.Ordinal),
+                "ScriptPage 必须实现 IPageViewModelHost。");
+            Assert.True(
+                page.Contains("IDetachable", StringComparison.Ordinal),
+                "ScriptPage 必须实现页级 IDetachable。");
+            Assert.True(
+                page.Contains("ThemeScope.Attach", StringComparison.Ordinal),
+                "ScriptPage 应在构造期挂载主题作用域。");
+            Assert.False(
+                page.Contains("ViewModel.Detach()", StringComparison.Ordinal),
+                "页级 Detach 不得调用 ViewModel.Detach，VM 退订只由导航器负责。");
         }
 
         private static void RegistrarValidateHasNoCallSite()

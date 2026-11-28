@@ -31,12 +31,13 @@ namespace Test.Suites
                 .Add("nav.navigate", "退订抛异常不影响换页结论，上报旧页类型", DetachThrowDoesNotAffectResult)
                 .Add("nav.navigate", "工厂返回 null 视为建页失败", NullPageIsCreateFailed)
                 .Add("nav.navigate", "守卫续体留在原同步上下文", GuardContinuationKeepsContext)
-                .Add("nav.navigate", "并发导航串行执行且旧 VM 只退订一次", ConcurrentNavigationsSerialize)
+                .Add("nav.navigate", "并发导航第二次立即返回 Busy，旧 VM 只退订一次", ConcurrentNavigationsReturnBusy)
                 .Add("nav.navigate", "守卫挂起时关停：不建页、不写回当前页", ShutdownDuringGuardCancels)
                 .Add("nav.navigate", "建页期间关停：回收新页与新 VM，不写回当前页", ShutdownDuringCreateReclaims);
             runner
                 .Add("nav.state", "Seed 接管页面并退订被替换者", SeedTracksAndDetaches)
-                .Add("nav.state", "Shutdown 清空追踪并退订当前页与 VM", ShutdownClearsAndDetaches);
+                .Add("nav.state", "Shutdown 清空追踪并退订当前页与 VM", ShutdownClearsAndDetaches)
+                .Add("nav.state", "ShutdownAsync 等待在途导航结束后再清理", ShutdownAsyncWaitsForInFlight);
         }
 
         private static void DetachIsIdempotent()
@@ -245,7 +246,7 @@ namespace Test.Suites
             }
         }
 
-        private static void ConcurrentNavigationsSerialize()
+        private static void ConcurrentNavigationsReturnBusy()
         {
             RunConcurrentNavigations().GetAwaiter().GetResult();
         }
@@ -301,11 +302,43 @@ namespace Test.Suites
             var results = await Task.WhenAll(first, second).ConfigureAwait(false);
 
             Assert.Equal(PageNavigationResult.Succeeded, results[0]);
-            Assert.Equal(PageNavigationResult.Succeeded, results[1]);
+            Assert.Equal(PageNavigationResult.Busy, results[1], "导航进行中的第二次请求应直接返回 Busy。");
             Assert.Equal(1, maxActive, "建页不得并发执行。");
             Assert.NotNull(firstViewModel);
-            Assert.Equal(1, firstViewModel!.DetachCount, "被替换的旧 VM 只应退订一次。");
-            Assert.Equal(typeof(NavSecondTestPage), navigator.CurrentPageType);
+            Assert.Equal(0, firstViewModel!.DetachCount, "Busy 请求未建页，不应退订当前 VM。");
+            Assert.Equal(typeof(NavTestPage), navigator.CurrentPageType);
+            Assert.True(ReferenceEquals(host1.Content, navigator.CurrentPage), "Busy 请求不应改变宿主内容。");
+        }
+
+        private static void ShutdownAsyncWaitsForInFlight()
+        {
+            var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var page = new NavTestPage(new NavTestViewModel());
+
+            var navigator = new PageNavigator((_, _) => page);
+            var navigation = navigator.NavigateAsync(
+                new NavTestHost(),
+                typeof(NavTestPage),
+                typeof(NavTestViewModel),
+                async _ =>
+                {
+                    entered.TrySetResult();
+                    await release.Task.ConfigureAwait(false);
+                    return true;
+                });
+
+            entered.Task.GetAwaiter().GetResult();
+            var shutdown = navigator.ShutdownAsync();
+            Assert.False(shutdown.IsCompleted, "在途导航未结束时 ShutdownAsync 不应完成。");
+
+            release.TrySetResult();
+            Assert.Equal(PageNavigationResult.Succeeded, navigation.GetAwaiter().GetResult());
+            shutdown.GetAwaiter().GetResult();
+
+            Assert.Null(navigator.CurrentPage, "ShutdownAsync 完成后应清空当前页。");
+            Assert.Equal(1, page.DetachCount, "ShutdownAsync 应退订在途导航创建的页面。");
+            Assert.Equal(1, page.ViewModel.DetachCount, "ShutdownAsync 应退订在途导航创建的 VM。");
         }
 
         private static void ShutdownDuringGuardCancels()

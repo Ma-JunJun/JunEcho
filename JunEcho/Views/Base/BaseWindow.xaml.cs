@@ -43,6 +43,8 @@ namespace JunEcho.Views.Base
         private readonly IAppSettingsService? _appSettings;
         private readonly IScriptSearchService _searchService;
         private readonly Lazy<INotificationService> _notifications;
+        private readonly INavigationService _navigation;
+        private readonly MainPage _mainPage;
         private SuperInputWindow? _superInputWindow;
         private bool _adsorptionActive;
         private bool _disposed;
@@ -67,6 +69,7 @@ namespace JunEcho.Views.Base
             _appSettings = appSettings;
             _searchService = searchService ?? throw new ArgumentNullException(nameof(searchService));
             _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+            _navigation = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
 
             EnsureWindowSkinResources();
 
@@ -74,9 +77,10 @@ namespace JunEcho.Views.Base
             InitializeComponent();
 
             // 主页面由外壳创建后装入，页面自身不再回查容器。
-            MainHost.Content = new MainPage(
+            _mainPage = new MainPage(
                 mainPageViewModel ?? throw new ArgumentNullException(nameof(mainPageViewModel)),
-                navigationService ?? throw new ArgumentNullException(nameof(navigationService)));
+                _navigation);
+            MainHost.Content = _mainPage;
 
             _adsorptionService.VisibilityChanged += OnAdsorptionVisibilityChanged;
             _adsorptionService.TargetEntered += OnAdsorptionTargetEntered;
@@ -665,7 +669,7 @@ namespace JunEcho.Views.Base
                         break;
 
                     case WindowEventType.HIDE:
-                        if (!await RequestLeaveAsync())
+                        if (!await RequestLeaveAsync(_mainPage.NavigationFrame))
                         {
                             return;
                         }
@@ -676,13 +680,14 @@ namespace JunEcho.Views.Base
                         break;
 
                     case WindowEventType.CLOASE:
-                        if (!await RequestLeaveAsync())
+                        if (!await RequestLeaveAsync(_mainPage.NavigationFrame))
                         {
                             return;
                         }
                         ExitInteraction();
                         _disposed = true;
                         _forceClose = true;
+                        await _navigation.ShutdownAsync();
                         Close();
                         break;
 
@@ -732,7 +737,7 @@ namespace JunEcho.Views.Base
 
             // 关闭按钮：先同步取消本次关闭，等页面确认后再决定是否隐藏。
             args.Cancel = true;
-            if (!await RequestLeaveAsync())
+            if (!await RequestLeaveAsync(_mainPage.NavigationFrame))
             {
                 return;
             }
@@ -768,7 +773,7 @@ namespace JunEcho.Views.Base
             }
             else
             {
-                if (!await RequestLeaveAsync())
+                if (!await RequestLeaveAsync(_mainPage.NavigationFrame))
                 {
                     return;
                 }
@@ -955,27 +960,22 @@ namespace JunEcho.Views.Base
         }
 
         /// <summary>向当前导航页询问是否允许离开；未实现守卫的页面直接放行。</summary>
-        private async Task<bool> RequestLeaveAsync()
+        private async Task<bool> RequestLeaveAsync(Microsoft.UI.Xaml.Controls.Frame? frame)
         {
             if (_leaveApproved)
             {
                 return true;
             }
 
-            if (_leavePrompting)
+            if (_leavePrompting || frame is null)
             {
                 return false;
-            }
-
-            if (FindNavigationFrame(windowBackgroundHost)?.Content is not IFrameLeaveGuard guard)
-            {
-                return true;
             }
 
             _leavePrompting = true;
             try
             {
-                if (!await guard.TryLeaveAsync())
+                if (!await _navigation.RequestLeaveAsync(frame))
                 {
                     return false;
                 }
@@ -987,26 +987,6 @@ namespace JunEcho.Views.Base
 
             _leaveApproved = true;
             return true;
-        }
-
-        private static Microsoft.UI.Xaml.Controls.Frame? FindNavigationFrame(DependencyObject node)
-        {
-            if (node is Microsoft.UI.Xaml.Controls.Frame frame)
-            {
-                return frame;
-            }
-
-            var count = VisualTreeHelper.GetChildrenCount(node);
-            for (var i = 0; i < count; i++)
-            {
-                var found = FindNavigationFrame(VisualTreeHelper.GetChild(node, i));
-                if (found is not null)
-                {
-                    return found;
-                }
-            }
-
-            return null;
         }
     }
 }

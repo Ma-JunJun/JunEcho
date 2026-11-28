@@ -79,22 +79,9 @@ namespace JunEcho.Views.Pages
             }
         }
 
+        /// <summary>非破坏性卸载：只解绑页面事件，不清 ViewModel 数据（回滚会复用同一个页面实例）。</summary>
         private void EmojiPage_Unloaded(object sender, RoutedEventArgs e)
         {
-            if (ViewModel == null) return;
-
-            DataContext = null;
-            foreach (var group in ViewModel.ItemGroups)
-            {
-                foreach (var item in group.Children)
-                {
-                    item.Source = null;
-                }
-                group.Children.Clear();
-            }
-            ViewModel.ItemGroups.Clear();
-            ViewModel.GroupedView.Source = null;
-            ViewModel = null;
             this.Loaded -= EmojiPage_Loaded;
             this.Unloaded -= EmojiPage_Unloaded;
         }
