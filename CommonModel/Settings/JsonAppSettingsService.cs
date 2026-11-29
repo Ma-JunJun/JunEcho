@@ -262,6 +262,31 @@ namespace CommonModel.Settings
             }
         }
 
+        public string Language
+        {
+            get
+            {
+                lock (_sync)
+                    return _document.Language;
+            }
+        }
+
+        public bool SetLanguage(string language)
+        {
+            var normalized = NormalizeLanguage(language);
+            lock (_sync)
+            {
+                if (string.Equals(_document.Language, normalized, StringComparison.Ordinal))
+                    return false;
+
+                _document.Language = normalized;
+            }
+
+            // 语言是重启才生效的开关型设置：立即落盘，避免退出时丢失选择。
+            CommitChange(AppSettingsKeys.Language, immediateSave: true);
+            return true;
+        }
+
         public bool SetScriptRandomSendFromParent(bool enabled)
         {
             lock (_sync)
@@ -390,6 +415,11 @@ namespace CommonModel.Settings
                 if (_document.ScriptRandomSendFromParent != document.ScriptRandomSendFromParent)
                 {
                     changedKeys.Add(AppSettingsKeys.ScriptRandomSendFromParent);
+                }
+
+                if (!string.Equals(_document.Language, document.Language, StringComparison.Ordinal))
+                {
+                    changedKeys.Add(AppSettingsKeys.Language);
                 }
 
                 _document = document;
@@ -527,6 +557,7 @@ namespace CommonModel.Settings
                 document.SuperInputMaxCandidates,
                 SuperInputLimits.MinCandidates,
                 SuperInputLimits.MaxCandidates);
+            document.Language = NormalizeLanguage(document.Language);
 
             // 高于当前版本时保持原样；未知字段由扩展数据保留，保存时不丢。
         }
@@ -612,6 +643,32 @@ namespace CommonModel.Settings
                 return null;
 
             return scriptPageId.Trim();
+        }
+
+        /// <summary>
+        /// 语言归一化：空值/非法值回落 system；其余规范化为 BCP-47 标签（下划线转连字符、
+        /// 大小写/区域名由 <see cref="CultureInfo"/> 校正）。
+        /// </summary>
+        private static string NormalizeLanguage(string? language)
+        {
+            if (string.IsNullOrWhiteSpace(language))
+                return AppSettingsDocument.SystemLanguage;
+
+            var trimmed = language.Trim().Replace('_', '-');
+            if (string.Equals(trimmed, AppSettingsDocument.SystemLanguage, StringComparison.OrdinalIgnoreCase))
+                return AppSettingsDocument.SystemLanguage;
+
+            try
+            {
+                var culture = CultureInfo.GetCultureInfo(trimmed);
+                return string.IsNullOrEmpty(culture.Name)
+                    ? AppSettingsDocument.SystemLanguage
+                    : culture.Name;
+            }
+            catch (Exception ex) when (ex is CultureNotFoundException or ArgumentException)
+            {
+                return AppSettingsDocument.SystemLanguage;
+            }
         }
 
         private static int FindBindingIndex(

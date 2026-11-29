@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- 导航 -->
+  <data name="Nav_Script" xml:space="preserve"><value>话术</value></data>
+  <data name="Nav_Emoji" xml:space="preserve"><value>表情</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>设置</value></data>
+
+  <!-- 导航提示 -->
+  <data name="Navigation_SeedFailed" xml:space="preserve"><value>当前页面未能纳入导航追踪。</value></data>
+  <data name="Navigation_CreateFailed" xml:space="preserve"><value>页面创建失败（{0}）。</value></data>
+  <data name="Navigation_ContentFailed" xml:space="preserve"><value>页面切换失败（{0}）。</value></data>
+  <data name="Navigation_PageMissing" xml:space="preserve"><value>目标页面不存在（{0}），未执行跳转。</value></data>
+  <data name="Navigation_EmptyRoute" xml:space="preserve"><value>空</value></data>
+
+  <!-- 语言 -->
+  <data name="Language_System" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Language_SimplifiedChinese" xml:space="preserve"><value>简体中文</value></data>
+  <data name="Language_English" xml:space="preserve"><value>English</value></data>
+  <data name="SettingsPage_LanguageHeader.Text" xml:space="preserve"><value>语言</value></data>
+  <data name="SettingsPage_LanguageDescription.Text" xml:space="preserve"><value>选择界面语言。更改后会立即保存，重启应用后生效。</value></data>
+  <data name="SettingsPage_LanguageRestartHint.Text" xml:space="preserve"><value>已保存，重启应用后生效。</value></data>
+
+  <!-- 设置页：通用按钮 -->
+  <data name="Common_Add.Content" xml:space="preserve"><value>添加</value></data>
+  <data name="Common_Remove.Content" xml:space="preserve"><value>移除</value></data>
+  <data name="Common_Delete.Content" xml:space="preserve"><value>删除</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Common_OperationFailed" xml:space="preserve"><value>操作失败，详情请查看日志。</value></data>
+
+  <!-- 设置页：模板与标题 -->
+  <data name="SettingsPage_Override.Content" xml:space="preserve"><value>覆盖</value></data>
+  <data name="SettingsPage_CurrentPalette.Text" xml:space="preserve"><value>当前方案</value></data>
+  <data name="SettingsPage_BindingExpired.PlaceholderText" xml:space="preserve"><value>已失效，请重新选择</value></data>
+  <data name="SettingsPage_BindingExpiredHint.Text" xml:space="preserve"><value>原话术页已不存在，请在上面的下拉里重新选择；这条绑定仍保留。</value></data>
+  <data name="SettingsPage_Title.Text" xml:space="preserve"><value>设置</value></data>
+  <data name="SettingsPage_AppearanceHeader.Text" xml:space="preserve"><value>外观设置</value></data>
+  <data name="SettingsPage_AppearanceDescription.Text" xml:space="preserve"><value>皮肤、窗口背景、配色方案与字体。</value></data>
+
+  <!-- 设置页：皮肤与窗口 -->
+  <data name="SettingsPage_SkinWindowHeader.Text" xml:space="preserve"><value>皮肤与窗口</value></data>
+  <data name="SettingsPage_SkinWindowDescription.Text" xml:space="preserve"><value>选择或管理皮肤，并调整窗口背景、透明度、图片与渐变。</value></data>
+  <data name="SettingsPage_SkinPicker.PlaceholderText" xml:space="preserve"><value>选择皮肤</value></data>
+  <data name="SettingsPage_SkinName.Header" xml:space="preserve"><value>皮肤名称</value></data>
+  <data name="SettingsPage_NewSkin.Content" xml:space="preserve"><value>新建皮肤</value></data>
+  <data name="SettingsPage_CopyCurrent.Content" xml:space="preserve"><value>复制当前</value></data>
+  <data name="SettingsPage_ImportSkin.Content" xml:space="preserve"><value>导入皮肤…</value></data>
+  <data name="SettingsPage_ExportSkin.Content" xml:space="preserve"><value>导出皮肤…</value></data>
+  <data name="SettingsPage_DeleteCurrentSkin.Content" xml:space="preserve"><value>删除当前皮肤</value></data>
+  <data name="SettingsPage_SkinSwitchHint.Text" xml:space="preserve"><value>切换皮肤会放弃未保存的修改；导出的是已保存版本。</value></data>
+  <data name="SettingsPage_WindowBackgroundHeader.Text" xml:space="preserve"><value>窗口背景</value></data>
+  <data name="SettingsPage_SurfacePicker.PlaceholderText" xml:space="preserve"><value>背景格式</value></data>
+  <data name="SettingsPage_WindowOpacity.Text" xml:space="preserve"><value>窗口不透明度（%）</value></data>
+  <data name="SettingsPage_PickBackgroundImage.Content" xml:space="preserve"><value>选择背景图片…</value></data>
+  <data name="SettingsPage_BackgroundOpacity.Text" xml:space="preserve"><value>背景图不透明度（%）</value></data>
+  <data name="SettingsPage_GradientStart.Text" xml:space="preserve"><value>起始色</value></data>
+  <data name="SettingsPage_GradientEnd.Text" xml:space="preserve"><value>结束色</value></data>
+  <data name="SettingsPage_GradientAngle.Text" xml:space="preserve"><value>渐变角度</value></data>
+
+  <!-- 设置页：配色与字体 -->
+  <data name="SettingsPage_PaletteFontHeader.Text" xml:space="preserve"><value>配色与字体</value></data>
+  <data name="SettingsPage_PaletteFontDescription.Text" xml:space="preserve"><value>挑选配色方案，再设置圆角与字体。</value></data>
+  <data name="SettingsPage_PaletteHeader.Text" xml:space="preserve"><value>配色方案</value></data>
+  <data name="SettingsPage_PaletteDescription.Text" xml:space="preserve"><value>配色方案只修改当前皮肤的颜色，不切换皮肤；每套方案可整体替换，后续也能在高级设置里逐色微调。</value></data>
+  <data name="SettingsPage_RadiusFontHeader.Text" xml:space="preserve"><value>圆角与字体</value></data>
+  <data name="SettingsPage_CornerRadius.Header" xml:space="preserve"><value>圆角</value></data>
+  <data name="SettingsPage_Font.Header" xml:space="preserve"><value>字体</value></data>
+  <data name="SettingsPage_Font.PlaceholderText" xml:space="preserve"><value>搜索本机字体</value></data>
+  <data name="SettingsPage_FontUnavailableHint.Text" xml:space="preserve"><value>配置中的字体在本机不存在时，会显示为不可用并使用默认字体。</value></data>
+  <data name="SettingsPage_FontSize.Header" xml:space="preserve"><value>字号</value></data>
+  <data name="SettingsPage_FontWeight.Header" xml:space="preserve"><value>字重</value></data>
+  <data name="SettingsPage_FontItalic.Header" xml:space="preserve"><value>斜体</value></data>
+  <data name="SettingsPage_PreviewHint.Text" xml:space="preserve"><value>配色与字体会实时预览，点击底部“保存并应用”后写入配置。</value></data>
+
+  <!-- 设置页：高级 -->
+  <data name="SettingsPage_AdvancedHeader.Text" xml:space="preserve"><value>高级设置</value></data>
+  <data name="SettingsPage_AdvancedDescription.Text" xml:space="preserve"><value>逐色微调与按区域/控件覆盖；一般无需设置。</value></data>
+  <data name="SettingsPage_PaletteTuneHeader.Text" xml:space="preserve"><value>逐色微调（当前皮肤）</value></data>
+  <data name="SettingsPage_ScopeOverrideHeader.Text" xml:space="preserve"><value>按区域或控件覆盖颜色</value></data>
+  <data name="SettingsPage_ScopePicker.PlaceholderText" xml:space="preserve"><value>选择区域或控件</value></data>
+  <data name="SettingsPage_ControlKey.PlaceholderText" xml:space="preserve"><value>控件键，如 control.button.primary</value></data>
+  <data name="SettingsPage_EditSelectedColor.Content" xml:space="preserve"><value>编辑选中颜色…</value></data>
+  <data name="SettingsPage_ClearOverride.Content" xml:space="preserve"><value>清除覆盖</value></data>
+
+  <!-- 设置页：基础 -->
+  <data name="SettingsPage_BasicHeader.Text" xml:space="preserve"><value>基础设置</value></data>
+  <data name="SettingsPage_BasicDescription.Text" xml:space="preserve"><value>窗口与鼠标配合等通用选项。</value></data>
+  <data name="SettingsPage_Adsorption.Header" xml:space="preserve"><value>窗口自动吸附</value></data>
+  <data name="SettingsPage_AdsorptionHint.Text" xml:space="preserve"><value>鼠标移到输入框附近时，窗口会靠过去。</value></data>
+  <data name="SettingsPage_RandomSend.Header" xml:space="preserve"><value>点目录时随机发送一条</value></data>
+  <data name="SettingsPage_RandomSendHint.Text" xml:space="preserve"><value>关闭时，点目录只会展开或收起，不会替你发消息；打开后，点目录会从里面挑一条发出去。</value></data>
+  <data name="SettingsPage_BlacklistHeader.Text" xml:space="preserve"><value>不吸附这些窗口</value></data>
+  <data name="SettingsPage_BlacklistHint.Text" xml:space="preserve"><value>窗口标题或程序名里含有下面任意一段文字时，就不吸附。下面的条目可以逐条删除。</value></data>
+  <data name="SettingsPage_BlacklistPlaceholder.PlaceholderText" xml:space="preserve"><value>例如：记事本</value></data>
+  <data name="SettingsPage_WhitelistHeader.Text" xml:space="preserve"><value>只吸附这些窗口（可选）</value></data>
+  <data name="SettingsPage_WhitelistHint.Text" xml:space="preserve"><value>留空表示所有窗口都可以吸附；填写后只吸附标题或程序名匹配的窗口。</value></data>
+  <data name="SettingsPage_WhitelistPlaceholder.PlaceholderText" xml:space="preserve"><value>例如：微信</value></data>
+
+  <!-- 设置页：超级输入框 -->
+  <data name="SettingsPage_SuperInputHeader.Text" xml:space="preserve"><value>超级输入框</value></data>
+  <data name="SettingsPage_SuperInputDescription.Text" xml:space="preserve"><value>打开后，窗口吸附到输入框时，会在目标窗口下方出现一个输入框，可以直接搜索话术。</value></data>
+  <data name="SettingsPage_SuperInputOffset.Header" xml:space="preserve"><value>离目标窗口底部的距离</value></data>
+  <data name="SettingsPage_SuperInputOffsetHint.Text" xml:space="preserve"><value>负数表示往上移，正数往下；每档 10。</value></data>
+  <data name="SettingsPage_SuperInputCandidates.Header" xml:space="preserve"><value>候选条数（3–10）</value></data>
+  <data name="SettingsPage_SuperInputCandidatesHint.Text" xml:space="preserve"><value>搜索时最多显示几条候选，默认 5 条。</value></data>
+  <data name="SettingsPage_SuperInputAutoSend.Header" xml:space="preserve"><value>上屏后立即发送</value></data>
+  <data name="SettingsPage_SuperInputAutoSendHint.Text" xml:space="preserve"><value>选中话术上屏后自动发送给目标窗口。打开后可能直接发出消息，无法撤回。</value></data>
+
+  <!-- 设置页：窗口绑定 -->
+  <data name="SettingsPage_BindingHeader.Text" xml:space="preserve"><value>窗口绑定</value></data>
+  <data name="SettingsPage_BindingDescription.Text" xml:space="preserve"><value>把常用窗口绑到话术页，吸附时自动切换。</value></data>
+  <data name="SettingsPage_BindingHint.Text" xml:space="preserve"><value>吸附到这些窗口时，自动切换到指定话术页。填写窗口标题或程序名的一部分即可，例如「微信」或「WeChat.exe」，不区分大小写。</value></data>
+  <data name="SettingsPage_BindingEmpty.Text" xml:space="preserve"><value>还没有绑定。</value></data>
+  <data name="SettingsPage_BindingPage.PlaceholderText" xml:space="preserve"><value>选择话术页</value></data>
+  <data name="SettingsPage_BindingMatch.PlaceholderText" xml:space="preserve"><value>例如：微信 或 WeChat.exe</value></data>
+  <data name="SettingsPage_NoScriptPages.Text" xml:space="preserve"><value>还没有话术页，先在话术页里创建后再来绑定。</value></data>
+
+  <!-- 设置页：底部操作栏 -->
+  <data name="SettingsPage_RestoreDefaults.Content" xml:space="preserve"><value>恢复默认设置</value></data>
+  <data name="SettingsPage_Dirty.Text" xml:space="preserve"><value>有未保存的修改</value></data>
+  <data name="SettingsPage_Revert.Content" xml:space="preserve"><value>撤销修改</value></data>
+  <data name="SettingsPage_Commit.Content" xml:space="preserve"><value>保存并应用</value></data>
+
+  <!-- 设置页：代码弹窗与提示 -->
+  <data name="SettingsPage_UnsavedDialog_Title" xml:space="preserve"><value>有设置未保存</value></data>
+  <data name="SettingsPage_UnsavedDialog_Message" xml:space="preserve"><value>当前外观修改尚未保存。离开前要先保存吗？</value></data>
+  <data name="SettingsPage_UnsavedDialog_SaveAndLeave" xml:space="preserve"><value>保存并离开</value></data>
+  <data name="SettingsPage_UnsavedDialog_Discard" xml:space="preserve"><value>放弃修改</value></data>
+  <data name="SettingsPage_DeleteSkinDialog_Title" xml:space="preserve"><value>删除皮肤</value></data>
+  <data name="SettingsPage_DeleteSkinDialog_Message" xml:space="preserve"><value>确定删除当前皮肤吗？此操作不可撤销。</value></data>
+  <data name="SettingsPage_RestoreDialog_Title" xml:space="preserve"><value>恢复默认</value></data>
+  <data name="SettingsPage_RestoreDialog_Message" xml:space="preserve"><value>将丢弃全部自定义皮肤并恢复内置皮肤，确定继续吗？</value></data>
+  <data name="SettingsPage_RestoreDialog_Confirm" xml:space="preserve"><value>恢复</value></data>
+  <data name="SettingsPage_ImportDialog_FileType" xml:space="preserve"><value>JunEcho 皮肤</value></data>
+  <data name="SettingsPage_ImportFailed_Title" xml:space="preserve"><value>导入失败</value></data>
+  <data name="SettingsPage_ImportFailed_NotFound" xml:space="preserve"><value>皮肤文件不存在。</value></data>
+  <data name="SettingsPage_ImportFailed_InvalidJson" xml:space="preserve"><value>皮肤文件内容无效（JSON 解析失败）。</value></data>
+  <data name="SettingsPage_ImportFailed_Empty" xml:space="preserve"><value>皮肤文件内容为空。</value></data>
+  <data name="SettingsPage_BackgroundNotFound" xml:space="preserve"><value>背景图不存在。</value></data>
+  <data name="SettingsPage_BackgroundUnsupported" xml:space="preserve"><value>不支持的背景图格式：{0}</value></data>
+  <data name="SettingsPage_ExportFailed_Title" xml:space="preserve"><value>导出失败</value></data>
+  <data name="SettingsPage_ExportFailed_NotFound" xml:space="preserve"><value>要导出的皮肤不存在。</value></data>
+  <data name="SettingsPage_ExportFailed_Write" xml:space="preserve"><value>无法写入目标文件：{0}</value></data>
+  <data name="SettingsPage_PageNotLoaded" xml:space="preserve"><value>页面尚未加载，无法打开文件选择器。</value></data>
+
+  <!-- 设置页：窗口绑定提示 -->
+  <data name="SettingsPage_BindingPageMissing_Title" xml:space="preserve"><value>还没有选页</value></data>
+  <data name="SettingsPage_BindingPageMissing_Message" xml:space="preserve"><value>请先在左边选择要绑定的话术页。</value></data>
+  <data name="SettingsPage_BindingMatchMissing_Title" xml:space="preserve"><value>还没有填匹配文字</value></data>
+  <data name="SettingsPage_BindingMatchMissing_Message" xml:space="preserve"><value>请填写窗口标题或程序名的一部分，例如「微信」或「WeChat.exe」。</value></data>
+  <data name="SettingsPage_BindingAddFailed_Title" xml:space="preserve"><value>没有添加</value></data>
+  <data name="SettingsPage_BindingAddFailed_Message" xml:space="preserve"><value>这条匹配可能已经绑定过，或绑定数量已达上限。</value></data>
+  <data name="SettingsPage_BindingRemoveFailed_Title" xml:space="preserve"><value>没有删除</value></data>
+  <data name="SettingsPage_BindingRemoveFailed_Message" xml:space="preserve"><value>没有找到这条绑定，可能已经被删除了。</value></data>
+  <data name="SettingsPage_BindingReplaceFailed_Title" xml:space="preserve"><value>没有改绑</value></data>
+
+  <!-- 设置页：字体 -->
+  <data name="SettingsPage_FontLoading_Title" xml:space="preserve"><value>字体加载</value></data>
+  <data name="SettingsPage_FontFallback_Message" xml:space="preserve"><value>字体枚举失败，已回退到 {0} 款常用字体。</value></data>
+  <data name="SettingsPage_FontLoadFailed_Message" xml:space="preserve"><value>字体加载失败，已回退到常用字体。</value></data>
+  <data name="SettingsPage_DefaultFont" xml:space="preserve"><value>默认字体</value></data>
+  <data name="SettingsPage_FontUnavailableSuffix" xml:space="preserve"><value>{0}（本机不可用，已使用默认字体）</value></data>
+
+  <!-- 设置页：状态与操作结果 -->
+  <data name="SettingsPage_SwitchBlocked_Title" xml:space="preserve"><value>有未保存的修改</value></data>
+  <data name="SettingsPage_SwitchBlocked_Message" xml:space="preserve"><value>请先保存并应用或撤销修改，再切换皮肤。</value></data>
+  <data name="SettingsPage_Saved_Title" xml:space="preserve"><value>已保存</value></data>
+  <data name="SettingsPage_Saved_Message" xml:space="preserve"><value>皮肤「{0}」已应用并写入配置。</value></data>
+  <data name="SettingsPage_Reverted_Title" xml:space="preserve"><value>已撤销</value></data>
+  <data name="SettingsPage_Reverted_Message" xml:space="preserve"><value>未保存的修改已还原为已保存皮肤。</value></data>
+  <data name="SettingsPage_Created_Title" xml:space="preserve"><value>已创建</value></data>
+  <data name="SettingsPage_Created_Message" xml:space="preserve"><value>已新建空白皮肤，可直接编辑并保存。</value></data>
+  <data name="SettingsPage_Copied_Title" xml:space="preserve"><value>已复制</value></data>
+  <data name="SettingsPage_Copied_Message" xml:space="preserve"><value>已基于「{0}」创建副本。</value></data>
+  <data name="SettingsPage_Restored_Title" xml:space="preserve"><value>已恢复默认</value></data>
+  <data name="SettingsPage_Restored_Message" xml:space="preserve"><value>已恢复内置皮肤。</value></data>
+  <data name="SettingsPage_CannotDelete_Title" xml:space="preserve"><value>无法删除</value></data>
+  <data name="SettingsPage_CannotDelete_Message" xml:space="preserve"><value>至少需要保留一套皮肤。</value></data>
+  <data name="SettingsPage_DeleteFailed_Title" xml:space="preserve"><value>删除失败</value></data>
+  <data name="SettingsPage_DeleteFailed_Message" xml:space="preserve"><value>皮肤「{0}」不存在或已被删除。</value></data>
+  <data name="SettingsPage_Deleted_Title" xml:space="preserve"><value>已删除</value></data>
+  <data name="SettingsPage_Deleted_Message" xml:space="preserve"><value>皮肤「{0}」已删除。</value></data>
+  <data name="SettingsPage_Exported_Title" xml:space="preserve"><value>已导出</value></data>
+  <data name="SettingsPage_Exported_Message" xml:space="preserve"><value>已导出到所选位置。</value></data>
+  <data name="SettingsPage_Imported_Title" xml:space="preserve"><value>已导入</value></data>
+  <data name="SettingsPage_Imported_Message" xml:space="preserve"><value>已导入并应用皮肤「{0}」。</value></data>
+  <data name="SettingsPage_InvalidScopeKey_Title" xml:space="preserve"><value>键名无效</value></data>
+  <data name="SettingsPage_InvalidScopeKey_Message" xml:space="preserve"><value>自定义控件键需以 control. 开头，例如 control.button.primary。</value></data>
+
+  <!-- 设置页：动态名称 -->
+  <data name="SettingsPage_CustomSkinName" xml:space="preserve"><value>自定义皮肤</value></data>
+  <data name="SettingsPage_CopySuffix" xml:space="preserve"><value>{0} 副本</value></data>
+  <data name="SettingsPage_ScopeGlobal" xml:space="preserve"><value>全局（所有控件）</value></data>
+  <data name="SettingsPage_ScopeWindow" xml:space="preserve"><value>窗口（整窗）</value></data>
+  <data name="SettingsPage_ScopeRegion" xml:space="preserve"><value>区域 / {0}</value></data>
+  <data name="SettingsPage_ScopeControl" xml:space="preserve"><value>控件 / {0}</value></data>
+  <data name="SettingsPage_LastExportPath" xml:space="preserve"><value>上次导出位置：{0}</value></data>
+  <data name="SettingsPage_CurrentValueSource" xml:space="preserve"><value>当前值来源：{0}</value></data>
+  <data name="SettingsPage_Unset" xml:space="preserve"><value>未设置</value></data>
+
+  <data name="ThemeLayer_Global" xml:space="preserve"><value>全局层</value></data>
+  <data name="ThemeLayer_Window" xml:space="preserve"><value>窗口层</value></data>
+  <data name="ThemeLayer_Region" xml:space="preserve"><value>区域/页面层</value></data>
+  <data name="ThemeLayer_Control" xml:space="preserve"><value>控件层</value></data>
+
+  <data name="ThemeSurface_SolidColor" xml:space="preserve"><value>纯色</value></data>
+  <data name="ThemeSurface_Image" xml:space="preserve"><value>图片</value></data>
+  <data name="ThemeSurface_Gradient" xml:space="preserve"><value>渐变</value></data>
+  <data name="ThemeSurface_Acrylic" xml:space="preserve"><value>亚克力</value></data>
+  <data name="ThemeSurface_Transparent" xml:space="preserve"><value>透明</value></data>
+  <data name="ThemeSurface_Mica" xml:space="preserve"><value>云母</value></data>
+
+  <data name="ThemeColor_Background" xml:space="preserve"><value>背景</value></data>
+  <data name="ThemeColor_Foreground" xml:space="preserve"><value>文本</value></data>
+  <data name="ThemeColor_Border" xml:space="preserve"><value>边框</value></data>
+  <data name="ThemeColor_SelectedBackground" xml:space="preserve"><value>主配色</value></data>
+  <data name="ThemeColor_HoverBackground" xml:space="preserve"><value>副色</value></data>
+  <data name="ThemeColor_Accent" xml:space="preserve"><value>强调色</value></data>
+  <data name="ThemeColor_PressedBackground" xml:space="preserve"><value>按下背景</value></data>
+  <data name="ThemeColor_SelectedForeground" xml:space="preserve"><value>选中前景</value></data>
+  <data name="ThemeColor_DisabledForeground" xml:space="preserve"><value>禁用前景</value></data>
+  <data name="ThemeColor_PlaceholderForeground" xml:space="preserve"><value>占位文本</value></data>
+  <data name="ThemeColor_Icon" xml:space="preserve"><value>图标</value></data>
+
+  <data name="ThemeRegion_Navigation" xml:space="preserve"><value>导航栏</value></data>
+  <data name="ThemeRegion_Content" xml:space="preserve"><value>内容区</value></data>
+  <data name="ThemeRegion_TitleBar" xml:space="preserve"><value>标题栏</value></data>
+  <data name="ThemeControl_Button" xml:space="preserve"><value>按钮</value></data>
+  <data name="ThemeControl_TextBox" xml:space="preserve"><value>输入框</value></data>
+  <data name="ThemeControl_ToggleSwitch" xml:space="preserve"><value>开关</value></data>
+  <data name="ThemeControl_Slider" xml:space="preserve"><value>滑块</value></data>
+  <data name="ThemeControl_ComboBox" xml:space="preserve"><value>下拉框</value></data>
+  <data name="ThemeControl_CheckBox" xml:space="preserve"><value>复选框</value></data>
+  <data name="ThemeControl_RadioButton" xml:space="preserve"><value>单选框</value></data>
+  <data name="ThemeControl_NavigationView" xml:space="preserve"><value>导航视图</value></data>
+  <data name="ThemeControl_NavigationViewItem" xml:space="preserve"><value>导航项</value></data>
+  <data name="ThemeControl_ListViewItem" xml:space="preserve"><value>列表项</value></data>
+  <data name="ThemeControl_TreeViewItem" xml:space="preserve"><value>树节点</value></data>
+  <data name="ThemeControl_Expander" xml:space="preserve"><value>折叠面板</value></data>
+  <data name="ThemeControl_InfoPanel" xml:space="preserve"><value>提示条</value></data>
+  <data name="ThemeControl_TextBlock" xml:space="preserve"><value>文本</value></data>
+
+  <data name="ThemePalette_DarkDefault" xml:space="preserve"><value>深色默认</value></data>
+  <data name="ThemePalette_Light" xml:space="preserve"><value>浅色明亮</value></data>
+  <data name="ThemePalette_LowSaturation" xml:space="preserve"><value>低饱和</value></data>
+  <data name="ThemePalette_HighContrast" xml:space="preserve"><value>高对比</value></data>
+  <data name="ThemePalette_EyeCare" xml:space="preserve"><value>护眼绿</value></data>
+
+  <data name="Common_DeleteSuccess" xml:space="preserve"><value>删除成功</value></data>
+  <data name="Common_UpdateSuccess" xml:space="preserve"><value>修改成功</value></data>
+  <data name="Common_AddSuccess" xml:space="preserve"><value>添加成功</value></data>
+  <data name="Common_SendSuccess" xml:space="preserve"><value>发送成功</value></data>
+  <data name="Common_SendFailed" xml:space="preserve"><value>发送失败</value></data>
+  <data name="Common_Warning" xml:space="preserve"><value>警告</value></data>
+  <data name="Common_UnknownGroup" xml:space="preserve"><value>未知组</value></data>
+
+  <data name="Script_NavEdit.Text" xml:space="preserve"><value>编辑</value></data>
+  <data name="Script_NavAdd.Text" xml:space="preserve"><value>添加</value></data>
+  <data name="Script_NavDelete.Text" xml:space="preserve"><value>删除</value></data>
+  <data name="Script_ChatEdit.Text" xml:space="preserve"><value>编辑</value></data>
+  <data name="Script_ChatAdd.Text" xml:space="preserve"><value>添加</value></data>
+  <data name="Script_ChatDelete.Text" xml:space="preserve"><value>删除</value></data>
+  <data name="Script_DeletePageDialog.Title" xml:space="preserve"><value>删除脚本页</value></data>
+  <data name="Script_DeletePageDialog.PrimaryButtonText" xml:space="preserve"><value>删除</value></data>
+  <data name="Script_DeletePageDialog.SecondaryButtonText" xml:space="preserve"><value>取消</value></data>
+  <data name="Script_EditDialog.Title" xml:space="preserve"><value>编辑框</value></data>
+  <data name="Script_EditDialog.PrimaryButtonText" xml:space="preserve"><value>提交</value></data>
+  <data name="Script_EditDialog.SecondaryButtonText" xml:space="preserve"><value>取消</value></data>
+  <data name="Script_EditPlaceholder.PlaceholderText" xml:space="preserve"><value>请输入文本...</value></data>
+  <data name="Script_EditGroupTitle" xml:space="preserve"><value>编辑组</value></data>
+  <data name="Script_AddGroupTitle" xml:space="preserve"><value>添加组</value></data>
+  <data name="Script_EditChatTitle" xml:space="preserve"><value>编辑话术</value></data>
+  <data name="Script_AddChatTitle" xml:space="preserve"><value>添加话术&amp;组</value></data>
+  <data name="Script_DeleteWithChildren" xml:space="preserve"><value>「{0}」下还有 {1} 条下属话术，删除脚本页会连带删除它们，且无法恢复。是否继续？</value></data>
+  <data name="Script_DeleteSimple" xml:space="preserve"><value>确定删除「{0}」吗？删除后无法恢复。</value></data>
+  <data name="Script_DragDropCaption" xml:space="preserve"><value>拖放以添加</value></data>
+  <data name="Script_DeletedPageMessage" xml:space="preserve"><value>已删除页：{0}</value></data>
+  <data name="Script_RenamedMessage" xml:space="preserve"><value>已将「{0}」改名为「{1}」</value></data>
+  <data name="Script_AddedPageMessage" xml:space="preserve"><value>已添加页：{0}</value></data>
+  <data name="Script_ChatDeleted" xml:space="preserve"><value>话术已删除</value></data>
+  <data name="Script_ChatUpdated" xml:space="preserve"><value>话术已更新</value></data>
+  <data name="Script_ChatAdded" xml:space="preserve"><value>话术已添加</value></data>
+  <data name="Script_ChatSent" xml:space="preserve"><value>话术已发送</value></data>
+  <data name="Script_NoTarget" xml:space="preserve"><value>没有找到可输入的目标位置，请确认目标窗口处于编辑状态。</value></data>
+  <data name="Script_NoAdsorption" xml:space="preserve"><value>嗯... 没打开吸附模式呢~</value></data>
+
+  <data name="Emoji_NewGroup.Text" xml:space="preserve"><value>新建组</value></data>
+  <data name="Emoji_EditGroup.Text" xml:space="preserve"><value>修改组</value></data>
+  <data name="Emoji_DeleteGroup.Text" xml:space="preserve"><value>删除组</value></data>
+  <data name="Emoji_EditTags.Text" xml:space="preserve"><value>编辑标签</value></data>
+  <data name="Emoji_DeleteItem.Text" xml:space="preserve"><value>删除</value></data>
+  <data name="Emoji_EditDialog.Title" xml:space="preserve"><value>编辑框</value></data>
+  <data name="Emoji_EditDialog.PrimaryButtonText" xml:space="preserve"><value>提交</value></data>
+  <data name="Emoji_EditDialog.SecondaryButtonText" xml:space="preserve"><value>取消</value></data>
+  <data name="Emoji_GroupNamePlaceholder.PlaceholderText" xml:space="preserve"><value>组名：</value></data>
+  <data name="Emoji_TagsPlaceholder.PlaceholderText" xml:space="preserve"><value>标签：</value></data>
+  <data name="Emoji_ConfirmDialog.PrimaryButtonText" xml:space="preserve"><value>删除</value></data>
+  <data name="Emoji_ConfirmDialog.CloseButtonText" xml:space="preserve"><value>取消</value></data>
+  <data name="Emoji_NewGroupTitle" xml:space="preserve"><value>新建组</value></data>
+  <data name="Emoji_GroupCreated" xml:space="preserve"><value>已创建新组：{0}</value></data>
+  <data name="Emoji_EditGroupTitle" xml:space="preserve"><value>修改组</value></data>
+  <data name="Emoji_GroupUpdated" xml:space="preserve"><value>已修改组：{0}</value></data>
+  <data name="Emoji_DeleteGroupTitle" xml:space="preserve"><value>删除组</value></data>
+  <data name="Emoji_DeleteGroupMessage" xml:space="preserve"><value>将删除组“{0}”及其中的 {1} 个表情，并同时删除本机原图与缩略图缓存。删除后无法恢复。</value></data>
+  <data name="Emoji_GroupDeleted" xml:space="preserve"><value>已删除组：{0}，包含 {1} 个表情</value></data>
+  <data name="Emoji_EditTagsTitle" xml:space="preserve"><value>编辑标签</value></data>
+  <data name="Emoji_TagsUpdated" xml:space="preserve"><value>已更新标签</value></data>
+  <data name="Emoji_DeleteItemTitle" xml:space="preserve"><value>删除表情</value></data>
+  <data name="Emoji_DeleteItemMessage" xml:space="preserve"><value>将删除该表情，并同时删除本机原图与缩略图缓存。删除后无法恢复。</value></data>
+  <data name="Emoji_ItemDeleted" xml:space="preserve"><value>已删除表情</value></data>
+  <data name="Emoji_DragSelectGroup" xml:space="preserve"><value>选择要导入到的组</value></data>
+  <data name="Emoji_DragMoveToGroup" xml:space="preserve"><value>移动到此组</value></data>
+  <data name="Emoji_DragImportToGroup" xml:space="preserve"><value>导入到此组</value></data>
+  <data name="Emoji_DefaultDroppedTag" xml:space="preserve"><value>拖入的表情</value></data>
+  <data name="Emoji_EnableAdsorption" xml:space="preserve"><value>请先开启吸附功能</value></data>
+  <data name="Emoji_FileMissing" xml:space="preserve"><value>文件不存在</value></data>
+  <data name="Emoji_Sent" xml:space="preserve"><value>表情已发送</value></data>
+  <data name="Emoji_SendError" xml:space="preserve"><value>发送过程中出现错误</value></data>
+
+  <data name="SuperInput_Placeholder.PlaceholderText" xml:space="preserve"><value>输入话术关键词</value></data>
+  <data name="SuperInput_TargetUnavailable" xml:space="preserve"><value>目标窗口已不可用，内容未上屏。</value></data>
+  <data name="SuperInput_SendFailed" xml:space="preserve"><value>上屏失败，内容已保留，可重试。</value></data>
+  <data name="SuperInput_EnterFailed" xml:space="preserve"><value>内容已上屏，但回车发送失败。</value></data>
+  <data name="Notification_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Notification_MoreErrors" xml:space="preserve"><value>还有 {0} 条错误</value></data>
+
+  <data name="ThemeProfile_Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="ThemeProfile_Light" xml:space="preserve"><value>浅色</value></data>
+  <data name="ThemeProfile_Glass" xml:space="preserve"><value>透明玻璃</value></data>
+  <data name="ThemeProfile_Wallpaper" xml:space="preserve"><value>自定义背景</value></data>
+
+  <!-- 外壳 -->
+  <data name="Shell_Tray_Tooltip" xml:space="preserve"><value>小客服</value></data>
+  <data name="Shell_Tray_Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="Shell_Tray_Exit" xml:space="preserve"><value>退出</value></data>
+</root>

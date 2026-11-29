@@ -16,6 +16,7 @@ using CommonModel.Common.Enums;
 using CommonModel.Common.Navigation;
 using CommonModel.Settings;
 using CommonModel.Theming;
+using JunEcho.Localization;
 using JunEcho.Threading;
 using JunEcho.Model.Entities;
 
@@ -47,12 +48,13 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
     private readonly IAdsorptionSettings _adsorption;
     private readonly IWindowAdsorptionService _windowAdsorption;
     private readonly IAppSettingsService _settings;
+    private readonly ILocalizationService _localization;
     private static readonly Random _rng = new();
     private nint _boundRootHwnd;
     private bool _detached;
     private bool _randomSendFromParent;
 
-    public ScriptPageVM(IScriptService scriptService, IAdsorptionSettings adsorption, IWindowAdsorptionService windowAdsorption, Lazy<INotificationService> notifications, IAppSettingsService settings)
+    public ScriptPageVM(IScriptService scriptService, IAdsorptionSettings adsorption, IWindowAdsorptionService windowAdsorption, Lazy<INotificationService> notifications, IAppSettingsService settings, ILocalizationService localization)
     {
         IsLoading = true;
         _scriptService = scriptService;
@@ -60,6 +62,7 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         _windowAdsorption = windowAdsorption;
         _notifications = notifications;
         _settings = settings;
+        _localization = localization;
         _randomSendFromParent = settings.ScriptRandomSendFromParent;
         _settings.Changed += OnSettingsChanged;
         _windowAdsorption.TargetEntered += OnTargetEntered;
@@ -103,8 +106,8 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         }
         _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
-            $"已删除页：{script.DisplayName}",
-            "删除成功",
+            _localization.Format("Script_DeletedPageMessage", script.DisplayName),
+            _localization.Get("Common_DeleteSuccess"),
             DedupeKey: ScriptPageNoticeKeys.PageDelete,
             DedupeMode: DedupeMode.Merge,
             Scope: ScriptPageNoticeKeys.Scope));
@@ -126,8 +129,8 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         });
         _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
-            $"已将「{oldName}」改名为「{newName}」",
-            "修改成功",
+            _localization.Format("Script_RenamedMessage", oldName, newName),
+            _localization.Get("Common_UpdateSuccess"),
             DedupeKey: ScriptPageNoticeKeys.PageRename,
             DedupeMode: DedupeMode.Merge,
             Scope: ScriptPageNoticeKeys.Scope));
@@ -151,8 +154,8 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         });
         _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
-            $"已添加页：{name}",
-            "添加成功",
+            _localization.Format("Script_AddedPageMessage", name),
+            _localization.Get("Common_AddSuccess"),
             DedupeKey: ScriptPageNoticeKeys.PageAdd,
             DedupeMode: DedupeMode.Merge,
             Scope: ScriptPageNoticeKeys.Scope));
@@ -176,8 +179,8 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         if (SelectedChat == chat) SelectedChat = null;
         _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
-            "话术已删除",
-            "删除成功",
+            _localization.Get("Script_ChatDeleted"),
+            _localization.Get("Common_DeleteSuccess"),
             DedupeKey: ScriptPageNoticeKeys.ChatDelete,
             DedupeMode: DedupeMode.Merge,
             Scope: ScriptPageNoticeKeys.Scope));
@@ -190,8 +193,8 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         await _scriptService.UpdateChatContentAsync(chat.CId, newContent);
         _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
-            "话术已更新",
-            "修改成功",
+            _localization.Get("Script_ChatUpdated"),
+            _localization.Get("Common_UpdateSuccess"),
             DedupeKey: ScriptPageNoticeKeys.ChatEdit,
             DedupeMode: DedupeMode.Merge,
             Scope: ScriptPageNoticeKeys.Scope));
@@ -211,8 +214,8 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         parentChat?.NotifyChildrenChanged();
         _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Success,
-            "话术已添加",
-            "添加成功",
+            _localization.Get("Script_ChatAdded"),
+            _localization.Get("Common_AddSuccess"),
             DedupeKey: ScriptPageNoticeKeys.ChatAdd,
             DedupeMode: DedupeMode.Merge,
             Scope: ScriptPageNoticeKeys.Scope));
@@ -323,8 +326,8 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
                 WindowHelper.SendText((nint)hwnd, leaf.CContent, true);
                 _notifications.Value.Show(new NoticeRequest(
                     NoticeLevel.Success,
-                    "话术已发送",
-                    "发送成功",
+                    _localization.Get("Script_ChatSent"),
+                    _localization.Get("Common_SendSuccess"),
                     DedupeKey: ScriptPageNoticeKeys.ChatSend,
                     DedupeMode: DedupeMode.Merge,
                     Scope: ScriptPageNoticeKeys.Scope,
@@ -334,8 +337,8 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
 
             _notifications.Value.Show(new NoticeRequest(
                 NoticeLevel.Error,
-                "没有找到可输入的目标位置，请确认目标窗口处于编辑状态。",
-                "发送失败",
+                _localization.Get("Script_NoTarget"),
+                _localization.Get("Common_SendFailed"),
                 DedupeKey: ScriptPageNoticeKeys.ChatSendFailed,
                 DedupeMode: DedupeMode.Merge,
                 Scope: ScriptPageNoticeKeys.Scope));
@@ -343,8 +346,8 @@ public partial class ScriptPageVM : ObservableObject, IDetachable
         }
         _notifications.Value.Show(new NoticeRequest(
             NoticeLevel.Warning,
-            "嗯... 没打开吸附模式呢~",
-            "警告",
+            _localization.Get("Script_NoAdsorption"),
+            _localization.Get("Common_Warning"),
             DedupeKey: ScriptPageNoticeKeys.ChatSendNoAdsorption,
             DedupeMode: DedupeMode.Merge,
             Scope: ScriptPageNoticeKeys.Scope));

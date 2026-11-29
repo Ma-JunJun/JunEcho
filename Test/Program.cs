@@ -25,6 +25,7 @@ namespace Test
             Suites.PageIdentityTests.Register(runner);
             Suites.PageRegistrationGuardTests.Register(runner);
             Suites.AppSettingsSaveTests.Register(runner);
+            Suites.LocalizationTests.Register(runner);
             Suites.NavigationContractTests.Register(runner);
             Suites.NavigationFactoryTests.Register(runner);
             Suites.ShellSourceGuardTests.Register(runner);

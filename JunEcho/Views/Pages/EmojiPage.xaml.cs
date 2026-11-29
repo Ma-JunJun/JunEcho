@@ -3,6 +3,7 @@ using CommonModel.Common.Navigation;
 using CommonModel.Entities;
 using CommonModel.Theming;
 
+using JunEcho.Localization;
 using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.ViewModel.Pages;
@@ -30,6 +31,7 @@ namespace JunEcho.Views.Pages
 
         private readonly IThemeService _theme;
         private readonly INotificationService _notification;
+        private readonly ILocalizationService _localization;
         private bool _detached;
 
         /// <summary>操作结果走全局通知，同一操作反复触发时按 DedupeKey 合并。</summary>
@@ -50,11 +52,13 @@ namespace JunEcho.Views.Pages
         public EmojiPage(
             EmojiPageVM viewModel,
             IThemeService themeService,
-            INotificationService notificationService)
+            INotificationService notificationService,
+            ILocalizationService localization)
         {
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
             _theme = themeService ?? throw new ArgumentNullException(nameof(themeService));
             _notification = notificationService ?? throw new ArgumentNullException(nameof(notificationService));
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
 
             InitializeComponent();
             ThemeScope.SetRegion(this, EmojiThemeKeys.Page);
@@ -115,7 +119,7 @@ namespace JunEcho.Views.Pages
         /// </summary>
         private async void AddGroup_Click(object sender, RoutedEventArgs e)
         {
-            EditDialog.Title = "新建组";
+            EditDialog.Title = _localization.Get("Emoji_NewGroupTitle");
             EditTextBoxGroup.Text = string.Empty;
             EditTextBoxTags.Text = string.Empty;
 
@@ -130,7 +134,7 @@ namespace JunEcho.Views.Pages
 
                 await ViewModel.AddGroupAsync(groupName, tags);
 
-                NotifyResult("新建组", $"已创建新组：{groupName}", "emoji.group.create");
+                NotifyResult(_localization.Get("Emoji_NewGroupTitle"), _localization.Format("Emoji_GroupCreated", groupName), "emoji.group.create");
             }
         }
 
@@ -147,7 +151,7 @@ namespace JunEcho.Views.Pages
             if (group == null)
                 return;
 
-            EditDialog.Title = "修改组";
+            EditDialog.Title = _localization.Get("Emoji_EditGroupTitle");
             EditTextBoxGroup.Text = group.Group ?? string.Empty;
             EditTextBoxTags.Text = group.Tags ?? string.Empty;
 
@@ -162,7 +166,7 @@ namespace JunEcho.Views.Pages
 
                 await ViewModel.UpdateGroupAsync(groupId, groupName, tags);
 
-                NotifyResult("修改组", $"已修改组：{groupName}", "emoji.group.update");
+                NotifyResult(_localization.Get("Emoji_EditGroupTitle"), _localization.Format("Emoji_GroupUpdated", groupName), "emoji.group.update");
             }
         }
 
@@ -179,15 +183,17 @@ namespace JunEcho.Views.Pages
             if (group == null)
                 return;
 
-            var groupName = group.Group ?? "未知组";
+            var groupName = group.Group ?? _localization.Get("Common_UnknownGroup");
             var childCount = group.Children.Count;
 
-            if (!await ConfirmDeleteAsync("删除组", $"将删除组“{groupName}”及其中的 {childCount} 个表情，并同时删除本机原图与缩略图缓存。删除后无法恢复。"))
+            if (!await ConfirmDeleteAsync(
+                    _localization.Get("Emoji_DeleteGroupTitle"),
+                    _localization.Format("Emoji_DeleteGroupMessage", groupName, childCount)))
                 return;
 
             await ViewModel.DeleteGroupAsync(groupId);
 
-            NotifyResult("删除组", $"已删除组：{groupName}，包含 {childCount} 个表情", "emoji.group.delete");
+            NotifyResult(_localization.Get("Emoji_DeleteGroupTitle"), _localization.Format("Emoji_GroupDeleted", groupName, childCount), "emoji.group.delete");
         }
 
         /// <summary>
@@ -201,9 +207,9 @@ namespace JunEcho.Views.Pages
 
             // 获取所属组名
             var group = ViewModel.ItemGroups.FirstOrDefault(g => g.Children.Any(c => c.Id == item.Id));
-            var groupName = group?.Group ?? "未知组";
+            var groupName = group?.Group ?? _localization.Get("Common_UnknownGroup");
 
-            EditDialog.Title = "编辑标签";
+            EditDialog.Title = _localization.Get("Emoji_EditTagsTitle");
             EditTextBoxGroup.Text = groupName;
             EditTextBoxGroup.IsEnabled = false; // 组名只读
             EditTextBoxTags.Text = item.Tags ?? string.Empty;
@@ -214,7 +220,7 @@ namespace JunEcho.Views.Pages
                 var tags = EditTextBoxTags.Text?.Trim();
                 await ViewModel.UpdateItemTagsAsync(item.Id, tags);
 
-                NotifyResult("更新标签", "已更新标签", "emoji.item.tags");
+                NotifyResult(_localization.Get("Emoji_EditTagsTitle"), _localization.Get("Emoji_TagsUpdated"), "emoji.item.tags");
             }
 
             EditTextBoxGroup.IsEnabled = true;
@@ -229,12 +235,14 @@ namespace JunEcho.Views.Pages
             if (item == null || string.IsNullOrEmpty(item.Id))
                 return;
 
-            if (!await ConfirmDeleteAsync("删除表情", "将删除该表情，并同时删除本机原图与缩略图缓存。删除后无法恢复。"))
+            if (!await ConfirmDeleteAsync(
+                    _localization.Get("Emoji_DeleteItemTitle"),
+                    _localization.Get("Emoji_DeleteItemMessage")))
                 return;
 
             await ViewModel.DeleteItemAsync(item.Id);
 
-            NotifyResult("删除表情", "已删除表情", "emoji.item.delete");
+            NotifyResult(_localization.Get("Emoji_DeleteItemTitle"), _localization.Get("Emoji_ItemDeleted"), "emoji.item.delete");
         }
 
         /// <summary>删除前的二次确认；仅主按钮返回 true。</summary>
@@ -325,7 +333,7 @@ namespace JunEcho.Views.Pages
             if (e.DataView.Contains(StandardDataFormats.StorageItems))
             {
                 e.AcceptedOperation = DataPackageOperation.Copy;
-                e.DragUIOverride.Caption = "选择要导入到的组";
+                e.DragUIOverride.Caption = _localization.Get("Emoji_DragSelectGroup");
                 e.DragUIOverride.IsCaptionVisible = true;
 
                 // 切换到ZoomedOutView，让用户选择目标组

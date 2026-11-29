@@ -24,18 +24,20 @@
                     LeftClickCommand="{x:Bind ViewModel.TaskLeftClickCommand}"
                     LeftClickCommandParameter="{x:Bind taskbarIcon}"
                     RequestedTheme="Default"
-                    ToolTipText="小客服">
+                    ToolTipText="">
                     <tb:TaskbarIcon.ContextFlyout>
                         <MenuFlyout ShowMode="Transient">
                             <MenuFlyoutItem
+                                x:Name="TraySettingsItem"
                                 Width="300"
                                 Command="{x:Bind ViewModel.TaskSettingClickCommand}"
-                                Text="设置" />
+                                Text="" />
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem
+                                x:Name="TrayExitItem"
                                 Width="300"
                                 Command="{x:Bind ViewModel.TaskExitClickCommand}"
-                                Text="退出" />
+                                Text="" />
                         </MenuFlyout>
                     </tb:TaskbarIcon.ContextFlyout>
                 </tb:TaskbarIcon>

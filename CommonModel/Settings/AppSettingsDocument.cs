@@ -13,6 +13,9 @@ namespace CommonModel.Settings
         /// <summary>当前程序支持的配置结构版本。</summary>
         public const int CurrentSchemaVersion = 1;
 
+        /// <summary>语言设置值：跟随系统。</summary>
+        public const string SystemLanguage = "system";
+
         /// <summary>结构版本号，便于未来迁移。</summary>
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
@@ -79,6 +82,12 @@ namespace CommonModel.Settings
         /// <para>true：才允许从该父目录下随机挑选一条叶子话术并发送。</para>
         /// </summary>
         public bool ScriptRandomSendFromParent { get; set; }
+
+        /// <summary>
+        /// 界面语言设置。默认 <see cref="SystemLanguage"/>（跟随系统），
+        /// 否则保存 BCP-47 标签（如 zh-CN、en-US）。
+        /// </summary>
+        public string Language { get; set; } = SystemLanguage;
 
         /// <summary>保留未知字段，避免旧版本回写时丢失新版本设置。</summary>
         [JsonExtensionData]

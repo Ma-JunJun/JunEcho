@@ -30,12 +30,12 @@ namespace JunEcho.Navigation
 
             _all = new PageDescriptor[]
             {
-                new(PageTag.CUSTOM, "话术", NavigationIcon.Message, typeof(ScriptPage), typeof(ScriptPageVM), PageSlot.Content, 10),
-                new(PageTag.EMOJI, "表情", NavigationIcon.Emoji, typeof(EmojiPage), typeof(EmojiPageVM), PageSlot.Content, 20),
+                new(PageTag.CUSTOM, "Nav_Script", NavigationIcon.Message, typeof(ScriptPage), typeof(ScriptPageVM), PageSlot.Content, 10),
+                new(PageTag.EMOJI, "Nav_Emoji", NavigationIcon.Emoji, typeof(EmojiPage), typeof(EmojiPageVM), PageSlot.Content, 20),
 
                 // Hidden：继续使用 NavigationView 内置齿轮项，这里只登记路由与类型；
                 // 图标不参与渲染，取枚举默认值占位（如需真实图标，由图标枚举的 owner 决定是否扩成员）。
-                new(PageTag.SETTINGS, "设置", default, typeof(SettingsPage), typeof(SettingsPageVM), PageSlot.Hidden, 90),
+                new(PageTag.SETTINGS, "Nav_Settings", default, typeof(SettingsPage), typeof(SettingsPageVM), PageSlot.Hidden, 90),
             };
 
             Validate();
@@ -117,8 +117,8 @@ namespace JunEcho.Navigation
         {
             foreach (var descriptor in _all)
             {
-                if (string.IsNullOrWhiteSpace(descriptor.Title))
-                    throw new InvalidOperationException($"PageTag.{descriptor.Tag} 的标题为空。");
+                if (string.IsNullOrWhiteSpace(descriptor.TitleKey))
+                    throw new InvalidOperationException($"PageTag.{descriptor.Tag} 的标题资源 key 为空。");
             }
         }
 

@@ -6,6 +6,7 @@ using CommonModel.Theming;
 
 using CommunityToolkit.Mvvm.Messaging;
 
+using JunEcho.Localization;
 using JunEcho.Model.Entities;
 using JunEcho.Services;
 using JunEcho.Theming;
@@ -44,6 +45,7 @@ namespace JunEcho.Views.Base
         private readonly IScriptSearchService _searchService;
         private readonly Lazy<INotificationService> _notifications;
         private readonly INavigationService _navigation;
+        private readonly ILocalizationService _localization;
         private readonly MainPage _mainPage;
         private SuperInputWindow? _superInputWindow;
         private bool _adsorptionActive;
@@ -62,7 +64,8 @@ namespace JunEcho.Views.Base
             IScriptSearchService searchService,
             Lazy<INotificationService> notifications,
             MainPageVM mainPageViewModel,
-            INavigationService navigationService)
+            INavigationService navigationService,
+            ILocalizationService localization)
         {
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
             _adsorptionService = adsorptionService ?? throw new ArgumentNullException(nameof(adsorptionService));
@@ -71,16 +74,24 @@ namespace JunEcho.Views.Base
             _searchService = searchService ?? throw new ArgumentNullException(nameof(searchService));
             _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
             _navigation = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
 
             EnsureWindowSkinResources();
 
             // ViewModel 必须在 InitializeComponent 之前赋值：托盘与上下文菜单的 x:Bind 首绑依赖它。
             InitializeComponent();
 
+            // TaskbarIcon 的 ToolTipText 不是可稳定走 x:Uid 的本地化表面，托盘菜单也不在视觉树内，
+            // 因此统一在创建后按资源 key 赋值。
+            taskbarIcon.ToolTipText = _localization.Get("Shell_Tray_Tooltip");
+            TraySettingsItem.Text = _localization.Get("Shell_Tray_Settings");
+            TrayExitItem.Text = _localization.Get("Shell_Tray_Exit");
+
             // 主页面由外壳创建后装入，页面自身不再回查容器。
             _mainPage = new MainPage(
                 mainPageViewModel ?? throw new ArgumentNullException(nameof(mainPageViewModel)),
-                _navigation);
+                _navigation,
+                _localization);
             MainHost.Content = _mainPage;
 
             _adsorptionService.VisibilityChanged += OnAdsorptionVisibilityChanged;
@@ -930,7 +941,8 @@ namespace JunEcho.Views.Base
                 _appSettings,
                 _themeService,
                 _searchService,
-                _notifications.IsValueCreated ? _notifications.Value : null);
+                _notifications.IsValueCreated ? _notifications.Value : null,
+                _localization);
             _superInputWindow.BoundsChanged += OnSuperInputBoundsChanged;
         }
 

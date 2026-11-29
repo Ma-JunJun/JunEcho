@@ -6,6 +6,7 @@ using CommonModel.Common.Tokens;
 using CommunityToolkit.Mvvm.Messaging;
 
 using CommonModel.Entities.Navigation.Impl;
+using JunEcho.Localization;
 using JunEcho.Navigation;
 using JunEcho.Services;
 using JunEcho.Threading;
@@ -24,6 +25,7 @@ namespace JunEcho.Views.Pages
     {
         private readonly MainPageVM ViewModel;
         private readonly INavigationService _navigation;
+        private readonly ILocalizationService _localization;
         private object? _currentItem;
         private bool _navigating;
         private bool _suppressSelectionChanged;
@@ -32,16 +34,26 @@ namespace JunEcho.Views.Pages
         private bool _firstLoaded;
 
         // 页面只由外壳创建，构造参数含内部类型，因此不公开。
-        internal MainPage(MainPageVM viewModel, INavigationService navigation)
+        internal MainPage(MainPageVM viewModel, INavigationService navigation, ILocalizationService localization)
         {
             // 先赋值再 InitializeComponent：x:Bind 首绑发生在 InitializeComponent 内。
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
             _navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
 
             InitializeComponent();
 
             this.Loaded += MainPage_Loaded;
             this.Unloaded += MainPage_Unloaded;
+        }
+
+        /// <summary>内置齿轮项由 WinUI 生成，不经过 PageCatalog；按当前语言覆盖显示文本。</summary>
+        private void LocalizeSettingsItem()
+        {
+            if (mainNavigation.SettingsItem is NavigationViewItem settingsItem)
+            {
+                settingsItem.Content = _localization.Get("Nav_Settings");
+            }
         }
 
         /// <summary>供外壳在隐藏/关闭前询问当前页面是否允许离开。</summary>
@@ -101,6 +113,7 @@ namespace JunEcho.Views.Pages
         {
             HookNavigationEvents();
             RegisterMessenger();
+            LocalizeSettingsItem();
 
             // 只在首次加载时选中首项；后续重新 Loaded 不把用户从设置页踢回。
             if (_firstLoaded)

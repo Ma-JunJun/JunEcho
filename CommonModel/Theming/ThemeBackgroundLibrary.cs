@@ -1,5 +1,7 @@
 namespace CommonModel.Theming
 {
+    using CommonModel.Common;
+
     /// <summary>背景图仓库的默认实现（主模块提供，配置层可替换）。</summary>
     public sealed class ThemeBackgroundLibrary : IThemeBackgroundLibrary
     {
@@ -13,13 +15,15 @@ namespace CommonModel.Theming
             ArgumentException.ThrowIfNullOrWhiteSpace(sourceFilePath);
             if (!File.Exists(sourceFilePath))
             {
-                throw new FileNotFoundException("背景图不存在", sourceFilePath);
+                throw new FileNotFoundException("背景图不存在", sourceFilePath)
+                    .WithLocalization("SettingsPage_BackgroundNotFound");
             }
 
             var extension = Path.GetExtension(sourceFilePath);
             if (!SupportedExtensions.Contains(extension))
             {
-                throw new NotSupportedException($"不支持的背景图格式：{extension}");
+                throw new NotSupportedException($"不支持的背景图格式：{extension}")
+                    .WithLocalization("SettingsPage_BackgroundUnsupported", extension);
             }
 
             Directory.CreateDirectory(ThemePaths.Backgrounds);

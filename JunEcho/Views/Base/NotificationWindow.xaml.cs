@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 
 using CommonModel.Theming;
 
+using JunEcho.Localization;
 using JunEcho.Services;
 using JunEcho.Services.Impl;
 using JunEcho.Theming;
@@ -38,6 +39,7 @@ namespace JunEcho.Views.Base
         private readonly Action<long> _dismiss;
         private readonly Action<bool> _hover;
         private readonly IThemeService? _themeService;
+        private readonly ILocalizationService _localization;
         private readonly IWindowAppearanceApplier _windowAppearance = new WindowAppearanceHelper();
         private readonly NoticeAnchor _anchor = NoticeAnchor.BottomCenter;
         private readonly List<NoticeRect> _exclusions = new();
@@ -52,11 +54,12 @@ namespace JunEcho.Views.Base
         private readonly Dictionary<NoticeLevel, Brush> _levelBrushes = new();
         private bool _closed;
 
-        internal NotificationWindow(Action<long> dismiss, Action<bool> hover, IThemeService? themeService)
+        internal NotificationWindow(Action<long> dismiss, Action<bool> hover, IThemeService? themeService, ILocalizationService localization)
         {
             _dismiss = dismiss;
             _hover = hover;
             _themeService = themeService;
+            _localization = localization;
 
             InitializeComponent();
 
@@ -395,7 +398,7 @@ namespace JunEcho.Views.Base
                 Height = NotificationMetrics.CloseButtonSize,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            ToolTipService.SetToolTip(close, "关闭");
+            ToolTipService.SetToolTip(close, _localization.Get("Notification_Close"));
             close.Click += (_, _) => _dismiss(item.Id);
             Grid.SetColumn(close, 3);
 
@@ -408,11 +411,11 @@ namespace JunEcho.Views.Base
             return card;
         }
 
-        private static string BuildMessage(NoticeItem item)
+        private string BuildMessage(NoticeItem item)
         {
             if (item.IsAggregate)
             {
-                return $"还有 {item.AggregateCount} 条错误";
+                return _localization.Format("Notification_MoreErrors", item.AggregateCount);
             }
 
             return item.RepeatCount > 1 ? $"{item.Message}  ×{item.RepeatCount}" : item.Message;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
+using JunEcho.Localization;
 using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.Threading;
@@ -19,6 +20,7 @@ namespace JunEcho.Services.Impl
     {
         private readonly DispatcherQueue _dispatcher;
         private readonly IThemeService? _themeService;
+        private readonly ILocalizationService _localization;
         private readonly NotificationQueue _queue;
         private readonly Dictionary<long, NoticeHandle> _handles = new();
         private readonly SilentNoticeLedger _silentLedger = new();
@@ -29,9 +31,10 @@ namespace JunEcho.Services.Impl
         private long _nextId;
         private bool _shutdown;
 
-        public NotificationService(DispatcherQueue dispatcher, IThemeService? themeService = null, Func<DateTimeOffset>? clock = null)
+        public NotificationService(DispatcherQueue dispatcher, ILocalizationService localization, IThemeService? themeService = null, Func<DateTimeOffset>? clock = null)
         {
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
             _themeService = themeService;
             _queue = new NotificationQueue(clock);
 
@@ -213,7 +216,7 @@ namespace JunEcho.Services.Impl
                 return;
             }
 
-            _window ??= new NotificationWindow(Dismiss, Pause, _themeService);
+            _window ??= new NotificationWindow(Dismiss, Pause, _themeService, _localization);
             if (_exclusions is not null)
             {
                 _window.SetExclusions(_exclusions);

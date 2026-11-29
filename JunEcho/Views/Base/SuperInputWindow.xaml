@@ -35,6 +35,7 @@
                 IsSpellCheckEnabled="False"
                 IsTextPredictionEnabled="False"
                 PlaceholderText="输入话术关键词"
+                x:Uid="SuperInput_Placeholder"
                 PreviewKeyDown="OnInputPreviewKeyDown"
                 TextChanged="OnInputTextChanged"
                 Text="{Binding Query, Mode=OneWay}">

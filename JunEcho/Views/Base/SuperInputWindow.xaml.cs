@@ -1,5 +1,6 @@
 using CommonModel.Theming;
 
+using JunEcho.Localization;
 using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.ViewModel.Base;
@@ -75,6 +76,7 @@ namespace JunEcho.Views.Base
         private static readonly string DiagLogPath = CommonModel.Common.AppDataPaths.SuperInputLog;
 
         private readonly INotificationService? _notifications;
+        private readonly ILocalizationService _localization;
 
         private static bool _diagSessionStarted;
 
@@ -82,11 +84,13 @@ namespace JunEcho.Views.Base
             CommonModel.Settings.IAppSettingsService settings,
             IThemeService? themeService,
             IScriptSearchService searchService,
-            INotificationService? notifications)
+            INotificationService? notifications,
+            ILocalizationService localization)
         {
             _themeService = themeService;
             _settings = settings;
             _notifications = notifications;
+            _localization = localization;
 
             // 外壳宿主依赖窗口皮肤字典里的隐式样式；浮窗自己保证已挂载，
             // 不依赖 BaseWindow 先运行过（两处同一 URI，重复挂载会被去重）。
@@ -815,7 +819,7 @@ namespace JunEcho.Views.Base
 
             if (target == 0)
             {
-                NotifyWarning("superinput.send.unavailable", "目标窗口已不可用，内容未上屏。");
+                NotifyWarning("superinput.send.unavailable", _localization.Get("SuperInput_TargetUnavailable"));
                 return;
             }
 
@@ -823,7 +827,7 @@ namespace JunEcho.Views.Base
             var targetRect = WindowHelper.GetWindowRECT(target);
             if (targetRect.Width <= 0 || targetRect.Height <= 0)
             {
-                NotifyWarning("superinput.send.unavailable", "目标窗口已不可用，内容未上屏。");
+                NotifyWarning("superinput.send.unavailable", _localization.Get("SuperInput_TargetUnavailable"));
                 return;
             }
 
@@ -838,7 +842,7 @@ namespace JunEcho.Views.Base
                 catch
                 {
                     // 上屏失败不清空输入。
-                    NotifyWarning("superinput.send.failed", "上屏失败，内容已保留，可重试。");
+                    NotifyWarning("superinput.send.failed", _localization.Get("SuperInput_SendFailed"));
                     return;
                 }
 
@@ -854,7 +858,7 @@ namespace JunEcho.Views.Base
                     {
                         // 回车失败按失败处理：保留输入，并留下可查记录。
                         LogLine($"commit.enterSend=failed target=0x{target:X} error={ex.GetType().Name}:{ex.Message}");
-                        NotifyWarning("superinput.enter.failed", "内容已上屏，但回车发送失败。");
+                        NotifyWarning("superinput.enter.failed", _localization.Get("SuperInput_EnterFailed"));
                         return;
                     }
                 }

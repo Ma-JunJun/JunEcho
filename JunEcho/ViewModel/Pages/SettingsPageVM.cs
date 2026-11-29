@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 
@@ -13,6 +14,7 @@ using CommonModel.Utility;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using JunEcho.Localization;
 using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.Threading;
@@ -28,6 +30,9 @@ namespace JunEcho.ViewModel.Pages
 {
     /// <summary>窗口背景格式选项。</summary>
     public sealed record SettingsSurfaceOption(ThemeSurfaceKind Kind, string Name);
+
+    /// <summary>皮肤下拉的显示项：显示名可本地化，持久化的 ThemeProfile.Name 不变。</summary>
+    public sealed record SettingsProfileOption(ThemeProfile Profile, string DisplayName);
 
     /// <summary>字重选项。</summary>
     public sealed record SettingsWeightOption(int Value, string Name);
@@ -280,9 +285,10 @@ namespace JunEcho.ViewModel.Pages
     /// </summary>
     public sealed partial class PalettePresetOption : ObservableObject
     {
-        public PalettePresetOption(ThemePalettePreset preset)
+        public PalettePresetOption(ThemePalettePreset preset, string displayName)
         {
             Preset = preset;
+            Name = displayName;
             BackgroundBrush = ToPreviewBrush(preset.Colors[ThemeColorSlot.Background]);
             PrimaryBrush = ToPreviewBrush(preset.Colors[ThemeColorSlot.SelectedBackground]);
             AccentBrush = ToPreviewBrush(preset.Colors[ThemeColorSlot.Accent]);
@@ -292,7 +298,7 @@ namespace JunEcho.ViewModel.Pages
         /// <summary>方案数据。</summary>
         public ThemePalettePreset Preset { get; }
 
-        public string Name => Preset.Name;
+        public string Name { get; }
 
         public SolidColorBrush BackgroundBrush { get; }
 
@@ -349,6 +355,7 @@ namespace JunEcho.ViewModel.Pages
         private readonly IThemeService _theme;
         private readonly IThemeBackgroundLibrary _backgrounds;
         private readonly IFontCatalogService _fontCatalog;
+        private readonly ILocalizationService _localization;
         private readonly IAppSettingsService? _settings;
         private readonly IWindowAdsorptionService? _adsorption;
         private readonly INotificationService? _notifications;
@@ -358,6 +365,7 @@ namespace JunEcho.ViewModel.Pages
 
         private ThemeProfile _profile = ThemeCatalog.CreateDefaultProfile();
         private bool _syncing;
+        private bool _languageSyncing;
         private bool _initialized;
         private bool _fontsLoaded;
         private List<FontFamilyOption> _allFonts = new();
@@ -366,6 +374,7 @@ namespace JunEcho.ViewModel.Pages
             IThemeService theme,
             IThemeBackgroundLibrary backgrounds,
             IFontCatalogService fontCatalog,
+            ILocalizationService localization,
             IAppSettingsService? settings = null,
             IWindowAdsorptionService? adsorption = null,
             INotificationService? notifications = null,
@@ -374,6 +383,8 @@ namespace JunEcho.ViewModel.Pages
             _theme = theme ?? throw new ArgumentNullException(nameof(theme));
             _backgrounds = backgrounds ?? throw new ArgumentNullException(nameof(backgrounds));
             _fontCatalog = fontCatalog ?? throw new ArgumentNullException(nameof(fontCatalog));
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
+            _fontQuery = _localization.Get("SettingsPage_DefaultFont");
             _settings = settings;
             _adsorption = adsorption;
             _notifications = notifications;
@@ -400,6 +411,7 @@ namespace JunEcho.ViewModel.Pages
                 _syncing = false;
             }
 
+            InitializeLanguageChoices();
             LoadAdsorptionFilters();
             _dispatcher = UiThread.Capture();
             _previewTimer = new DebounceTimer(80, ApplyPreview);
@@ -411,7 +423,7 @@ namespace JunEcho.ViewModel.Pages
 
             foreach (var preset in ThemeCatalog.PalettePresets)
             {
-                PalettePresets.Add(new PalettePresetOption(preset));
+                PalettePresets.Add(new PalettePresetOption(preset, GetPaletteName(preset)));
             }
 
             for (var weight = 100; weight <= 900; weight += 100)
@@ -419,19 +431,52 @@ namespace JunEcho.ViewModel.Pages
                 WeightOptions.Add(new SettingsWeightOption(weight, ThemeJson.WeightToText(weight)));
             }
 
-            Scopes.Add(new SettingsScopeOption(ThemeKeys.Global, "全局（所有控件）", true));
-            Scopes.Add(new SettingsScopeOption(ThemeKeys.Window, "窗口（整窗）", true));
+            Scopes.Add(new SettingsScopeOption(ThemeKeys.Global, _localization.Get("SettingsPage_ScopeGlobal"), true));
+            Scopes.Add(new SettingsScopeOption(ThemeKeys.Window, _localization.Get("SettingsPage_ScopeWindow"), true));
             foreach (var region in ThemeCatalog.DefaultRegions)
             {
-                Scopes.Add(new SettingsScopeOption(region.Key, "区域 / " + region.DisplayName, true));
+                Scopes.Add(new SettingsScopeOption(
+                    region.Key,
+                    _localization.Format("SettingsPage_ScopeRegion", GetScopeDisplayName(region)),
+                    true));
             }
             foreach (var control in ThemeCatalog.DefaultControls)
             {
-                Scopes.Add(new SettingsScopeOption(control.Key, "控件 / " + control.DisplayName, false));
+                Scopes.Add(new SettingsScopeOption(
+                    control.Key,
+                    _localization.Format("SettingsPage_ScopeControl", GetScopeDisplayName(control)),
+                    false));
             }
 
             LoadFromSaved();
             _initialized = true;
+        }
+
+        /// <summary>按当前设置选择语言项；初始化期间不触发保存。</summary>
+        private void InitializeLanguageChoices()
+        {
+            _languageSyncing = true;
+            try
+            {
+                LanguageChoices.Clear();
+                foreach (var choice in _localization.LanguageChoices)
+                {
+                    LanguageChoices.Add(choice);
+                }
+
+                var stored = _settings?.Language ?? AppSettingsDocument.SystemLanguage;
+                SelectedLanguage =
+                    LanguageChoices.FirstOrDefault(choice =>
+                        string.Equals(choice.Value, stored, StringComparison.OrdinalIgnoreCase))
+                    ?? LanguageChoices.FirstOrDefault(choice =>
+                        string.Equals(choice.Value, _localization.CurrentLanguage, StringComparison.OrdinalIgnoreCase))
+                    ?? LanguageChoices.FirstOrDefault(choice =>
+                        string.Equals(choice.Value, AppSettingsDocument.SystemLanguage, StringComparison.OrdinalIgnoreCase));
+            }
+            finally
+            {
+                _languageSyncing = false;
+            }
         }
 
         /// <summary>页面退订：停止预览计时器，丢弃待执行回调；可重复调用。</summary>
@@ -447,7 +492,10 @@ namespace JunEcho.ViewModel.Pages
         }
 
         /// <summary>皮肤列表（副本，避免直接改动文档对象）。</summary>
-        public ObservableCollection<ThemeProfile> Profiles { get; } = new();
+        public ObservableCollection<SettingsProfileOption> Profiles { get; } = new();
+
+        /// <summary>语言选项；显示名按当前生效语言解析。</summary>
+        public ObservableCollection<LanguageChoice> LanguageChoices { get; } = new();
 
         /// <summary>窗口背景格式选项。</summary>
         public ObservableCollection<SettingsSurfaceOption> SurfaceOptions { get; } = new();
@@ -480,7 +528,7 @@ namespace JunEcho.ViewModel.Pages
 
         /// <summary>页面内展示的导出位置文本。</summary>
         public string LastExportPathText
-            => HasLastExportPath ? "上次导出位置：" + LastExportPath : string.Empty;
+            => HasLastExportPath ? _localization.Format("SettingsPage_LastExportPath", LastExportPath) : string.Empty;
 
         partial void OnLastExportPathChanged(string value)
         {
@@ -505,7 +553,7 @@ namespace JunEcho.ViewModel.Pages
         public ObservableCollection<FontFamilyOption> FontSuggestions { get; } = new();
 
         [ObservableProperty]
-        private ThemeProfile? _selectedProfile;
+        private SettingsProfileOption? _selectedProfile;
 
         [ObservableProperty]
         private string _profileName = string.Empty;
@@ -548,7 +596,7 @@ namespace JunEcho.ViewModel.Pages
         private string _fontFamily = string.Empty;
 
         [ObservableProperty]
-        private string _fontQuery = "默认字体";
+        private string _fontQuery = string.Empty;
 
         [ObservableProperty]
         private FontFamily _selectedFontFamily = new(ThemeCatalog.CommonFontFamilies[0]);
@@ -562,6 +610,14 @@ namespace JunEcho.ViewModel.Pages
         /// <summary>窗口自动吸附开关；即时写服务并保存，不参与主题脏标记。</summary>
         [ObservableProperty]
         private bool _adsorptionEnabled = true;
+
+        /// <summary>当前界面语言选项；即时写服务并保存，重启后生效。</summary>
+        [ObservableProperty]
+        private LanguageChoice? _selectedLanguage;
+
+        /// <summary>语言已保存、需要重启才生效的提示。</summary>
+        [ObservableProperty]
+        private Visibility _languageRestartHintVisibility = Visibility.Collapsed;
 
         /// <summary>点击父目录时是否随机发送子目录里的一条话术；即时写服务并保存，不参与主题脏标记。</summary>
         [ObservableProperty]
@@ -792,7 +848,11 @@ namespace JunEcho.ViewModel.Pages
             var page = NewBindingPage;
             if (page is null)
             {
-                Notify(NoticeLevel.Warning, "还没有选页", "请先在左边选择要绑定的话术页。", "settings.binding.page-missing");
+                Notify(
+                    NoticeLevel.Warning,
+                    _localization.Get("SettingsPage_BindingPageMissing_Title"),
+                    _localization.Get("SettingsPage_BindingPageMissing_Message"),
+                    "settings.binding.page-missing");
                 return;
             }
 
@@ -801,8 +861,8 @@ namespace JunEcho.ViewModel.Pages
             {
                 Notify(
                     NoticeLevel.Warning,
-                    "还没有填匹配文字",
-                    "请填写窗口标题或程序名的一部分，例如「微信」或「WeChat.exe」。",
+                    _localization.Get("SettingsPage_BindingMatchMissing_Title"),
+                    _localization.Get("SettingsPage_BindingMatchMissing_Message"),
                     "settings.binding.match-missing");
                 return;
             }
@@ -821,8 +881,8 @@ namespace JunEcho.ViewModel.Pages
             {
                 Notify(
                     NoticeLevel.Warning,
-                    "没有添加",
-                    "这条匹配可能已经绑定过，或绑定数量已达上限。",
+                    _localization.Get("SettingsPage_BindingAddFailed_Title"),
+                    _localization.Get("SettingsPage_BindingAddFailed_Message"),
                     "settings.binding.add-failed");
                 return;
             }
@@ -852,7 +912,11 @@ namespace JunEcho.ViewModel.Pages
 
             if (!removed)
             {
-                Notify(NoticeLevel.Warning, "没有删除", "没有找到这条绑定，可能已经被删除了。", "settings.binding.remove-failed");
+                Notify(
+                    NoticeLevel.Warning,
+                    _localization.Get("SettingsPage_BindingRemoveFailed_Title"),
+                    _localization.Get("SettingsPage_BindingRemoveFailed_Message"),
+                    "settings.binding.remove-failed");
             }
 
             ReloadScriptPageBindingRows();
@@ -882,7 +946,11 @@ namespace JunEcho.ViewModel.Pages
             if (!replaced)
             {
                 row.RestoreSavedSelection();
-                Notify(NoticeLevel.Warning, "没有改绑", "没有找到这条绑定，可能已经被删除了。", "settings.binding.replace-failed");
+                Notify(
+                    NoticeLevel.Warning,
+                    _localization.Get("SettingsPage_BindingReplaceFailed_Title"),
+                    _localization.Get("SettingsPage_BindingRemoveFailed_Message"),
+                    "settings.binding.replace-failed");
                 return;
             }
 
@@ -994,7 +1062,7 @@ namespace JunEcho.ViewModel.Pages
 
         public string SelectedSlotLayerText => SelectedSlot is null
             ? string.Empty
-            : "当前值来源：" + SelectedSlot.LayerText;
+            : _localization.Format("SettingsPage_CurrentValueSource", SelectedSlot.LayerText);
 
         /// <summary>导出时建议的文件名。</summary>
         public string SuggestedExportName => string.IsNullOrWhiteSpace(ProfileName) ? "theme" : ProfileName.Trim();
@@ -1064,20 +1132,22 @@ namespace JunEcho.ViewModel.Pages
                 {
                     Notify(
                         NoticeLevel.Warning,
-                        "字体加载",
-                        $"字体枚举失败，已回退到 {_allFonts.Count} 款常用字体。",
+                        _localization.Get("SettingsPage_FontLoading_Title"),
+                        _localization.Format("SettingsPage_FontFallback_Message", _allFonts.Count),
                         "settings.font-catalog-fallback");
                 }
             }
             catch (Exception ex)
             {
+                // 异常原文只写诊断日志；面向用户显示通用提示。
+                Debug.WriteLine($"[settings] 字体加载失败：{ex.GetType().Name}：{ex.Message}");
                 _allFonts = ThemeCatalog.CommonFontFamilies
                     .Select(name => new FontFamilyOption(new FontFamilyInfo(name, name)))
                     .ToList();
                 Notify(
                     NoticeLevel.Warning,
-                    "字体加载",
-                    "字体加载失败，已回退到常用字体：" + ex.Message,
+                    _localization.Get("SettingsPage_FontLoading_Title"),
+                    _localization.Get("SettingsPage_FontLoadFailed_Message"),
                     "settings.font-catalog-fallback");
             }
 
@@ -1189,7 +1259,7 @@ namespace JunEcho.ViewModel.Pages
             var family = FontFamily;
             if (string.IsNullOrWhiteSpace(family))
             {
-                FontQuery = "默认字体";
+                FontQuery = _localization.Get("SettingsPage_DefaultFont");
                 SelectedFontFamily = new FontFamily(ThemeCatalog.CommonFontFamilies[0]);
                 IsFontUnavailable = false;
                 return;
@@ -1204,7 +1274,7 @@ namespace JunEcho.ViewModel.Pages
                 return;
             }
 
-            FontQuery = family + "（本机不可用，已使用默认字体）";
+            FontQuery = _localization.Format("SettingsPage_FontUnavailableSuffix", family);
             SelectedFontFamily = new FontFamily(ThemeCatalog.CommonFontFamilies[0]);
             IsFontUnavailable = true;
 
@@ -1231,14 +1301,14 @@ namespace JunEcho.ViewModel.Pages
             Profiles.Clear();
             foreach (var profile in document.Profiles)
             {
-                Profiles.Add(profile.Clone());
+                Profiles.Add(CreateProfileOption(profile));
             }
-            if (Profiles.All(p => !string.Equals(p.Id, _profile.Id, StringComparison.OrdinalIgnoreCase)))
+            if (Profiles.All(p => !string.Equals(p.Profile.Id, _profile.Id, StringComparison.OrdinalIgnoreCase)))
             {
-                Profiles.Add(_profile.Clone());
+                Profiles.Add(CreateProfileOption(_profile));
             }
             SelectedProfile = Profiles.FirstOrDefault(
-                p => string.Equals(p.Id, _profile.Id, StringComparison.OrdinalIgnoreCase));
+                p => string.Equals(p.Profile.Id, _profile.Id, StringComparison.OrdinalIgnoreCase));
 
             ProfileName = _profile.Name;
             SelectedSurface = SurfaceOptions.FirstOrDefault(
@@ -1383,11 +1453,11 @@ namespace JunEcho.ViewModel.Pages
 
                 Slots.Add(new ColorSlotEditor(
                     slot,
-                    ThemeCatalog.GetSlotDisplayName(slot),
+                    GetColorSlotName(slot),
                     owner,
                     overrideHex ?? resolvedColor?.Value,
                     overrideHex is not null,
-                    resolvedColor is null ? "未设置" : GetLayerText(resolvedColor.Value.Layer),
+                    resolvedColor is null ? _localization.Get("SettingsPage_Unset") : GetLayerText(resolvedColor.Value.Layer),
                     OnSlotEdited));
             }
 
@@ -1396,14 +1466,14 @@ namespace JunEcho.ViewModel.Pages
         }
 
         /// <summary>公共配色的六个语义项（顺序即界面顺序）。</summary>
-        private static readonly (ThemeColorSlot Slot, string Name)[] PaletteSlots =
+        private static readonly ThemeColorSlot[] PaletteSlots =
         {
-            (ThemeColorSlot.Background, "背景"),
-            (ThemeColorSlot.Foreground, "文本"),
-            (ThemeColorSlot.Border, "边框"),
-            (ThemeColorSlot.SelectedBackground, "主配色"),
-            (ThemeColorSlot.HoverBackground, "副色"),
-            (ThemeColorSlot.Accent, "强调色")
+            ThemeColorSlot.Background,
+            ThemeColorSlot.Foreground,
+            ThemeColorSlot.Border,
+            ThemeColorSlot.SelectedBackground,
+            ThemeColorSlot.HoverBackground,
+            ThemeColorSlot.Accent
         };
 
         private void RebuildPalette()
@@ -1412,10 +1482,10 @@ namespace JunEcho.ViewModel.Pages
             Palette.Clear();
 
             var resolved = ThemeResolver.Resolve(_profile);
-            foreach (var (slot, name) in PaletteSlots)
+            foreach (var slot in PaletteSlots)
             {
                 var hex = _profile.Global.GetColor(slot) ?? resolved.ResolveColor(slot)?.Value;
-                Palette.Add(new PublicColorEditor(slot, name, hex, _profile, OnPaletteEdited));
+                Palette.Add(new PublicColorEditor(slot, GetColorSlotName(slot), hex, _profile, OnPaletteEdited));
             }
 
             UpdatePresetSelection();
@@ -1503,23 +1573,111 @@ namespace JunEcho.ViewModel.Pages
                 : ThemeResolver.Resolve(profile, scope.Key, scope.Key);
         }
 
-        private static string GetLayerText(ThemeLayer layer) => layer switch
+        private static readonly IReadOnlyDictionary<string, string> ScopeResourceKeys =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [ThemeKeys.RegionNavigation] = "ThemeRegion_Navigation",
+                [ThemeKeys.RegionContent] = "ThemeRegion_Content",
+                [ThemeKeys.RegionTitleBar] = "ThemeRegion_TitleBar",
+                [ThemeKeys.ControlType("Button")] = "ThemeControl_Button",
+                [ThemeKeys.ControlType("TextBox")] = "ThemeControl_TextBox",
+                [ThemeKeys.ControlType("ToggleSwitch")] = "ThemeControl_ToggleSwitch",
+                [ThemeKeys.ControlType("Slider")] = "ThemeControl_Slider",
+                [ThemeKeys.ControlType("ComboBox")] = "ThemeControl_ComboBox",
+                [ThemeKeys.ControlType("CheckBox")] = "ThemeControl_CheckBox",
+                [ThemeKeys.ControlType("RadioButton")] = "ThemeControl_RadioButton",
+                [ThemeKeys.ControlType("NavigationView")] = "ThemeControl_NavigationView",
+                [ThemeKeys.ControlType("NavigationViewItem")] = "ThemeControl_NavigationViewItem",
+                [ThemeKeys.ControlType("ListViewItem")] = "ThemeControl_ListViewItem",
+                [ThemeKeys.ControlType("TreeViewItem")] = "ThemeControl_TreeViewItem",
+                [ThemeKeys.ControlType("Expander")] = "ThemeControl_Expander",
+                [ThemeKeys.ControlType("Info" + "Bar")] = "ThemeControl_InfoPanel",
+                [ThemeKeys.ControlType("TextBlock")] = "ThemeControl_TextBlock"
+            };
+
+        private static readonly IReadOnlyDictionary<string, string> PaletteResourceKeys =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["dark-default"] = "ThemePalette_DarkDefault",
+                ["light"] = "ThemePalette_Light",
+                ["low-saturation"] = "ThemePalette_LowSaturation",
+                ["high-contrast"] = "ThemePalette_HighContrast",
+                ["eye-care"] = "ThemePalette_EyeCare"
+            };
+
+        private SettingsProfileOption CreateProfileOption(ThemeProfile profile)
+            => new(profile.Clone(), GetProfileDisplayName(profile));
+
+        private string GetProfileDisplayName(ThemeProfile profile)
         {
-            ThemeLayer.Global => "全局层",
-            ThemeLayer.Window => "窗口层",
-            ThemeLayer.Region => "区域/页面层",
-            ThemeLayer.Control => "控件层",
+            var resourceKey = profile.Id?.ToLowerInvariant() switch
+            {
+                "dark" => "ThemeProfile_Dark",
+                "light" => "ThemeProfile_Light",
+                "glass" => "ThemeProfile_Glass",
+                "wallpaper" => "ThemeProfile_Wallpaper",
+                _ => null
+            };
+
+            // 用户改过名后保留用户输入；只有仍是内置默认名时才做 UI 层本地化。
+            return resourceKey is not null && IsDefaultProfileName(profile)
+                ? _localization.Get(resourceKey)
+                : profile.Name;
+        }
+
+        private static bool IsDefaultProfileName(ThemeProfile profile)
+            => (profile.Id?.ToLowerInvariant(), profile.Name) switch
+            {
+                ("dark", "深色") or ("dark", "Dark") => true,
+                ("light", "浅色") or ("light", "Light") => true,
+                ("glass", "透明玻璃") or ("glass", "Transparent glass") => true,
+                ("wallpaper", "自定义背景") or ("wallpaper", "Custom background") => true,
+                _ => false
+            };
+
+        private string GetScopeDisplayName(ThemeCatalog.ScopeDescriptor scope)
+            => ScopeResourceKeys.TryGetValue(scope.Key, out var resourceKey)
+                ? _localization.Get(resourceKey)
+                : scope.DisplayName;
+
+        private string GetPaletteName(ThemePalettePreset preset)
+            => PaletteResourceKeys.TryGetValue(preset.Id, out var resourceKey)
+                ? _localization.Get(resourceKey)
+                : preset.Name;
+
+        private string GetColorSlotName(ThemeColorSlot slot) => slot switch
+        {
+            ThemeColorSlot.Background => _localization.Get("ThemeColor_Background"),
+            ThemeColorSlot.Foreground => _localization.Get("ThemeColor_Foreground"),
+            ThemeColorSlot.Border => _localization.Get("ThemeColor_Border"),
+            ThemeColorSlot.Accent => _localization.Get("ThemeColor_Accent"),
+            ThemeColorSlot.HoverBackground => _localization.Get("ThemeColor_HoverBackground"),
+            ThemeColorSlot.PressedBackground => _localization.Get("ThemeColor_PressedBackground"),
+            ThemeColorSlot.SelectedBackground => _localization.Get("ThemeColor_SelectedBackground"),
+            ThemeColorSlot.SelectedForeground => _localization.Get("ThemeColor_SelectedForeground"),
+            ThemeColorSlot.DisabledForeground => _localization.Get("ThemeColor_DisabledForeground"),
+            ThemeColorSlot.PlaceholderForeground => _localization.Get("ThemeColor_PlaceholderForeground"),
+            ThemeColorSlot.Icon => _localization.Get("ThemeColor_Icon"),
+            _ => slot.ToString()
+        };
+
+        private string GetLayerText(ThemeLayer layer) => layer switch
+        {
+            ThemeLayer.Global => _localization.Get("ThemeLayer_Global"),
+            ThemeLayer.Window => _localization.Get("ThemeLayer_Window"),
+            ThemeLayer.Region => _localization.Get("ThemeLayer_Region"),
+            ThemeLayer.Control => _localization.Get("ThemeLayer_Control"),
             _ => layer.ToString()
         };
 
-        private static string GetSurfaceName(ThemeSurfaceKind kind) => kind switch
+        private string GetSurfaceName(ThemeSurfaceKind kind) => kind switch
         {
-            ThemeSurfaceKind.SolidColor => "纯色",
-            ThemeSurfaceKind.Image => "图片",
-            ThemeSurfaceKind.Gradient => "渐变",
-            ThemeSurfaceKind.Acrylic => "亚克力",
-            ThemeSurfaceKind.Transparent => "透明",
-            ThemeSurfaceKind.Mica => "云母",
+            ThemeSurfaceKind.SolidColor => _localization.Get("ThemeSurface_SolidColor"),
+            ThemeSurfaceKind.Image => _localization.Get("ThemeSurface_Image"),
+            ThemeSurfaceKind.Gradient => _localization.Get("ThemeSurface_Gradient"),
+            ThemeSurfaceKind.Acrylic => _localization.Get("ThemeSurface_Acrylic"),
+            ThemeSurfaceKind.Transparent => _localization.Get("ThemeSurface_Transparent"),
+            ThemeSurfaceKind.Mica => _localization.Get("ThemeSurface_Mica"),
             _ => kind.ToString()
         };
 
@@ -1562,6 +1720,27 @@ namespace JunEcho.ViewModel.Pages
             catch
             {
                 // 持久化失败不影响开关本身。
+            }
+        }
+
+        partial void OnSelectedLanguageChanged(LanguageChoice? value)
+        {
+            if (_languageSyncing || value is null)
+            {
+                return;
+            }
+
+            try
+            {
+                // 语言立即落盘；本阶段不做热切换，提示用户重启。
+                if (_settings?.SetLanguage(value.Value) == true)
+                {
+                    LanguageRestartHintVisibility = Visibility.Visible;
+                }
+            }
+            catch
+            {
+                // 持久化失败不影响下拉框显示。
             }
         }
 
@@ -1684,14 +1863,15 @@ namespace JunEcho.ViewModel.Pages
 
         partial void OnFontItalicChanged(bool value) => MarkEdited();
 
-        partial void OnSelectedProfileChanged(ThemeProfile? value)
+        partial void OnSelectedProfileChanged(SettingsProfileOption? value)
         {
-            if (_syncing || value is null)
+            var selected = value?.Profile;
+            if (_syncing || selected is null)
             {
                 return;
             }
 
-            if (string.Equals(value.Id, _profile.Id, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(selected.Id, _profile.Id, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
@@ -1701,17 +1881,17 @@ namespace JunEcho.ViewModel.Pages
                 // 不静默丢弃：回退下拉选择，并提示先保存或撤销。
                 _syncing = true;
                 SelectedProfile = Profiles.FirstOrDefault(
-                    p => string.Equals(p.Id, _profile.Id, StringComparison.OrdinalIgnoreCase));
+                    p => string.Equals(p.Profile.Id, _profile.Id, StringComparison.OrdinalIgnoreCase));
                 _syncing = false;
                 Notify(
                     NoticeLevel.Warning,
-                    "有未保存的修改",
-                    "请先保存并应用或撤销修改，再切换皮肤。",
+                    _localization.Get("SettingsPage_SwitchBlocked_Title"),
+                    _localization.Get("SettingsPage_SwitchBlocked_Message"),
                     "settings.switch-blocked");
                 return;
             }
 
-            _theme.SelectProfile(value.Id);
+            _theme.SelectProfile(selected.Id);
             LoadFromSaved();
         }
 
@@ -1749,11 +1929,15 @@ namespace JunEcho.ViewModel.Pages
             SyncProfileFromFields();
             if (string.IsNullOrWhiteSpace(_profile.Name))
             {
-                _profile.Name = "自定义皮肤";
+                _profile.Name = _localization.Get("SettingsPage_CustomSkinName");
             }
 
             _theme.Commit(_profile);
-            Notify(NoticeLevel.Success, "已保存", $"皮肤「{_profile.Name}」已应用并写入配置。", "settings.commit");
+            Notify(
+                NoticeLevel.Success,
+                _localization.Get("SettingsPage_Saved_Title"),
+                _localization.Format("SettingsPage_Saved_Message", _profile.Name),
+                "settings.commit");
             LoadFromSaved();
         }
 
@@ -1761,17 +1945,27 @@ namespace JunEcho.ViewModel.Pages
         private void Revert()
         {
             LoadFromSaved();
-            Notify(NoticeLevel.Info, "已撤销", "未保存的修改已还原为已保存皮肤。", "settings.revert");
+            Notify(
+                NoticeLevel.Info,
+                _localization.Get("SettingsPage_Reverted_Title"),
+                _localization.Get("SettingsPage_Reverted_Message"),
+                "settings.revert");
         }
 
         [RelayCommand]
         private void NewProfile()
         {
-            var profile = ThemeCatalog.CreateBlankProfile(CreateProfileId(), "自定义皮肤");
+            var profile = ThemeCatalog.CreateBlankProfile(
+                CreateProfileId(),
+                _localization.Get("SettingsPage_CustomSkinName"));
             profile.Variant = _theme.ActiveProfile.Variant;
             _theme.Commit(profile);
             LoadFromSaved();
-            Notify(NoticeLevel.Success, "已创建", "已新建空白皮肤，可直接编辑并保存。", "settings.profile-create");
+            Notify(
+                NoticeLevel.Success,
+                _localization.Get("SettingsPage_Created_Title"),
+                _localization.Get("SettingsPage_Created_Message"),
+                "settings.profile-create");
         }
 
         [RelayCommand]
@@ -1779,10 +1973,14 @@ namespace JunEcho.ViewModel.Pages
         {
             var clone = _profile.Clone();
             clone.Id = CreateProfileId();
-            clone.Name = _profile.Name + " 副本";
+            clone.Name = _localization.Format("SettingsPage_CopySuffix", _profile.Name);
             _theme.Commit(clone);
             LoadFromSaved();
-            Notify(NoticeLevel.Success, "已复制", $"已基于「{_profile.Name}」创建副本。", "settings.profile-clone");
+            Notify(
+                NoticeLevel.Success,
+                _localization.Get("SettingsPage_Copied_Title"),
+                _localization.Format("SettingsPage_Copied_Message", _profile.Name),
+                "settings.profile-clone");
         }
 
         /// <summary>恢复内置默认皮肤（由页面确认后调用）。</summary>
@@ -1790,7 +1988,11 @@ namespace JunEcho.ViewModel.Pages
         {
             _theme.RestoreDefaults();
             LoadFromSaved();
-            Notify(NoticeLevel.Success, "已恢复默认", "已恢复内置皮肤。", "settings.restore-defaults");
+            Notify(
+                NoticeLevel.Success,
+                _localization.Get("SettingsPage_Restored_Title"),
+                _localization.Get("SettingsPage_Restored_Message"),
+                "settings.restore-defaults");
         }
 
         [RelayCommand]
@@ -1798,26 +2000,42 @@ namespace JunEcho.ViewModel.Pages
         {
             if (_theme.Document.Profiles.Count <= 1)
             {
-                Notify(NoticeLevel.Warning, "无法删除", "至少需要保留一套皮肤。", "settings.profile-keep-one");
+                Notify(
+                    NoticeLevel.Warning,
+                    _localization.Get("SettingsPage_CannotDelete_Title"),
+                    _localization.Get("SettingsPage_CannotDelete_Message"),
+                    "settings.profile-keep-one");
                 return;
             }
 
             var name = _profile.Name;
             if (!_theme.DeleteProfile(_profile.Id))
             {
-                Notify(NoticeLevel.Error, "删除失败", $"皮肤「{name}」不存在或已被删除。", "settings.profile-delete-failed");
+                Notify(
+                    NoticeLevel.Error,
+                    _localization.Get("SettingsPage_DeleteFailed_Title"),
+                    _localization.Format("SettingsPage_DeleteFailed_Message", name),
+                    "settings.profile-delete-failed");
                 return;
             }
 
             LoadFromSaved();
-            Notify(NoticeLevel.Success, "已删除", $"皮肤「{name}」已删除。", "settings.profile-delete");
+            Notify(
+                NoticeLevel.Success,
+                _localization.Get("SettingsPage_Deleted_Title"),
+                _localization.Format("SettingsPage_Deleted_Message", name),
+                "settings.profile-delete");
         }
 
         /// <summary>导出当前皮肤（已保存版本）到指定路径。</summary>
         public void ExportProfile(string targetFilePath)
         {
             LastExportPath = _theme.ExportProfile(_profile.Id, targetFilePath);
-            Notify(NoticeLevel.Success, "已导出", "已导出到所选位置。", "settings.export");
+            Notify(
+                NoticeLevel.Success,
+                _localization.Get("SettingsPage_Exported_Title"),
+                _localization.Get("SettingsPage_Exported_Message"),
+                "settings.export");
         }
 
         /// <summary>从皮肤文件导入并应用。</summary>
@@ -1825,7 +2043,11 @@ namespace JunEcho.ViewModel.Pages
         {
             var imported = _theme.ImportProfile(sourceFilePath);
             LoadFromSaved();
-            Notify(NoticeLevel.Success, "已导入", $"已导入并应用皮肤「{imported.Name}」。", "settings.import");
+            Notify(
+                NoticeLevel.Success,
+                _localization.Get("SettingsPage_Imported_Title"),
+                _localization.Format("SettingsPage_Imported_Message", imported.Name),
+                "settings.import");
         }
 
         [RelayCommand]
@@ -1847,8 +2069,8 @@ namespace JunEcho.ViewModel.Pages
             {
                 Notify(
                     NoticeLevel.Warning,
-                    "键名无效",
-                    "自定义控件键需以 control. 开头，例如 control.button.primary。",
+                    _localization.Get("SettingsPage_InvalidScopeKey_Title"),
+                    _localization.Get("SettingsPage_InvalidScopeKey_Message"),
                     "settings.scope-key-invalid");
                 return;
             }
@@ -1857,7 +2079,10 @@ namespace JunEcho.ViewModel.Pages
             var scope = Scopes.FirstOrDefault(s => string.Equals(s.Key, key, StringComparison.OrdinalIgnoreCase));
             if (scope is null)
             {
-                scope = new SettingsScopeOption(key, "控件 / " + key, false);
+                scope = new SettingsScopeOption(
+                    key,
+                    _localization.Format("SettingsPage_ScopeControl", key),
+                    false);
                 Scopes.Add(scope);
             }
 

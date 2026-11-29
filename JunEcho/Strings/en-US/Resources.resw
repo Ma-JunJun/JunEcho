@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- Navigation -->
+  <data name="Nav_Script" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Nav_Emoji" xml:space="preserve"><value>Emoji</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
+
+  <!-- Navigation notices -->
+  <data name="Navigation_SeedFailed" xml:space="preserve"><value>The current page could not be tracked by navigation.</value></data>
+  <data name="Navigation_CreateFailed" xml:space="preserve"><value>Failed to create page ({0}).</value></data>
+  <data name="Navigation_ContentFailed" xml:space="preserve"><value>Failed to switch page ({0}).</value></data>
+  <data name="Navigation_PageMissing" xml:space="preserve"><value>The target page does not exist ({0}); navigation was not performed.</value></data>
+  <data name="Navigation_EmptyRoute" xml:space="preserve"><value>empty</value></data>
+
+  <!-- Language -->
+  <data name="Language_System" xml:space="preserve"><value>Follow system</value></data>
+  <data name="Language_SimplifiedChinese" xml:space="preserve"><value>Simplified Chinese</value></data>
+  <data name="Language_English" xml:space="preserve"><value>English</value></data>
+  <data name="SettingsPage_LanguageHeader.Text" xml:space="preserve"><value>Language</value></data>
+  <data name="SettingsPage_LanguageDescription.Text" xml:space="preserve"><value>Choose the interface language. Changes are saved immediately and take effect after restarting the app.</value></data>
+  <data name="SettingsPage_LanguageRestartHint.Text" xml:space="preserve"><value>Saved. Restart the app to apply.</value></data>
+
+  <!-- Settings: shared buttons -->
+  <data name="Common_Add.Content" xml:space="preserve"><value>Add</value></data>
+  <data name="Common_Remove.Content" xml:space="preserve"><value>Remove</value></data>
+  <data name="Common_Delete.Content" xml:space="preserve"><value>Delete</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_OperationFailed" xml:space="preserve"><value>The operation failed. See the log for details.</value></data>
+
+  <!-- Settings: templates and title -->
+  <data name="SettingsPage_Override.Content" xml:space="preserve"><value>Override</value></data>
+  <data name="SettingsPage_CurrentPalette.Text" xml:space="preserve"><value>Current</value></data>
+  <data name="SettingsPage_BindingExpired.PlaceholderText" xml:space="preserve"><value>Expired, choose again</value></data>
+  <data name="SettingsPage_BindingExpiredHint.Text" xml:space="preserve"><value>The original script page no longer exists. Choose a page above; this binding is kept.</value></data>
+  <data name="SettingsPage_Title.Text" xml:space="preserve"><value>Settings</value></data>
+  <data name="SettingsPage_AppearanceHeader.Text" xml:space="preserve"><value>Appearance</value></data>
+  <data name="SettingsPage_AppearanceDescription.Text" xml:space="preserve"><value>Skins, window background, color scheme, and fonts.</value></data>
+
+  <!-- Settings: skins and window -->
+  <data name="SettingsPage_SkinWindowHeader.Text" xml:space="preserve"><value>Skins and Window</value></data>
+  <data name="SettingsPage_SkinWindowDescription.Text" xml:space="preserve"><value>Choose or manage skins, and adjust window background, opacity, image, and gradient.</value></data>
+  <data name="SettingsPage_SkinPicker.PlaceholderText" xml:space="preserve"><value>Choose a skin</value></data>
+  <data name="SettingsPage_SkinName.Header" xml:space="preserve"><value>Skin name</value></data>
+  <data name="SettingsPage_NewSkin.Content" xml:space="preserve"><value>New skin</value></data>
+  <data name="SettingsPage_CopyCurrent.Content" xml:space="preserve"><value>Duplicate current</value></data>
+  <data name="SettingsPage_ImportSkin.Content" xml:space="preserve"><value>Import skin…</value></data>
+  <data name="SettingsPage_ExportSkin.Content" xml:space="preserve"><value>Export skin…</value></data>
+  <data name="SettingsPage_DeleteCurrentSkin.Content" xml:space="preserve"><value>Delete current skin</value></data>
+  <data name="SettingsPage_SkinSwitchHint.Text" xml:space="preserve"><value>Switching skins discards unsaved changes; export uses the saved version.</value></data>
+  <data name="SettingsPage_WindowBackgroundHeader.Text" xml:space="preserve"><value>Window background</value></data>
+  <data name="SettingsPage_SurfacePicker.PlaceholderText" xml:space="preserve"><value>Background type</value></data>
+  <data name="SettingsPage_WindowOpacity.Text" xml:space="preserve"><value>Window opacity (%)</value></data>
+  <data name="SettingsPage_PickBackgroundImage.Content" xml:space="preserve"><value>Choose background image…</value></data>
+  <data name="SettingsPage_BackgroundOpacity.Text" xml:space="preserve"><value>Background image opacity (%)</value></data>
+  <data name="SettingsPage_GradientStart.Text" xml:space="preserve"><value>Start color</value></data>
+  <data name="SettingsPage_GradientEnd.Text" xml:space="preserve"><value>End color</value></data>
+  <data name="SettingsPage_GradientAngle.Text" xml:space="preserve"><value>Gradient angle</value></data>
+
+  <!-- Settings: colors and fonts -->
+  <data name="SettingsPage_PaletteFontHeader.Text" xml:space="preserve"><value>Colors and Fonts</value></data>
+  <data name="SettingsPage_PaletteFontDescription.Text" xml:space="preserve"><value>Pick a color scheme, then set corner radius and fonts.</value></data>
+  <data name="SettingsPage_PaletteHeader.Text" xml:space="preserve"><value>Color scheme</value></data>
+  <data name="SettingsPage_PaletteDescription.Text" xml:space="preserve"><value>A scheme only changes the current skin's colors; it does not switch skins. Each scheme can be replaced as a whole, and fine-tuned per color in Advanced.</value></data>
+  <data name="SettingsPage_RadiusFontHeader.Text" xml:space="preserve"><value>Corner radius and fonts</value></data>
+  <data name="SettingsPage_CornerRadius.Header" xml:space="preserve"><value>Corner radius</value></data>
+  <data name="SettingsPage_Font.Header" xml:space="preserve"><value>Font</value></data>
+  <data name="SettingsPage_Font.PlaceholderText" xml:space="preserve"><value>Search installed fonts</value></data>
+  <data name="SettingsPage_FontUnavailableHint.Text" xml:space="preserve"><value>If a configured font is missing on this machine, it is shown as unavailable and the default font is used.</value></data>
+  <data name="SettingsPage_FontSize.Header" xml:space="preserve"><value>Font size</value></data>
+  <data name="SettingsPage_FontWeight.Header" xml:space="preserve"><value>Font weight</value></data>
+  <data name="SettingsPage_FontItalic.Header" xml:space="preserve"><value>Italic</value></data>
+  <data name="SettingsPage_PreviewHint.Text" xml:space="preserve"><value>Colors and fonts preview live. Click "Save and apply" at the bottom to write them to the config.</value></data>
+
+  <!-- Settings: advanced -->
+  <data name="SettingsPage_AdvancedHeader.Text" xml:space="preserve"><value>Advanced</value></data>
+  <data name="SettingsPage_AdvancedDescription.Text" xml:space="preserve"><value>Per-color tuning and region/control overrides; usually not needed.</value></data>
+  <data name="SettingsPage_PaletteTuneHeader.Text" xml:space="preserve"><value>Per-color tuning (current skin)</value></data>
+  <data name="SettingsPage_ScopeOverrideHeader.Text" xml:space="preserve"><value>Override colors by region or control</value></data>
+  <data name="SettingsPage_ScopePicker.PlaceholderText" xml:space="preserve"><value>Choose a region or control</value></data>
+  <data name="SettingsPage_ControlKey.PlaceholderText" xml:space="preserve"><value>Control key, e.g. control.button.primary</value></data>
+  <data name="SettingsPage_EditSelectedColor.Content" xml:space="preserve"><value>Edit selected color…</value></data>
+  <data name="SettingsPage_ClearOverride.Content" xml:space="preserve"><value>Clear override</value></data>
+
+  <!-- Settings: general -->
+  <data name="SettingsPage_BasicHeader.Text" xml:space="preserve"><value>General</value></data>
+  <data name="SettingsPage_BasicDescription.Text" xml:space="preserve"><value>General options for window and mouse behavior.</value></data>
+  <data name="SettingsPage_Adsorption.Header" xml:space="preserve"><value>Auto-attach window</value></data>
+  <data name="SettingsPage_AdsorptionHint.Text" xml:space="preserve"><value>When the mouse is near an input box, the window moves toward it.</value></data>
+  <data name="SettingsPage_RandomSend.Header" xml:space="preserve"><value>Send a random item when clicking a folder</value></data>
+  <data name="SettingsPage_RandomSendHint.Text" xml:space="preserve"><value>When off, clicking a folder only expands or collapses it; when on, a random item inside is sent.</value></data>
+  <data name="SettingsPage_BlacklistHeader.Text" xml:space="preserve"><value>Do not attach to these windows</value></data>
+  <data name="SettingsPage_BlacklistHint.Text" xml:space="preserve"><value>Do not attach when the window title or process name contains any entry below. Each entry can be removed.</value></data>
+  <data name="SettingsPage_BlacklistPlaceholder.PlaceholderText" xml:space="preserve"><value>e.g. Notepad</value></data>
+  <data name="SettingsPage_WhitelistHeader.Text" xml:space="preserve"><value>Only attach to these windows (optional)</value></data>
+  <data name="SettingsPage_WhitelistHint.Text" xml:space="preserve"><value>Leave empty to allow all windows; when filled, only matching titles or process names are attached.</value></data>
+  <data name="SettingsPage_WhitelistPlaceholder.PlaceholderText" xml:space="preserve"><value>e.g. WeChat</value></data>
+
+  <!-- Settings: super input -->
+  <data name="SettingsPage_SuperInputHeader.Text" xml:space="preserve"><value>Super input</value></data>
+  <data name="SettingsPage_SuperInputDescription.Text" xml:space="preserve"><value>When on, attaching to an input box shows a search box below the target window for scripts.</value></data>
+  <data name="SettingsPage_SuperInputOffset.Header" xml:space="preserve"><value>Distance from target window bottom</value></data>
+  <data name="SettingsPage_SuperInputOffsetHint.Text" xml:space="preserve"><value>Negative moves up, positive moves down; each step is 10.</value></data>
+  <data name="SettingsPage_SuperInputCandidates.Header" xml:space="preserve"><value>Candidate count (3–10)</value></data>
+  <data name="SettingsPage_SuperInputCandidatesHint.Text" xml:space="preserve"><value>Maximum number of candidates; default 5.</value></data>
+  <data name="SettingsPage_SuperInputAutoSend.Header" xml:space="preserve"><value>Send immediately after insertion</value></data>
+  <data name="SettingsPage_SuperInputAutoSendHint.Text" xml:space="preserve"><value>Automatically send the selected script to the target window. This may send a message immediately and cannot be undone.</value></data>
+
+  <!-- Settings: window bindings -->
+  <data name="SettingsPage_BindingHeader.Text" xml:space="preserve"><value>Window bindings</value></data>
+  <data name="SettingsPage_BindingDescription.Text" xml:space="preserve"><value>Bind frequently used windows to script pages and switch automatically when attaching.</value></data>
+  <data name="SettingsPage_BindingHint.Text" xml:space="preserve"><value>When attaching to these windows, switch to the specified script page. Enter part of the window title or process name, e.g. "WeChat" or "WeChat.exe"; case-insensitive.</value></data>
+  <data name="SettingsPage_BindingEmpty.Text" xml:space="preserve"><value>No bindings yet.</value></data>
+  <data name="SettingsPage_BindingPage.PlaceholderText" xml:space="preserve"><value>Choose a script page</value></data>
+  <data name="SettingsPage_BindingMatch.PlaceholderText" xml:space="preserve"><value>e.g. WeChat or WeChat.exe</value></data>
+  <data name="SettingsPage_NoScriptPages.Text" xml:space="preserve"><value>No script pages yet. Create one on the Scripts page first.</value></data>
+
+  <!-- Settings: bottom bar -->
+  <data name="SettingsPage_RestoreDefaults.Content" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="SettingsPage_Dirty.Text" xml:space="preserve"><value>Unsaved changes</value></data>
+  <data name="SettingsPage_Revert.Content" xml:space="preserve"><value>Discard changes</value></data>
+  <data name="SettingsPage_Commit.Content" xml:space="preserve"><value>Save and apply</value></data>
+
+  <!-- Settings: dialogs and notices -->
+  <data name="SettingsPage_UnsavedDialog_Title" xml:space="preserve"><value>Unsaved settings</value></data>
+  <data name="SettingsPage_UnsavedDialog_Message" xml:space="preserve"><value>Your appearance changes are not saved. Save before leaving?</value></data>
+  <data name="SettingsPage_UnsavedDialog_SaveAndLeave" xml:space="preserve"><value>Save and leave</value></data>
+  <data name="SettingsPage_UnsavedDialog_Discard" xml:space="preserve"><value>Discard changes</value></data>
+  <data name="SettingsPage_DeleteSkinDialog_Title" xml:space="preserve"><value>Delete skin</value></data>
+  <data name="SettingsPage_DeleteSkinDialog_Message" xml:space="preserve"><value>Delete the current skin? This cannot be undone.</value></data>
+  <data name="SettingsPage_RestoreDialog_Title" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="SettingsPage_RestoreDialog_Message" xml:space="preserve"><value>This discards all custom skins and restores the built-in skin. Continue?</value></data>
+  <data name="SettingsPage_RestoreDialog_Confirm" xml:space="preserve"><value>Restore</value></data>
+  <data name="SettingsPage_ImportDialog_FileType" xml:space="preserve"><value>JunEcho skin</value></data>
+  <data name="SettingsPage_ImportFailed_Title" xml:space="preserve"><value>Import failed</value></data>
+  <data name="SettingsPage_ImportFailed_NotFound" xml:space="preserve"><value>The skin file does not exist.</value></data>
+  <data name="SettingsPage_ImportFailed_InvalidJson" xml:space="preserve"><value>The skin file is invalid (JSON parse failed).</value></data>
+  <data name="SettingsPage_ImportFailed_Empty" xml:space="preserve"><value>The skin file is empty.</value></data>
+  <data name="SettingsPage_BackgroundNotFound" xml:space="preserve"><value>The background image was not found.</value></data>
+  <data name="SettingsPage_BackgroundUnsupported" xml:space="preserve"><value>Unsupported background image format: {0}</value></data>
+  <data name="SettingsPage_ExportFailed_Title" xml:space="preserve"><value>Export failed</value></data>
+  <data name="SettingsPage_ExportFailed_NotFound" xml:space="preserve"><value>The skin to export does not exist.</value></data>
+  <data name="SettingsPage_ExportFailed_Write" xml:space="preserve"><value>Cannot write to the target file: {0}</value></data>
+  <data name="SettingsPage_PageNotLoaded" xml:space="preserve"><value>The page is not loaded; cannot open the file picker.</value></data>
+
+  <!-- Settings: binding notices -->
+  <data name="SettingsPage_BindingPageMissing_Title" xml:space="preserve"><value>No page selected</value></data>
+  <data name="SettingsPage_BindingPageMissing_Message" xml:space="preserve"><value>Choose the script page to bind first.</value></data>
+  <data name="SettingsPage_BindingMatchMissing_Title" xml:space="preserve"><value>No match text</value></data>
+  <data name="SettingsPage_BindingMatchMissing_Message" xml:space="preserve"><value>Enter part of the window title or process name, e.g. "WeChat" or "WeChat.exe".</value></data>
+  <data name="SettingsPage_BindingAddFailed_Title" xml:space="preserve"><value>Not added</value></data>
+  <data name="SettingsPage_BindingAddFailed_Message" xml:space="preserve"><value>This match may already be bound, or the binding limit has been reached.</value></data>
+  <data name="SettingsPage_BindingRemoveFailed_Title" xml:space="preserve"><value>Not removed</value></data>
+  <data name="SettingsPage_BindingRemoveFailed_Message" xml:space="preserve"><value>The binding was not found and may have been removed.</value></data>
+  <data name="SettingsPage_BindingReplaceFailed_Title" xml:space="preserve"><value>Not changed</value></data>
+
+  <!-- Settings: fonts -->
+  <data name="SettingsPage_FontLoading_Title" xml:space="preserve"><value>Font loading</value></data>
+  <data name="SettingsPage_FontFallback_Message" xml:space="preserve"><value>Font enumeration failed; fell back to {0} common fonts.</value></data>
+  <data name="SettingsPage_FontLoadFailed_Message" xml:space="preserve"><value>Font loading failed; fell back to common fonts.</value></data>
+  <data name="SettingsPage_DefaultFont" xml:space="preserve"><value>Default font</value></data>
+  <data name="SettingsPage_FontUnavailableSuffix" xml:space="preserve"><value>{0} (unavailable on this machine; using the default font)</value></data>
+
+  <!-- Settings: status and results -->
+  <data name="SettingsPage_SwitchBlocked_Title" xml:space="preserve"><value>Unsaved changes</value></data>
+  <data name="SettingsPage_SwitchBlocked_Message" xml:space="preserve"><value>Save and apply or discard changes before switching skins.</value></data>
+  <data name="SettingsPage_Saved_Title" xml:space="preserve"><value>Saved</value></data>
+  <data name="SettingsPage_Saved_Message" xml:space="preserve"><value>Skin "{0}" applied and saved.</value></data>
+  <data name="SettingsPage_Reverted_Title" xml:space="preserve"><value>Reverted</value></data>
+  <data name="SettingsPage_Reverted_Message" xml:space="preserve"><value>Unsaved changes were reverted to the saved skin.</value></data>
+  <data name="SettingsPage_Created_Title" xml:space="preserve"><value>Created</value></data>
+  <data name="SettingsPage_Created_Message" xml:space="preserve"><value>A blank skin was created; edit and save it.</value></data>
+  <data name="SettingsPage_Copied_Title" xml:space="preserve"><value>Copied</value></data>
+  <data name="SettingsPage_Copied_Message" xml:space="preserve"><value>Created a copy of "{0}".</value></data>
+  <data name="SettingsPage_Restored_Title" xml:space="preserve"><value>Defaults restored</value></data>
+  <data name="SettingsPage_Restored_Message" xml:space="preserve"><value>The built-in skin was restored.</value></data>
+  <data name="SettingsPage_CannotDelete_Title" xml:space="preserve"><value>Cannot delete</value></data>
+  <data name="SettingsPage_CannotDelete_Message" xml:space="preserve"><value>At least one skin must remain.</value></data>
+  <data name="SettingsPage_DeleteFailed_Title" xml:space="preserve"><value>Delete failed</value></data>
+  <data name="SettingsPage_DeleteFailed_Message" xml:space="preserve"><value>Skin "{0}" does not exist or was already deleted.</value></data>
+  <data name="SettingsPage_Deleted_Title" xml:space="preserve"><value>Deleted</value></data>
+  <data name="SettingsPage_Deleted_Message" xml:space="preserve"><value>Skin "{0}" was deleted.</value></data>
+  <data name="SettingsPage_Exported_Title" xml:space="preserve"><value>Exported</value></data>
+  <data name="SettingsPage_Exported_Message" xml:space="preserve"><value>Exported to the selected location.</value></data>
+  <data name="SettingsPage_Imported_Title" xml:space="preserve"><value>Imported</value></data>
+  <data name="SettingsPage_Imported_Message" xml:space="preserve"><value>Imported and applied skin "{0}".</value></data>
+  <data name="SettingsPage_InvalidScopeKey_Title" xml:space="preserve"><value>Invalid key</value></data>
+  <data name="SettingsPage_InvalidScopeKey_Message" xml:space="preserve"><value>Custom control keys must start with "control.", e.g. control.button.primary.</value></data>
+
+  <!-- Settings: dynamic names -->
+  <data name="SettingsPage_CustomSkinName" xml:space="preserve"><value>Custom skin</value></data>
+  <data name="SettingsPage_CopySuffix" xml:space="preserve"><value>{0} copy</value></data>
+  <data name="SettingsPage_ScopeGlobal" xml:space="preserve"><value>Global (all controls)</value></data>
+  <data name="SettingsPage_ScopeWindow" xml:space="preserve"><value>Window (entire window)</value></data>
+  <data name="SettingsPage_ScopeRegion" xml:space="preserve"><value>Region / {0}</value></data>
+  <data name="SettingsPage_ScopeControl" xml:space="preserve"><value>Control / {0}</value></data>
+  <data name="SettingsPage_LastExportPath" xml:space="preserve"><value>Last export location: {0}</value></data>
+  <data name="SettingsPage_CurrentValueSource" xml:space="preserve"><value>Current value source: {0}</value></data>
+  <data name="SettingsPage_Unset" xml:space="preserve"><value>Not set</value></data>
+
+  <data name="ThemeLayer_Global" xml:space="preserve"><value>Global</value></data>
+  <data name="ThemeLayer_Window" xml:space="preserve"><value>Window</value></data>
+  <data name="ThemeLayer_Region" xml:space="preserve"><value>Region/page</value></data>
+  <data name="ThemeLayer_Control" xml:space="preserve"><value>Control</value></data>
+
+  <data name="ThemeSurface_SolidColor" xml:space="preserve"><value>Solid</value></data>
+  <data name="ThemeSurface_Image" xml:space="preserve"><value>Image</value></data>
+  <data name="ThemeSurface_Gradient" xml:space="preserve"><value>Gradient</value></data>
+  <data name="ThemeSurface_Acrylic" xml:space="preserve"><value>Acrylic</value></data>
+  <data name="ThemeSurface_Transparent" xml:space="preserve"><value>Transparent</value></data>
+  <data name="ThemeSurface_Mica" xml:space="preserve"><value>Mica</value></data>
+
+  <data name="ThemeColor_Background" xml:space="preserve"><value>Background</value></data>
+  <data name="ThemeColor_Foreground" xml:space="preserve"><value>Text</value></data>
+  <data name="ThemeColor_Border" xml:space="preserve"><value>Border</value></data>
+  <data name="ThemeColor_SelectedBackground" xml:space="preserve"><value>Primary</value></data>
+  <data name="ThemeColor_HoverBackground" xml:space="preserve"><value>Secondary</value></data>
+  <data name="ThemeColor_Accent" xml:space="preserve"><value>Accent</value></data>
+  <data name="ThemeColor_PressedBackground" xml:space="preserve"><value>Pressed background</value></data>
+  <data name="ThemeColor_SelectedForeground" xml:space="preserve"><value>Selected text</value></data>
+  <data name="ThemeColor_DisabledForeground" xml:space="preserve"><value>Disabled text</value></data>
+  <data name="ThemeColor_PlaceholderForeground" xml:space="preserve"><value>Placeholder text</value></data>
+  <data name="ThemeColor_Icon" xml:space="preserve"><value>Icon</value></data>
+
+  <data name="ThemeRegion_Navigation" xml:space="preserve"><value>Navigation bar</value></data>
+  <data name="ThemeRegion_Content" xml:space="preserve"><value>Content area</value></data>
+  <data name="ThemeRegion_TitleBar" xml:space="preserve"><value>Title bar</value></data>
+  <data name="ThemeControl_Button" xml:space="preserve"><value>Button</value></data>
+  <data name="ThemeControl_TextBox" xml:space="preserve"><value>Text box</value></data>
+  <data name="ThemeControl_ToggleSwitch" xml:space="preserve"><value>Toggle switch</value></data>
+  <data name="ThemeControl_Slider" xml:space="preserve"><value>Slider</value></data>
+  <data name="ThemeControl_ComboBox" xml:space="preserve"><value>Combo box</value></data>
+  <data name="ThemeControl_CheckBox" xml:space="preserve"><value>Check box</value></data>
+  <data name="ThemeControl_RadioButton" xml:space="preserve"><value>Radio button</value></data>
+  <data name="ThemeControl_NavigationView" xml:space="preserve"><value>Navigation view</value></data>
+  <data name="ThemeControl_NavigationViewItem" xml:space="preserve"><value>Navigation item</value></data>
+  <data name="ThemeControl_ListViewItem" xml:space="preserve"><value>List item</value></data>
+  <data name="ThemeControl_TreeViewItem" xml:space="preserve"><value>Tree item</value></data>
+  <data name="ThemeControl_Expander" xml:space="preserve"><value>Expander</value></data>
+  <data name="ThemeControl_InfoPanel" xml:space="preserve"><value>Info bar</value></data>
+  <data name="ThemeControl_TextBlock" xml:space="preserve"><value>Text</value></data>
+
+  <data name="ThemePalette_DarkDefault" xml:space="preserve"><value>Dark default</value></data>
+  <data name="ThemePalette_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="ThemePalette_LowSaturation" xml:space="preserve"><value>Low saturation</value></data>
+  <data name="ThemePalette_HighContrast" xml:space="preserve"><value>High contrast</value></data>
+  <data name="ThemePalette_EyeCare" xml:space="preserve"><value>Eye care</value></data>
+
+  <data name="Common_DeleteSuccess" xml:space="preserve"><value>Deleted</value></data>
+  <data name="Common_UpdateSuccess" xml:space="preserve"><value>Updated</value></data>
+  <data name="Common_AddSuccess" xml:space="preserve"><value>Added</value></data>
+  <data name="Common_SendSuccess" xml:space="preserve"><value>Sent</value></data>
+  <data name="Common_SendFailed" xml:space="preserve"><value>Send failed</value></data>
+  <data name="Common_Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="Common_UnknownGroup" xml:space="preserve"><value>Unknown group</value></data>
+
+  <data name="Script_NavEdit.Text" xml:space="preserve"><value>Edit</value></data>
+  <data name="Script_NavAdd.Text" xml:space="preserve"><value>Add</value></data>
+  <data name="Script_NavDelete.Text" xml:space="preserve"><value>Delete</value></data>
+  <data name="Script_ChatEdit.Text" xml:space="preserve"><value>Edit</value></data>
+  <data name="Script_ChatAdd.Text" xml:space="preserve"><value>Add</value></data>
+  <data name="Script_ChatDelete.Text" xml:space="preserve"><value>Delete</value></data>
+  <data name="Script_DeletePageDialog.Title" xml:space="preserve"><value>Delete script page</value></data>
+  <data name="Script_DeletePageDialog.PrimaryButtonText" xml:space="preserve"><value>Delete</value></data>
+  <data name="Script_DeletePageDialog.SecondaryButtonText" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Script_EditDialog.Title" xml:space="preserve"><value>Edit</value></data>
+  <data name="Script_EditDialog.PrimaryButtonText" xml:space="preserve"><value>Submit</value></data>
+  <data name="Script_EditDialog.SecondaryButtonText" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Script_EditPlaceholder.PlaceholderText" xml:space="preserve"><value>Enter text...</value></data>
+  <data name="Script_EditGroupTitle" xml:space="preserve"><value>Edit group</value></data>
+  <data name="Script_AddGroupTitle" xml:space="preserve"><value>Add group</value></data>
+  <data name="Script_EditChatTitle" xml:space="preserve"><value>Edit script</value></data>
+  <data name="Script_AddChatTitle" xml:space="preserve"><value>Add script &amp; group</value></data>
+  <data name="Script_DeleteWithChildren" xml:space="preserve"><value>“{0}” contains {1} script(s). Deleting this page will delete them too and cannot be undone. Continue?</value></data>
+  <data name="Script_DeleteSimple" xml:space="preserve"><value>Delete “{0}”? This cannot be undone.</value></data>
+  <data name="Script_DragDropCaption" xml:space="preserve"><value>Drop to add</value></data>
+  <data name="Script_DeletedPageMessage" xml:space="preserve"><value>Deleted page: {0}</value></data>
+  <data name="Script_RenamedMessage" xml:space="preserve"><value>Renamed “{0}” to “{1}”</value></data>
+  <data name="Script_AddedPageMessage" xml:space="preserve"><value>Added page: {0}</value></data>
+  <data name="Script_ChatDeleted" xml:space="preserve"><value>Script deleted</value></data>
+  <data name="Script_ChatUpdated" xml:space="preserve"><value>Script updated</value></data>
+  <data name="Script_ChatAdded" xml:space="preserve"><value>Script added</value></data>
+  <data name="Script_ChatSent" xml:space="preserve"><value>Script sent</value></data>
+  <data name="Script_NoTarget" xml:space="preserve"><value>No editable target was found. Make sure the target window is in edit mode.</value></data>
+  <data name="Script_NoAdsorption" xml:space="preserve"><value>Adsorption mode is off.</value></data>
+
+  <data name="Emoji_NewGroup.Text" xml:space="preserve"><value>New group</value></data>
+  <data name="Emoji_EditGroup.Text" xml:space="preserve"><value>Edit group</value></data>
+  <data name="Emoji_DeleteGroup.Text" xml:space="preserve"><value>Delete group</value></data>
+  <data name="Emoji_EditTags.Text" xml:space="preserve"><value>Edit tags</value></data>
+  <data name="Emoji_DeleteItem.Text" xml:space="preserve"><value>Delete</value></data>
+  <data name="Emoji_EditDialog.Title" xml:space="preserve"><value>Edit</value></data>
+  <data name="Emoji_EditDialog.PrimaryButtonText" xml:space="preserve"><value>Submit</value></data>
+  <data name="Emoji_EditDialog.SecondaryButtonText" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Emoji_GroupNamePlaceholder.PlaceholderText" xml:space="preserve"><value>Group name:</value></data>
+  <data name="Emoji_TagsPlaceholder.PlaceholderText" xml:space="preserve"><value>Tags:</value></data>
+  <data name="Emoji_ConfirmDialog.PrimaryButtonText" xml:space="preserve"><value>Delete</value></data>
+  <data name="Emoji_ConfirmDialog.CloseButtonText" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Emoji_NewGroupTitle" xml:space="preserve"><value>New group</value></data>
+  <data name="Emoji_GroupCreated" xml:space="preserve"><value>Created group: {0}</value></data>
+  <data name="Emoji_EditGroupTitle" xml:space="preserve"><value>Edit group</value></data>
+  <data name="Emoji_GroupUpdated" xml:space="preserve"><value>Updated group: {0}</value></data>
+  <data name="Emoji_DeleteGroupTitle" xml:space="preserve"><value>Delete group</value></data>
+  <data name="Emoji_DeleteGroupMessage" xml:space="preserve"><value>Delete group “{0}” and its {1} emoji? Local originals and thumbnails will also be deleted. This cannot be undone.</value></data>
+  <data name="Emoji_GroupDeleted" xml:space="preserve"><value>Deleted group: {0} with {1} emoji</value></data>
+  <data name="Emoji_EditTagsTitle" xml:space="preserve"><value>Edit tags</value></data>
+  <data name="Emoji_TagsUpdated" xml:space="preserve"><value>Tags updated</value></data>
+  <data name="Emoji_DeleteItemTitle" xml:space="preserve"><value>Delete emoji</value></data>
+  <data name="Emoji_DeleteItemMessage" xml:space="preserve"><value>Delete this emoji? Local originals and thumbnails will also be deleted. This cannot be undone.</value></data>
+  <data name="Emoji_ItemDeleted" xml:space="preserve"><value>Emoji deleted</value></data>
+  <data name="Emoji_DragSelectGroup" xml:space="preserve"><value>Select a group to import into</value></data>
+  <data name="Emoji_DragMoveToGroup" xml:space="preserve"><value>Move to this group</value></data>
+  <data name="Emoji_DragImportToGroup" xml:space="preserve"><value>Import to this group</value></data>
+  <data name="Emoji_DefaultDroppedTag" xml:space="preserve"><value>Dropped</value></data>
+  <data name="Emoji_EnableAdsorption" xml:space="preserve"><value>Enable adsorption first.</value></data>
+  <data name="Emoji_FileMissing" xml:space="preserve"><value>File not found.</value></data>
+  <data name="Emoji_Sent" xml:space="preserve"><value>Emoji sent</value></data>
+  <data name="Emoji_SendError" xml:space="preserve"><value>An error occurred while sending.</value></data>
+
+  <data name="SuperInput_Placeholder.PlaceholderText" xml:space="preserve"><value>Type a script keyword</value></data>
+  <data name="SuperInput_TargetUnavailable" xml:space="preserve"><value>The target window is no longer available. Nothing was sent.</value></data>
+  <data name="SuperInput_SendFailed" xml:space="preserve"><value>Failed to send. Your text is preserved; try again.</value></data>
+  <data name="SuperInput_EnterFailed" xml:space="preserve"><value>Text was sent, but pressing Enter failed.</value></data>
+  <data name="Notification_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Notification_MoreErrors" xml:space="preserve"><value>{0} more errors</value></data>
+
+  <data name="ThemeProfile_Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="ThemeProfile_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="ThemeProfile_Glass" xml:space="preserve"><value>Transparent glass</value></data>
+  <data name="ThemeProfile_Wallpaper" xml:space="preserve"><value>Custom background</value></data>
+
+  <!-- Shell -->
+  <data name="Shell_Tray_Tooltip" xml:space="preserve"><value>JunEcho</value></data>
+  <data name="Shell_Tray_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Shell_Tray_Exit" xml:space="preserve"><value>Exit</value></data>
+</root>

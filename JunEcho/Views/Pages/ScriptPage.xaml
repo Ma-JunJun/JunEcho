@@ -19,18 +19,21 @@
             <MenuFlyout x:Key="NavContextFlyout">
                 <MenuFlyoutItem
                     x:Name="NavEditBtn"
+                    x:Uid="Script_NavEdit"
                     Click="NavEditBtn_Click"
                     Text="编辑"
                     theme:ThemeProperties.ControlKey="control.script.menu.item"
                     theme:ThemeProperties.Roles="Foreground" />
                 <MenuFlyoutItem
                     x:Name="NavAddBtn"
+                    x:Uid="Script_NavAdd"
                     Click="NavAddBtn_Click"
                     Text="添加"
                     theme:ThemeProperties.ControlKey="control.script.menu.item"
                     theme:ThemeProperties.Roles="Foreground" />
                 <MenuFlyoutItem
                     x:Name="NavDeleteBtn"
+                    x:Uid="Script_NavDelete"
                     Click="NavDeleteBtn_Click"
                     IsEnabled="{Binding CanDeleteScript}"
                     Text="删除" />
@@ -38,17 +41,20 @@
             <MenuFlyout x:Key="ChatContextFlyout">
                 <MenuFlyoutItem
                     x:Name="ChatEditBtn"
+                    x:Uid="Script_ChatEdit"
                     Click="ChatEditBtn_Click"
                     Text="编辑"
                     theme:ThemeProperties.ControlKey="control.script.menu.item"
                     theme:ThemeProperties.Roles="Foreground" />
                 <MenuFlyoutItem
                     x:Name="ChatAddBtn"
+                    x:Uid="Script_ChatAdd"
                     Click="ChatAddBtn_Click"
                     Text="添加"
                     theme:ThemeProperties.ControlKey="control.script.menu.item"
                     theme:ThemeProperties.Roles="Foreground" />
                 <MenuFlyoutItem
+                    x:Uid="Script_ChatDelete"
                     Command="{Binding DeleteChatCommand}"
                     CommandParameter="{Binding SelectedChat}"
                     Text="删除" />
@@ -111,6 +117,7 @@
         </NavigationView>
         <ContentDialog
             x:Name="ConfirmDialog"
+            x:Uid="Script_DeletePageDialog"
             Title="删除脚本页"
             DefaultButton="Close"
             PrimaryButtonText="删除"
@@ -124,6 +131,7 @@
         </ContentDialog>
         <ContentDialog
             x:Name="EditDialog"
+            x:Uid="Script_EditDialog"
             Title="编辑框"
             DefaultButton="Primary"
             PrimaryButtonText="提交"
@@ -132,6 +140,7 @@
             theme:ThemeProperties.Roles="Background,Foreground,Border">
             <TextBox
                 x:Name="EditTextBox"
+                x:Uid="Script_EditPlaceholder"
                 PlaceholderText="请输入文本..."
                 theme:ThemeProperties.ControlKey="control.script.dialog.textbox"
                 theme:ThemeProperties.Roles="Background,Foreground,Border" />

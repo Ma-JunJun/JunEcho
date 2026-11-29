@@ -13,10 +13,13 @@ namespace Test.Testing
     {
         private const string RootKey = "RepositoryRoot";
         private const string JunEchoKey = "JunEchoProjectDirectory";
+        private const string CommonModelKey = "CommonModelProjectDirectory";
 
         internal static string RepositoryRoot { get; } = Normalize(RootKey);
 
         internal static string JunEchoDirectory { get; } = Normalize(JunEchoKey);
+
+        internal static string CommonModelDirectory { get; } = Normalize(CommonModelKey);
 
         internal static string PageXamlDirectory => Path.Combine(JunEchoDirectory, "Views");
 

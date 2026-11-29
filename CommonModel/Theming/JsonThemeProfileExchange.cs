@@ -2,6 +2,8 @@ using System.Text.Json;
 
 namespace CommonModel.Theming
 {
+    using CommonModel.Common;
+
     /// <summary>
     /// <see cref="IThemeProfileExchange"/> 的 JSON 实现：单套皮肤的导入/导出。
     /// 导出使用临时文件 + 原子替换；导入做结构规范化并补齐内置作用域条目。
@@ -48,7 +50,8 @@ namespace CommonModel.Theming
             var fullPath = Path.GetFullPath(sourceFile);
             if (!File.Exists(fullPath))
             {
-                throw new FileNotFoundException("皮肤文件不存在。", fullPath);
+                throw new FileNotFoundException("皮肤文件不存在。", fullPath)
+                    .WithLocalization("SettingsPage_ImportFailed_NotFound");
             }
 
             var json = File.ReadAllText(fullPath);
@@ -60,12 +63,14 @@ namespace CommonModel.Theming
             }
             catch (Exception ex) when (ex is JsonException or NotSupportedException)
             {
-                throw new InvalidDataException($"皮肤文件格式无效：{fullPath}", ex);
+                throw new InvalidDataException($"皮肤文件格式无效：{fullPath}", ex)
+                    .WithLocalization("SettingsPage_ImportFailed_InvalidJson");
             }
 
             if (profile is null)
             {
-                throw new InvalidDataException($"皮肤文件内容为空：{fullPath}");
+                throw new InvalidDataException($"皮肤文件内容为空：{fullPath}")
+                    .WithLocalization("SettingsPage_ImportFailed_Empty");
             }
 
             return Normalize(profile);

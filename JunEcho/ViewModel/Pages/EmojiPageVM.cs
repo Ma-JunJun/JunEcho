@@ -28,6 +28,7 @@ using Win32Library.Common.Core;
 using Microsoft.UI.Dispatching;
 using System.Threading;
 using CommonModel.Common;
+using JunEcho.Localization;
 using JunEcho.Model.Utility;
 
 namespace JunEcho.ViewModel.Pages
@@ -44,6 +45,7 @@ namespace JunEcho.ViewModel.Pages
         private readonly IAdsorptionSettings _adsorptionSettings;
         private readonly INotificationService _notification;
         private readonly DispatcherQueue _dispatcherQueue;
+        private readonly ILocalizationService _localization;
 
         /// <summary>本页提示的作用域。</summary>
         private static readonly string PageScope = ThemeKeys.Page(PageTag.EMOJI);
@@ -75,13 +77,14 @@ namespace JunEcho.ViewModel.Pages
         [ObservableProperty]
         private CollectionViewSource groupedView;
 
-        public EmojiPageVM(IEmojiService? emojiService, IWindowAdsorptionService? adsorptionService, IAdsorptionSettings? adsorptionSettings, INotificationService? notification, DispatcherQueue? dispatcherQueue)
+        public EmojiPageVM(IEmojiService? emojiService, IWindowAdsorptionService? adsorptionService, IAdsorptionSettings? adsorptionSettings, INotificationService? notification, DispatcherQueue? dispatcherQueue, ILocalizationService localization)
         {
             _emojiService = emojiService is null ? throw new ArgumentNullException(nameof(emojiService)) : emojiService;
             _adsorptionService = adsorptionService ?? throw new ArgumentNullException(nameof(adsorptionService));
             _adsorptionSettings = adsorptionSettings ?? throw new ArgumentNullException(nameof(adsorptionSettings));
             _notification = notification ?? throw new ArgumentNullException(nameof(notification));
             _dispatcherQueue = dispatcherQueue ?? throw new ArgumentNullException(nameof(dispatcherQueue));
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
 
             GroupedView = new CollectionViewSource
             {
@@ -155,8 +158,8 @@ namespace JunEcho.ViewModel.Pages
             {
                 _notification.Show(new NoticeRequest(
                     NoticeLevel.Warning,
-                    "请先开启吸附功能",
-                    "发送失败",
+                    _localization.Get("Emoji_EnableAdsorption"),
+                    _localization.Get("Common_SendFailed"),
                     DedupeKey: "emoji.send.no-adsorption",
                     Scope: PageScope));
                 return;
@@ -166,8 +169,8 @@ namespace JunEcho.ViewModel.Pages
             {
                 _notification.Show(new NoticeRequest(
                     NoticeLevel.Error,
-                    "文件不存在",
-                    "发送失败",
+                    _localization.Get("Emoji_FileMissing"),
+                    _localization.Get("Common_SendFailed"),
                     DedupeKey: "emoji.send.missing",
                     Scope: PageScope));
                 return;
@@ -189,8 +192,8 @@ namespace JunEcho.ViewModel.Pages
                 // 成功不打扰用户，但仍走通知通道
                 _notification.Show(new NoticeRequest(
                     NoticeLevel.Success,
-                    "表情已发送",
-                    "发送成功",
+                    _localization.Get("Emoji_Sent"),
+                    _localization.Get("Common_SendSuccess"),
                     DedupeKey: "emoji.send.success",
                     Scope: PageScope,
                     Silent: true));
@@ -199,8 +202,8 @@ namespace JunEcho.ViewModel.Pages
 
             _notification.Show(new NoticeRequest(
                 NoticeLevel.Error,
-                "发送过程中出现错误",
-                "发送失败",
+                _localization.Get("Emoji_SendError"),
+                _localization.Get("Common_SendFailed"),
                 DedupeKey: "emoji.send.failed",
                 Scope: PageScope));
         }
@@ -451,7 +454,7 @@ namespace JunEcho.ViewModel.Pages
                             Type = "Emoji",
                             Source = destPath,
                             Order = order++,
-                            Tags = "拖入的表情"
+                            Tags = _localization.Get("Emoji_DefaultDroppedTag")
                         };
 
                         // 添加到内存集合
@@ -484,7 +487,7 @@ namespace JunEcho.ViewModel.Pages
             if (isFromZoomedInView || hasStorageItems)
             {
                 e.AcceptedOperation = isFromZoomedInView ? DataPackageOperation.Move : DataPackageOperation.Copy;
-                e.DragUIOverride.Caption = isFromZoomedInView ? "移动到此组" : "导入到此组";
+                e.DragUIOverride.Caption = isFromZoomedInView ? _localization.Get("Emoji_DragMoveToGroup") : _localization.Get("Emoji_DragImportToGroup");
                 e.DragUIOverride.IsCaptionVisible = true;
             }
             else

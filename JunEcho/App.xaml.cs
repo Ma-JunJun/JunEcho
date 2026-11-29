@@ -1,3 +1,4 @@
+using JunEcho.Localization;
 using JunEcho.Navigation;
 using JunEcho.ViewModel.Base;
 using JunEcho.ViewModel.Pages;
@@ -52,6 +53,9 @@ namespace JunEcho
             // 启动期预热：在 UI 线程首次解析调度器，锁定队列并让“无调度器”在启动时就失败。
             _ = Services.GetRequiredService<DispatcherQueue>();
 
+            // 语言覆盖必须在任何页面/窗口 XAML 解析前设置；PageCatalog 只存资源 key，不在此阶段查文案。
+            Services.GetRequiredService<ILocalizationService>().ApplyStartupLanguage();
+
             InitializeComponent();
         }
 
@@ -74,6 +78,7 @@ namespace JunEcho
             services.AddSingleton<IThemeService, ThemeService>();
             services.AddSingleton<IFontCatalogService, DirectWriteFontCatalogService>();
             services.AddSingleton<CommonModel.Settings.IAppSettingsService, CommonModel.Settings.JsonAppSettingsService>();
+            services.AddSingleton<ILocalizationService, LocalizationService>();
             // Services
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IWindowAdsorptionService, WindowAdsorptionService>();
@@ -82,6 +87,7 @@ namespace JunEcho
             services.AddSingleton<Lazy<INotificationService>>(provider => new Lazy<INotificationService>(
                 () => new NotificationService(
                     provider.GetRequiredService<DispatcherQueue>(),
+                    provider.GetRequiredService<ILocalizationService>(),
                     provider.GetService<IThemeService>())));
             services.AddSingleton<INotificationService>(provider =>
                 provider.GetRequiredService<Lazy<INotificationService>>().Value);

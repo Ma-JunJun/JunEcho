@@ -1,4 +1,5 @@
-﻿using JunEcho.Theming;
+﻿using JunEcho.Localization;
+using JunEcho.Theming;
 using JunEcho.ViewModel.Pages;
 
 using CommonModel.Common.Navigation;
@@ -29,11 +30,14 @@ namespace JunEcho.Views.Pages
     {
         public ScriptPageVM ViewModel { get; }
 
+        private readonly ILocalizationService _localization;
+
         object? IPageViewModelHost.ViewModel => ViewModel;
 
-        public ScriptPage(ScriptPageVM viewModel)
+        public ScriptPage(ScriptPageVM viewModel, ILocalizationService localization)
         {
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
 
             InitializeComponent();
             DataContext = ViewModel;
@@ -54,14 +58,14 @@ namespace JunEcho.Views.Pages
         private async void NavEditBtn_Click(object sender, RoutedEventArgs e)
         {
             if (ViewModel.SelectdItem == null) return;
-            var text = await ShowDialog("编辑组", ViewModel.SelectdItem.DisplayName ?? "");
+            var text = await ShowDialog(_localization.Get("Script_EditGroupTitle"), ViewModel.SelectdItem.DisplayName ?? "");
             if (text != null)
                 await ViewModel.EditScriptAsync(ViewModel.SelectdItem, text);
         }
 
         private async void NavAddBtn_Click(object sender, RoutedEventArgs e)
         {
-            var text = await ShowDialog("添加组", "");
+            var text = await ShowDialog(_localization.Get("Script_AddGroupTitle"), "");
             if (text != null)
                 await ViewModel.AddScriptAsync(text);
         }
@@ -74,8 +78,8 @@ namespace JunEcho.Views.Pages
             // 先只读统计，再弹确认；取消时不做任何写操作。
             var childCount = ViewModel.CountDescendantChats(script);
             ConfirmDialogText.Text = childCount > 0
-                ? $"「{script.DisplayName}」下还有 {childCount} 条下属话术，删除脚本页会连带删除它们，且无法恢复。是否继续？"
-                : $"确定删除「{script.DisplayName}」吗？删除后无法恢复。";
+                ? _localization.Format("Script_DeleteWithChildren", script.DisplayName, childCount)
+                : _localization.Format("Script_DeleteSimple", script.DisplayName);
 
             FitDialogWidth(ConfirmDialog);
             if (await ConfirmDialog.ShowThemedAsync(ThemeScope.GetHost(this)) != ContentDialogResult.Primary) return;
@@ -85,14 +89,14 @@ namespace JunEcho.Views.Pages
         private async void ChatEditBtn_Click(object sender, RoutedEventArgs e)
         {
             if (ViewModel.SelectedChat == null) return;
-            var text = await ShowDialog("编辑话术", ViewModel.SelectedChat.CContent ?? "");
+            var text = await ShowDialog(_localization.Get("Script_EditChatTitle"), ViewModel.SelectedChat.CContent ?? "");
             if (text != null)
                 await ViewModel.EditChatAsync(ViewModel.SelectedChat, text);
         }
 
         private async void ChatAddBtn_Click(object sender, RoutedEventArgs e)
         {
-            var text = await ShowDialog("添加话术&组", "");
+            var text = await ShowDialog(_localization.Get("Script_AddChatTitle"), "");
             if (text != null)
                 await ViewModel.AddChatAsync(text);
         }
@@ -185,7 +189,7 @@ namespace JunEcho.Views.Pages
             if (e.DataView.AvailableFormats.Contains(StandardDataFormats.Text))
             {
                 e.AcceptedOperation = DataPackageOperation.Copy;
-                e.DragUIOverride.Caption = "Drop to add";
+                e.DragUIOverride.Caption = _localization.Get("Script_DragDropCaption");
                 e.DragUIOverride.IsCaptionVisible = true;
                 e.DragUIOverride.IsContentVisible = false;
             }

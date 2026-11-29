@@ -10,12 +10,14 @@
   <PropertyGroup>
     <RepoRoot>$(MSBuildProjectDirectory)\..\</RepoRoot>
     <JunEchoDir>$(RepoRoot)JunEcho\</JunEchoDir>
+    <CommonModelDir>$(RepoRoot)CommonModel\</CommonModelDir>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- 仓库布局的唯一定义处：C# 侧通过 RepoLayout 读取，禁止再写死目录名与解决方案名。 -->
     <AssemblyMetadata Include="RepositoryRoot" Value="$(RepoRoot)" />
     <AssemblyMetadata Include="JunEchoProjectDirectory" Value="$(JunEchoDir)" />
+    <AssemblyMetadata Include="CommonModelProjectDirectory" Value="$(CommonModelDir)" />
   </ItemGroup>
 
   <ItemGroup>

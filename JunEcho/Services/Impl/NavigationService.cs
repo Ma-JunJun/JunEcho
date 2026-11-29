@@ -1,6 +1,7 @@
 ﻿using CommonModel.Common.Enums;
 using CommonModel.Common.Navigation;
 
+using JunEcho.Localization;
 using JunEcho.Navigation;
 using JunEcho.Services;
 
@@ -26,17 +27,20 @@ namespace JunEcho.Services.Impl
         // 延迟注入：导航服务在启动期就被外壳构造，不能因此提前创建通知窗口。
         private readonly Lazy<INotificationService>? _notifications;
         private readonly PageFactory _pageFactory;
+        private readonly ILocalizationService _localization;
         private readonly Dictionary<Frame, FrameEntry> _frames = new();
         private int _shutdown;
 
         public NavigationService(
             IServiceProvider services,
             IServiceProviderIsService serviceProbe,
+            ILocalizationService localization,
             Lazy<INotificationService>? notifications = null)
         {
             ArgumentNullException.ThrowIfNull(services);
 
             _pageFactory = new PageFactory(services, serviceProbe);
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
             _notifications = notifications;
         }
 
@@ -145,7 +149,7 @@ namespace JunEcho.Services.Impl
                 Debug.WriteLine($"[navigation] 接管已有页面失败：{ex.Message}");
                 _notifications?.Value.Show(new NoticeRequest(
                     NoticeLevel.Warning,
-                    $"当前页面未能纳入导航追踪：{ex.Message}",
+                    _localization.Get("Navigation_SeedFailed"),
                     DedupeKey: "navigation.page.seed.failed"));
             }
         }
@@ -155,7 +159,7 @@ namespace JunEcho.Services.Impl
             Debug.WriteLine($"[navigation] 页面创建失败 {pageType.Name}：{ex.Message}");
             _notifications?.Value.Show(new NoticeRequest(
                 NoticeLevel.Warning,
-                $"页面创建失败（{pageType.Name}）：{ex.Message}",
+                _localization.Format("Navigation_CreateFailed", pageType.Name),
                 DedupeKey: "navigation.page.create.failed"));
         }
 
@@ -164,7 +168,7 @@ namespace JunEcho.Services.Impl
             Debug.WriteLine($"[navigation] 页面切换失败 {pageType.Name}：{ex.Message}");
             _notifications?.Value.Show(new NoticeRequest(
                 NoticeLevel.Warning,
-                $"页面切换失败（{pageType.Name}）：{ex.Message}",
+                _localization.Format("Navigation_ContentFailed", pageType.Name),
                 DedupeKey: "navigation.page.content.failed"));
         }
 
@@ -178,12 +182,13 @@ namespace JunEcho.Services.Impl
         /// </summary>
         private void ReportMissing(string? routeId)
         {
-            var shown = string.IsNullOrWhiteSpace(routeId) ? "(空)" : routeId.Trim();
-            Debug.WriteLine($"[navigation] 未登记的页面路由: {shown}");
+            var route = string.IsNullOrWhiteSpace(routeId) ? null : routeId.Trim();
+            Debug.WriteLine($"[navigation] 未登记的页面路由: {route ?? "(空)"}");
 
+            var shown = route ?? _localization.Get("Navigation_EmptyRoute");
             _notifications?.Value.Show(new NoticeRequest(
                 NoticeLevel.Warning,
-                $"目标页面不存在（{shown}），未执行跳转。",
+                _localization.Format("Navigation_PageMissing", shown),
                 DedupeKey: "navigation.page.missing"));
         }
 

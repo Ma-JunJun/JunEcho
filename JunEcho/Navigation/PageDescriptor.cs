@@ -22,10 +22,12 @@ namespace JunEcho.Navigation
     /// <summary>
     /// 一个页面的全部静态元数据，是导航项、标题、图标、路由与主题作用域的唯一来源。
     /// <para><see cref="PageTag"/> 是跨程序集的身份；本类型只存在于 UI 模块，因此可以持有页面与 ViewModel 类型。</para>
+    /// <para><see cref="TitleKey"/> 只保存资源 key，实际文案在页面/导航构造时解析，
+    /// 避免静态构造器在语言覆盖生效前缓存文案。</para>
     /// </summary>
     public sealed record PageDescriptor(
         PageTag Tag,
-        string Title,
+        string TitleKey,
         NavigationIcon Icon,
         Type PageType,
         Type ViewModelType,

@@ -10,6 +10,8 @@ using System.Threading.Tasks;
 using CommonModel.Common.Navigation;
 using CommonModel.Theming;
 
+using CommonModel.Common;
+using JunEcho.Localization;
 using JunEcho.Services;
 using JunEcho.Theming;
 using JunEcho.Threading;
@@ -56,6 +58,7 @@ namespace JunEcho.Views.Base
         private bool _forceLeave;
         private bool _detached;
         private bool _layoutDiagActive;
+        private readonly ILocalizationService _localization;
 
         // 字体输入框编辑态：清空只是显示层行为，不改工作副本、不置脏。
         private string _fontQueryBeforeEdit = string.Empty;
@@ -65,9 +68,10 @@ namespace JunEcho.Views.Base
         private int _fontEditVersion;
         private FontFamilyOption? _pendingFont;
 
-        public SettingsPage(SettingsPageVM viewModel)
+        public SettingsPage(SettingsPageVM viewModel, ILocalizationService localization)
         {
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
 
             InitializeComponent();
             DataContext = ViewModel;
@@ -100,11 +104,11 @@ namespace JunEcho.Views.Base
         {
             var dialog = new ContentDialog
             {
-                Title = "有设置未保存",
-                Content = "当前外观修改尚未保存。离开前要先保存吗？",
-                PrimaryButtonText = "保存并离开",
-                SecondaryButtonText = "放弃修改",
-                CloseButtonText = "取消",
+                Title = _localization.Get("SettingsPage_UnsavedDialog_Title"),
+                Content = _localization.Get("SettingsPage_UnsavedDialog_Message"),
+                PrimaryButtonText = _localization.Get("SettingsPage_UnsavedDialog_SaveAndLeave"),
+                SecondaryButtonText = _localization.Get("SettingsPage_UnsavedDialog_Discard"),
+                CloseButtonText = _localization.Get("Common_Cancel"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = XamlRoot
             };
@@ -481,9 +485,9 @@ namespace JunEcho.Views.Base
         private async void DeleteProfile_Click(object sender, RoutedEventArgs e)
         {
             var confirmed = await ShowConfirmAsync(
-                "删除皮肤",
-                "确定删除当前皮肤吗？此操作不可撤销。",
-                "删除");
+                _localization.Get("SettingsPage_DeleteSkinDialog_Title"),
+                _localization.Get("SettingsPage_DeleteSkinDialog_Message"),
+                _localization.Get("Common_Delete.Content"));
 
             if (confirmed)
             {
@@ -510,9 +514,9 @@ namespace JunEcho.Views.Base
         private async void RestoreDefaults_Click(object sender, RoutedEventArgs e)
         {
             var confirmed = await ShowConfirmAsync(
-                "恢复默认",
-                "将丢弃全部自定义皮肤并恢复内置皮肤，确定继续吗？",
-                "恢复");
+                _localization.Get("SettingsPage_RestoreDialog_Title"),
+                _localization.Get("SettingsPage_RestoreDialog_Message"),
+                _localization.Get("SettingsPage_RestoreDialog_Confirm"));
 
             if (confirmed)
             {
@@ -537,15 +541,27 @@ namespace JunEcho.Views.Base
             }
             catch (FileNotFoundException)
             {
-                ViewModel.Notify(NoticeLevel.Error, "导入失败", "皮肤文件不存在。", "settings.import.failed");
+                ViewModel.Notify(
+                    NoticeLevel.Error,
+                    _localization.Get("SettingsPage_ImportFailed_Title"),
+                    _localization.Get("SettingsPage_ImportFailed_NotFound"),
+                    "settings.import.failed");
             }
             catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
             {
-                ViewModel.Notify(NoticeLevel.Error, "导入失败", "皮肤文件内容无效（JSON 解析失败）。", "settings.import.failed");
+                ViewModel.Notify(
+                    NoticeLevel.Error,
+                    _localization.Get("SettingsPage_ImportFailed_Title"),
+                    _localization.Get("SettingsPage_ImportFailed_InvalidJson"),
+                    "settings.import.failed");
             }
             catch (Exception ex)
             {
-                ViewModel.Notify(NoticeLevel.Error, "导入失败", ex.Message, "settings.import.failed");
+                ViewModel.Notify(
+                    NoticeLevel.Error,
+                    _localization.Get("SettingsPage_ImportFailed_Title"),
+                    GetErrorMessage(ex),
+                    "settings.import.failed");
             }
         }
 
@@ -557,7 +573,9 @@ namespace JunEcho.Views.Base
                 {
                     SuggestedFileName = ViewModel.SuggestedExportName
                 };
-                picker.FileTypeChoices.Add("JunEcho 皮肤", new List<string> { ".json" });
+                picker.FileTypeChoices.Add(
+                    _localization.Get("SettingsPage_ImportDialog_FileType"),
+                    new List<string> { ".json" });
 
                 var result = await picker.PickSaveFileAsync();
                 if (result is null || string.IsNullOrWhiteSpace(result.Path))
@@ -569,15 +587,27 @@ namespace JunEcho.Views.Base
             }
             catch (ArgumentException)
             {
-                ViewModel.Notify(NoticeLevel.Error, "导出失败", "要导出的皮肤不存在。", "settings.export.failed");
+                ViewModel.Notify(
+                    NoticeLevel.Error,
+                    _localization.Get("SettingsPage_ExportFailed_Title"),
+                    _localization.Get("SettingsPage_ExportFailed_NotFound"),
+                    "settings.export.failed");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                ViewModel.Notify(NoticeLevel.Error, "导出失败", "无法写入目标文件：" + ex.Message, "settings.export.failed");
+                ViewModel.Notify(
+                    NoticeLevel.Error,
+                    _localization.Get("SettingsPage_ExportFailed_Title"),
+                    _localization.Format("SettingsPage_ExportFailed_Write", GetErrorMessage(ex)),
+                    "settings.export.failed");
             }
             catch (Exception ex)
             {
-                ViewModel.Notify(NoticeLevel.Error, "导出失败", ex.Message, "settings.export.failed");
+                ViewModel.Notify(
+                    NoticeLevel.Error,
+                    _localization.Get("SettingsPage_ExportFailed_Title"),
+                    GetErrorMessage(ex),
+                    "settings.export.failed");
             }
         }
 
@@ -601,7 +631,11 @@ namespace JunEcho.Views.Base
             }
             catch (Exception ex)
             {
-                ViewModel.Notify(NoticeLevel.Error, "导入失败", ex.Message, "settings.background-image.failed");
+                ViewModel.Notify(
+                    NoticeLevel.Error,
+                    _localization.Get("SettingsPage_ImportFailed_Title"),
+                    GetErrorMessage(ex),
+                    "settings.background-image.failed");
             }
         }
 
@@ -769,7 +803,7 @@ namespace JunEcho.Views.Base
             var environment = XamlRoot?.ContentIslandEnvironment;
             if (environment is null)
             {
-                throw new InvalidOperationException("页面尚未加载，无法打开文件选择器。");
+                throw new InvalidOperationException(_localization.Get("SettingsPage_PageNotLoaded"));
             }
 
             return environment.AppWindowId;
@@ -782,12 +816,24 @@ namespace JunEcho.Views.Base
                 Title = title,
                 Content = message,
                 PrimaryButtonText = primaryText,
-                CloseButtonText = "取消",
+                CloseButtonText = _localization.Get("Common_Cancel"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = XamlRoot
             };
 
             return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+
+        private string GetErrorMessage(Exception exception)
+        {
+            if (LocalizableError.TryGet(exception, out var key, out var arguments))
+            {
+                return _localization.Format(key, arguments);
+            }
+
+            // 未附带资源键的异常不把原文直接展示给用户；原文只写诊断日志。
+            Debug.WriteLine($"[settings] 未本地化的错误：{exception.GetType().Name}：{exception.Message}");
+            return _localization.Get("Common_OperationFailed");
         }
     }
 }

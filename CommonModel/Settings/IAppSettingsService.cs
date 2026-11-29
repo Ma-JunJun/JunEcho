@@ -103,6 +103,19 @@ namespace CommonModel.Settings
         bool SetScriptRandomSendFromParent(bool enabled);
 
         /// <summary>
+        /// 界面语言设置。值为 <see cref="AppSettingsDocument.SystemLanguage"/> 或 BCP-47 标签
+        /// （如 zh-CN、en-US）。
+        /// </summary>
+        string Language { get; }
+
+        /// <summary>
+        /// 设置界面语言；非法值归一化为 <see cref="AppSettingsDocument.SystemLanguage"/>。
+        /// 变更时立即落盘并触发 <see cref="Changed"/>（键为 <see cref="AppSettingsKeys.Language"/>）。
+        /// </summary>
+        /// <returns>值实际发生变化并已受理时返回 true；值未变返回 false。</returns>
+        bool SetLanguage(string language);
+
+        /// <summary>
         /// 更新超级输入框设置。null 表示该项不变；数值越界自动夹取。
         /// 同一次调用同时改开关与数值时，落盘以“立即保存”为准（见 <see cref="Changed"/>）。
         /// </summary>
@@ -200,5 +213,8 @@ namespace CommonModel.Settings
 
         /// <summary>点击父目录时是否随机发送子目录话术。</summary>
         public const string ScriptRandomSendFromParent = "scriptRandomSendFromParent";
+
+        /// <summary>界面语言（system 或 BCP-47 标签）。</summary>
+        public const string Language = "language";
     }
 }

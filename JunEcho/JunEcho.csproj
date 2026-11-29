@@ -13,6 +13,8 @@
     <!-- 导航图标映射要求穷尽：新增 NavigationIcon 成员而未补映射时，CS8509 直接中断构建。 -->
     <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
 	 <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- 默认资源语言：Strings/zh-CN 为中性资源，缺失键回退到此语言。 -->
+    <DefaultLanguage>zh-CN</DefaultLanguage>
 	  <ApplicationIcon>Assets\icon\appicon.ico</ApplicationIcon>
 	  
 	  
@@ -23,7 +25,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Remove="Styles\Base\BaseWindowStyle.xaml" />
-    <None Remove="Styles\Languages\zh_cn.xaml" />
     <None Remove="Styles\Pages\EmojiPageStyle.xaml" />
     <None Remove="Styles\Pages\ScriptPageStyle.xaml" />
         <None Remove="Views\Pages\EmojiPage.xaml" />
@@ -111,12 +112,6 @@
 
   <ItemGroup>
     <Page Update="Styles\Themes\ThemeTokens.xaml">
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Page Update="Styles\Languages\zh_cn.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
   </ItemGroup>
