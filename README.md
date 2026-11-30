@@ -1,134 +1,206 @@
-﻿# 纯回声 (JunEcho)
+# 纯回声 (JunEcho)
 
-Windows 桌面效率工具，基于 WinUI 3 + .NET 10 构建。
+Windows 桌面效率工具，基于 WinUI 3 + Windows App SDK 构建。它会把常用话术与表情收纳在一个贴在目标窗口旁的侧边栏里，点一下就能发送到当前正在输入的窗口，免去反复复制粘贴。
 
-## 现有功能
+## 功能
 
-### 脚本页面 (ScriptPage)
+### 话术页 (ScriptPage)
 
-- 多脚本标题管理，支持新增、编辑、删除
-- 树形聊天节点，无限层级嵌套
-- 外部文本拖入自动创建聊天节点
-- 树内拖放重排节点层级
-- 右键菜单（编辑/新增/删除节点）
-- 吸附模式下点击节点将随机叶子内容发送到目标窗口
-- InfoBar 消息反馈 + ProgressRing 加载状态
-- SQLite 持久化存储
+- 顶部横向列出所有话术页，点击切换；右键标签可编辑（改名）、添加、删除，删除前会确认并提示将连带删除多少条内容。
+- 始终至少保留一个话术页，只剩一页时“删除”不可用；新建与改名立即保存。
+- 条目是一段待发送文本，可挂在其他条目下形成层级；条目单行显示，过长省略，悬停可看全文。
+- 点叶子条目直接发送；点目录默认只展开/收起，开启“父目录随机发送”后则从全部下级叶子中随机挑一条发送。
+- 发送结果统一走通知窗口：未开启吸附给警告，没有目标窗口给错误，成功则静默合并提示。
+- 可在设置中把某个窗口绑定到指定话术页，窗口进入吸附时自动切页；按进程名或窗口标题包含匹配，多条命中取关键字最长的一条。
+- 从浏览器、记事本等应用拖入文本，会新增为当前话术页的顶层条目；树内拖放可调整层级，空白处放开则回到顶层。
+- 页面加载条目期间显示进度环，其余部分保持可见。
+- 数据保存在 `%LocalAppData%\JunEcho\JunEcho.db`：话术页在 `ScriptTitle` 表，条目在 `Chat` 表，通过父级字段表示层级；删除为软删除。
 
-### 表情页面 (EmojiPage)
+### 表情页 (EmojiPage)
 
-- 分组管理：新建组、编辑标签、删除组（含递归清理）
-- SemanticZoom 分组视图（缩略视图 / 详细视图）
-- 从 Explorer 拖入导入图片（支持 jpg / png / gif / bmp / webp / svg）
-- 跨组拖放移动表情项
-- 拖出到外部应用（Explorer、聊天软件等）
-- WebP 格式自动转换（静图 -> PNG，动图 -> GIF）
-- 懒加载缓存压缩（ImageSharp 异步转 JPG 缩略图）
-- 吸附模式下发送表情到目标窗口（剪贴板备份 / 模拟粘贴 / 自动恢复）
-- 右键 Flyout 菜单（组操作 / 单项标签编辑 / 删除）
-- 悬浮预览（Tags 文本 + 原图大图）
+- 新建、重命名、删除分组；删除分组会连同组内表情一起移除并确认。
+- 每个表情可编辑标签，用于悬浮预览提示内容。
+- 两级缩放视图：正常状态为按分组排列的表情网格，缩小后切换为分组缩略视图，点选可快速跳转；缩略组同时是拖放目标。
+- 支持从资源管理器拖入 JPG/JPEG、PNG、GIF、BMP、WebP；导入 WebP 时动图转 GIF、静态图转 PNG。
+- 不支持的文件类型不会被导入，直接跳过。
+- 页面内拖动可跨组移动、组内排序；拖出到其他应用时以图片文件形式投放。
+- 悬浮卡片显示标签与原始大图，便于确认后再发送。
+- 吸附状态下单击表情即可“贴”到目标窗口：图片写入剪贴板并自动粘贴，完成后恢复原剪贴板文本；未开启吸附会提示先开启。
+- 数据保存在 `%LocalAppData%\JunEcho\JunEcho.db`，原图位于 `%LocalAppData%\JunEcho\Emoji`，缩略图缓存在其 `Cache` 子目录，删除时一并清理。
 
-### 其他页面
+### 超级输入框
 
-- **File 页面**: 文件浏览
-- **Photo 页面**: 图片管理
-- **Video 页面**: 视频管理
-- **Translate 页面**: 翻译功能
+- 在吸附目标的输入框下方提供“关键词 → 话术候选 → 一键上屏”的入口；仅在吸附生效、设置中开启、且目标获得输入焦点时出现。
+- 宽度对齐目标窗口，上沿为目标窗口底边加配置偏移；高度随候选条数变化，输入框位置保持稳定。DIP 按目标窗口 DPI 换算。
+- 主显示器内会夹取到工作区边界；目标位于副屏时不做主屏夹取。
+- 输入变化后去抖 100ms 再检索，输入法组字期间不查、组字结束后补查；过期响应按版本号丢弃。
+- 上屏通过 Win32 `SendInput` 注入 Unicode 文本，不使用 TSF；可选“上屏后立即发送”，仅在上屏成功后补发回车。
+- 提交后清空输入与候选，焦点回到输入框；浮窗显示时会通知通知窗口避让。
 
-> File / Photo / Video / Translate 当前为占位状态，功能开发中。
+### 通知窗口
+
+- 所有用户提示（成功 / 信息 / 警告 / 错误）的唯一出口，替代页面内的临时提示条。
+- 单例常驻窗口，全部提示消失后隐藏而不销毁；位于工作区底部居中，向上堆叠，遇到超级输入浮窗时整体避让。
+- 不可激活、不抢输入焦点；点击提示上的关闭按钮不会激活窗口。
+- 普通与错误各最多同时 3 条，超出后错误并入聚合条目；队列总量上限 20。
+- 默认停留：信息/成功 3 秒、警告 5 秒、错误 8 秒；悬停暂停，移出后顺延；同一去重键会合并或替换，级别只升不降。
+- 已显示的通知不会随界面语言切换而重新翻译。
+
+### 设置页
+
+- **外观设置**
+  - 皮肤与窗口：新建、导入、导出、删除皮肤；窗口背景支持纯色、图片、线性渐变、亚克力、完全透明、云母，可分别调整窗口不透明度与背景图不透明度。
+  - 内置深色、浅色、透明玻璃、自定义背景四套皮肤，每套独立保存颜色、圆角与字体。
+  - 配色与字体：预置深色默认、浅色明亮、低饱和、高对比、护眼绿等配色，可一键套用到当前皮肤；字体从本机字体目录选择，统一调整圆角，缺失字体自动回退并标注不可用。
+  - 高级设置：按页面/区域或控件类型逐色微调当前皮肤。
+- **基础设置**：界面语言（重启生效）、窗口自动吸附、点击目录时随机发送、吸附黑名单与白名单。
+- **超级输入框**：总开关、候选条数、上屏后是否立即发送、相对目标窗口的位置偏移；总开关关闭时该板块不可编辑。
+- **窗口绑定**：把常用窗口绑定到指定话术页，吸附时自动切换。
+- 外观类修改为实时预览，底部提供“保存并应用”和“撤销修改”；语言、吸附等基础设置即时保存。
+- 存在未保存修改时，切页、托盘进入其他导航或关闭/隐藏主窗口都会复用同一套离开确认（保存并离开 / 放弃修改 / 取消）。
 
 ### 窗口吸附
 
-- 监听输入焦点 -> 自动吸附到目标窗口边缘
-- 跟踪目标窗口移动 / 缩放 / 最大化 / 最小化 / 关闭事件
-- 支持白名单 / 黑名单进程过滤
-- 吸附模式下将窗口隐藏/显示与目标窗口联动
-- 可配置吸附宽度与开关
+- 让主窗口像侧边栏一样贴在正在输入的目标窗口旁；关闭按钮只是隐藏到托盘，真正退出走托盘菜单。
+- 通过 `SetWinEventHook` 监听焦点进入与前台切换，回调在独立消息泵线程上，不占用 UI 线程；焦点事件延迟采样并做重复离开防抖。
+- 目标定位：取焦点线程的插入符窗口（无则焦点窗口），归一到顶层窗口，再经过本进程、黑白名单与最小尺寸（500×500）过滤。
+- 跟随规则：贴目标右侧，放不下改贴左侧；只同步高度，宽度始终取用户设定值，避免宽度被目标回写后越缩越小。
+- 目标最大化/最小化/关闭时隐藏主窗口与浮窗，恢复时贴回；用户切到本应用时保持显示但停止跟随；关闭吸附会恢复吸附前的位置与尺寸。
+- 配置项：`adsorptionEnabled`（默认开启）、`adsorptionWhitelist`（为空表示不限）、`adsorptionBlacklist`（默认 `Explorer.EXE`、`System`、`Visual`、`Debug`）。
+- 过滤项按进程名与窗口标题包含匹配、大小写不敏感；单项最长 128 字符、每列表最多 50 条。
+- 已知限制：管理员权限窗口无法获取焦点信息；UWP/WinUI 应用取到的是 `ApplicationFrameHost.exe` 宿主；判断贴左还是贴右时仍以主显示器边界为准，目标在副屏时可能误判；多屏不同缩放可能有少量像素误差；目标快速切换会有短暂延迟。
 
 ## 技术栈
 
-- WinUI 3 + Windows App SDK（.NET 10）
-- CommunityToolkit.Mvvm（源码生成 MVVM）
-- SQLite (Microsoft.Data.Sqlite) WAL 模式
-- SixLabors.ImageSharp（图片压缩 / WebP 转换）
-- Microsoft.Extensions.DependencyInjection
-- H.NotifyIcon（系统托盘）
-- WinUIEx（窗口管理增强）
+- WinUI 3 + Windows App SDK 2.2.0（主程序目标 `net10.0-windows10.0.19041.0`，公共库为 `net9.0`）
+- CommunityToolkit.Mvvm 8.4.2（源码生成 MVVM）
+- Microsoft.Extensions.DependencyInjection 10.0.9
+- Microsoft.Data.Sqlite 10.0.8（WAL 模式）
+- SixLabors.ImageSharp 3.1.11（图片压缩 / WebP 转换）
+- H.NotifyIcon.WinUI 2.3.0（系统托盘）
+- WinUIEx 2.9.1（窗口管理增强）
+- Microsoft.Xaml.Behaviors.WinUI.Managed 3.0.1
+- Microsoft.Windows.CsWin32 0.3.275（Win32 P/Invoke 生成）
+- MRT Core（`.resw` + `x:Uid` 本地化）
 - MVVM 架构
 
-## 架构设计
+## 架构与目录
 
-`
+### 导航机制
 
-JunEcho/              <- 主程序 (Views + ViewModels + Services)
+- 页面实例统一由 `PageFactory` 创建，视图、ViewModel 与导航壳都不直接 `new` 页面；工厂先解析登记的 ViewModel，再通过 `ActivatorUtilities` 把同一个实例注入页面构造。
+- 页面必须在构造函数接收 ViewModel，并在 `InitializeComponent()` 之前完成赋值，保证 `x:Bind` 首次绑定就绪；页面通过 `IPageViewModelHost` 把 ViewModel 暴露给导航层。
+- 页面与 ViewModel 都实现 `IDetachable`：页面只释放自己的视图事件与计时器，ViewModel 的退订只由导航层调用。
+- `PageNavigator` 负责一次换页的完整顺序（离开守卫 → 创建 → 替换内容 → 退订旧页与旧 VM），导航在途时再次请求直接返回 `Busy`；`NavigationService` 负责路由解析、按 Frame 缓存编排器、关停清理。
+- 全仓库对 `Frame.Content` 的写入只允许出现在 `FrameContentHost`，导航层只依赖 `IContentHost`，并有源码护栏扫描。
+- `PageTag` 是跨程序集身份，规范路由 id 与旧别名来自成员上的 `PageIdAttribute`；`PageCatalog` 为每个 `PageTag` 登记页面类型、ViewModel、标题资源 key、图标、导航区与排序，主导航项全部由此派生。
+- 新增页面需要改 5 处：补 `PageTag`、加 ViewModel、加页面并实现 `IDetachable`、在 `PageCatalog` 登记、补标题资源；图标、导航区与排序在登记时一并填写，只有需要新图标时才额外扩展 `NavigationIcon` 与图标资源。页面 ViewModel 由 `PageCatalog` 自动注册，页面本身仍由工厂创建。
 
-  Views/              <- XAML 页面 & 样式资源
+### 多语言与本地化
 
-  ViewModel/          <- CommunityToolkit.Mvvm 源码生成 VM
+- 文案统一放在 `JunEcho/Strings/<语言>/Resources.resw`，当前提供 `zh-CN` 与 `en-US`；`zh-CN` 是默认/中性语言，缺键回退到中文。
+- 静态文案在 XAML 中通过 `x:Uid` 绑定，代码中的对话框、通知与动态文案通过 `ILocalizationService` 读取；服务层用户可见错误也附带资源 key。
+- 设置页「基础设置 → 语言」可选择跟随系统、简体中文、English；设置值只保存 `system` 或 BCP-47 标签，选中即保存，**重启后生效**。
+- 启动时先构建容器并校验页面登记，再计算并应用语言覆盖，最后才初始化 XAML；页面清单只保存资源 key，避免语言未应用时缓存错误文案。
+- 「跟随系统」按 Windows 语言优先级列表匹配，`zh-*` 归入 `zh-CN`、`en-*` 归入 `en-US`，都匹配不到时回退 `zh-CN`；非法设置值按跟随系统处理。
 
-  Services/           <- 接口 + 实现
+### 目录结构
 
-    IWindowAdsorptionService / WindowAdsorptionService
+```text
+仓库根/
+├─ CommonModel/                 # 跨层契约、实体与通用能力
+│  ├─ Common/                   # 枚举、导航契约、消息、Token 等跨层定义
+│  ├─ Entities/                 # 业务实体与导航实体
+│  ├─ Settings/                 # 设置模型
+│  ├─ Theming/                  # 主题键与主题契约
+│  └─ Utility/                  # 通用工具
+│
+├─ JunEcho/                     # WinUI 应用与外壳
+│  ├─ Navigation/               # 页面清单、描述符、页面工厂、Frame 内容宿主、登记校验
+│  ├─ Theming/                  # 主题运行时与主题作用域
+│  ├─ Threading/                # UI 线程调度
+│  ├─ Localization/             # 本地化服务与语言覆盖
+│  ├─ Strings/                  # 界面文案资源
+│  ├─ Views/                    # 外壳窗口与页面视图
+│  ├─ ViewModel/                # 外壳与页面 ViewModel
+│  ├─ Services/                 # 服务接口与实现
+│  ├─ Controls/                 # 自定义控件
+│  ├─ Converters/               # XAML 转换器
+│  └─ Model/                    # UI 层模型
+│
+├─ JunEcho (Package)/           # 打包工程与图片资源
+├─ SqlClient/                   # 数据库访问
+├─ Win32Library/                # Win32 互操作
+└─ Test/                        # 控制台测试工程
+```
 
-    INavigationService / NavigationService
-
-    IScriptService / ScriptService
-
-    IEmojiService / EmojiService
-
-    IAdsorptionSettings / AdsorptionSettings
-
-  Model/
-
-    Entities/         <- ResultMessage, AdsorptionTargetInfo
-
-    Utility/          <- ClipboardSender（剪贴板发送 / 恢复）
-
-  Converters/         <- 数据转换器（Bitmap / StringToBool / ObjectToBool）
-
-CommonModel/          <- 共享实体 / 枚举 / 导航模型
-
-  Common/             <- Enums, AppDataPaths, Messages, Tokens
-
-  Entities/           <- EmojiItem, EmojiItemGroup, User, NavigationItem
-
-  Utility/            <- ImageExtensions (ImageSharp), DebounceTimer
-
-SqlClient/            <- SQLite 数据访问层 (SqliteHelper CRUD)
-
-Win32Library/         <- Win32 P/Invoke 封装
-
-  Window/             <- WindowHelper (SendText / SendKey / GetWindowRECT)
-
-  WindowTools/        <- InputWindowWatcher, WindowRectWatcher
-
-PageModel/            <- 页面级模型 & NavigationDataTemplateSelector
-
-Test/                 <- 测试项目
-
-`
+说明：页面相关实体统一放在 `CommonModel/Entities/`，页面身份与导航契约放在 `CommonModel/Common/`；`JunEcho/Model/` 只保留 UI 层模型与工具。构建输出与 IDE/工具目录不列入结构树。
 
 ## 关键模块
 
 | 模块 | 说明 |
 | --- | --- |
-| WindowAdsorptionService | 单例吸附服务，InputWindowWatcher + WindowRectWatcher 双监听器 |
-| ClipboardSender | 剪贴板发送工具：备份原内容 -> 写文件 -> 模拟粘贴 -> 自动恢复 |
-| SqliteHelper | SQLite CRUD，WAL 模式，SemaphoreSlim 异步锁 |
-| ImageExtensions | ImageSharp 扩展：WebP 转换、格式检测、异步压缩为 JPG 缩略图 |
-| AppDataPaths | 集中路径管理：%LocalAppData%/JunEcho/{DB,Emoji,Files,Videos,Photos} |
-| ResultMessage | 统一消息模型，驱动 InfoBar 显示 |
+| PageCatalog | 页面登记表，标题资源 key、路由、图标、导航区与排序的唯一来源 |
+| PageFactory | 按构造注入创建页面，创建前校验页面形状 |
+| PageNavigator / NavigationService | 换页编排与面向 UI 的导航服务 |
+| ThemeService | 主题引擎：加载、预览、保存应用、切换、导入导出与变更广播 |
+| ThemeScope | 声明式主题作用域，页面/区域/控件挂载与取样 |
+| ThemeResourceBridge | 把解析结果翻译为 XAML 画刷并原地刷新，实时变色不重建 |
+| WindowThemeApplier | 窗口背景格式、不透明度与标题栏外观 |
+| LocalizationService | 语言解析、启动期覆盖、文案读取与格式化 |
+| WindowAdsorptionService | 吸附服务，焦点与窗口矩形双监听，纯逻辑部分可测 |
+| NotificationService | 通知队列、去重、计时、静默策略与底部堆叠窗口 |
+| ClipboardSender | 剪贴板备份 → 写入 → 模拟粘贴 → 自动恢复 |
+| SqliteHelper | SQLite CRUD，WAL 模式，异步锁 |
+| ImageExtensions | ImageSharp 扩展：WebP 转换、格式检测、异步压缩缩略图 |
+| AppDataPaths | 集中路径管理：`%LocalAppData%/JunEcho/{DB,Emoji,Files,Videos,Photos}` |
+
+## 测试
+
+测试项目是零依赖的控制台测试台（`Test/`，目标 `net9.0`），不引入 xUnit / NUnit。
+
+```powershell
+# 运行全部自动化用例；全部通过退出码为 0，有失败为 1
+dotnet run --project Test
+
+# 只列出用例，末尾打印总数
+dotnet run --project Test -- --list
+
+# 按分组名或用例名关键字过滤
+dotnet run --project Test -- --filter nav
+
+# 运行 Win32 输入 / 窗口监听手工演示（不属于自动化用例，会常驻）
+dotnet run --project Test -- manual
+```
+
+当前共 **106 个用例**，完整运行结果为 106 / 106 通过。
+
+| 分组 | 数量 | 守什么 |
+| --- | ---: | --- |
+| `nav.*` | 31 | 换页全路径、页面工厂与构造形状、Seed/Shutdown、导航源码护栏与页面身份 |
+| `pages.*` | 11 | 页面身份与登记表：规范 id / 旧别名、覆盖完整性、标题非空、导航代码无页面字面量 |
+| `shell.guard` | 6 | 外壳护栏：服务定位器白名单、窗口只由容器创建、容器启动校验 |
+| `localization.*` | 11 | 语言设置归一化与通知、resw 键集合、`x:Uid` 覆盖、代码与服务层键存在 |
+| `notify.*` | 46 | 通知队列、去重、计时、静默、底部堆叠布局与提示通道护栏 |
+| `settings.save` | 1 | 应用设置 `Save()` 立即冲刷延迟变更，保证退出前落盘 |
+
+护栏有两种形态：
+
+- **运行时断言**：直接调用生产代码验证导航契约、页面身份、语言设置、通知队列与设置落盘；通知的纯逻辑类型通过“链接编译”把同一份源码编进测试程序集，测的是实现本身。
+- **源码扫描**：对 `JunEcho/` 与 `CommonModel/` 的源码、XAML、`resw` 做结构检查，守住在控制台里跑不起来的 WinUI 约束，例如禁止 `Frame.Navigate`、`Activator.CreateInstance` 与页面内提示控件，限制 `frame.Content =` 的唯一写入点，并扫描 `bin/obj` 之外的全部文件。
+
+主程序是 WinUI 3 工程，不能被 `net9.0` 控制台工程直接引用，因此视图、导航层中接触 WinUI 的类型、依赖 UI 线程的服务无法进入自动化测试；这些类型的纯逻辑大多已下沉到 `CommonModel`，其余用源码扫描与启动期校验兜底。
 
 ## 未来计划
 
-- [ ] File / Photo / Video / Translate 页面完善
 - [ ] 脚本搜索与过滤
 - [ ] 聊天节点批量导入/导出
 - [ ] 富文本聊天内容支持
-- [ ] 深色模式
-- [ ] 多语言支持
 - [ ] 云端同步
 - [ ] 插件系统
 
+## 使用提示
 
-注：本软件大部分需要拖拽来进行添加。如果您无法启用拖拽功能，请访问：https://zhuanlan.zhihu.com/p/1954947216935481346查看最新教程。
+- 关闭主窗口只会隐藏到托盘；左键托盘图标唤出，右键菜单可进入设置或退出。
+- 界面语言修改后需重启应用生效。
+- 本软件大部分操作依赖拖拽。若无法启用拖拽功能，可访问：https://zhuanlan.zhihu.com/p/1954947216935481346 查看最新教程。
